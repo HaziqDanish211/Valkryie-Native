@@ -2,9 +2,9 @@
 
 **A Mali-focused Native Nintendo Switch ecosystem for Android.**
 
-Valkryie Native is an open-source research and development project focused on exploring a Mali-oriented Nintendo Switch 1 native emulation ecosystem for Android devices.
+Valkryie Native is an open-source research and development project exploring a Mali-oriented Nintendo Switch 1 native ecosystem for Android.
 
-The project aims to improve compatibility, graphics reliability, and accessibility across Mali-powered Android devices through a hybrid approach to upstream research and integration.
+The project aims to investigate compatibility, graphics reliability, and accessibility across Mali-powered Android devices through a hybrid approach to upstream research and integration.
 
 > **System Driver First. Custom Driver Optional. No Root Required.**
 
@@ -12,7 +12,7 @@ The project aims to improve compatibility, graphics reliability, and accessibili
 
 ## Project Vision
 
-The goal of Valkryie Native is to make native Nintendo Switch emulation more accessible on Mali-powered Android devices.
+The goal of Valkryie Native is to make native Nintendo Switch 1 software more accessible on Mali-powered Android devices.
 
 The project follows a hybrid development approach: research existing open-source implementations, identify reusable components, and integrate only code that has been reviewed for technical compatibility and licence compliance.
 
@@ -50,8 +50,8 @@ Custom drivers may be evaluated as an optional experimental path, separate from 
 
 Potential research includes:
 
-- [ValkyrieVK](https://github.com/HaziqDanish211/ValkyrieVK)
-- Other compatible open-source Mali Vulkan implementations.
+- [ValkyrieVK](https://github.com/HaziqDanish211/ValkyrieVK) — a separate Mali Vulkan-driver research project.
+- [malisx2](https://github.com/bmdhacks/malisx2) — an independent Mali Vulkan driver project.
 
 No custom driver is considered supported until it has been integrated and tested. The standard setup should not depend on installing one.
 
@@ -89,32 +89,32 @@ Valkryie Native will research existing projects as potential references, foundat
 
 | Project | Research focus |
 |---|---|
-| [MaliPeanutGPT](https://github.com/Elphari97/MaliPeanutGPT) | Experimental Mali-focused Native approach |
-| [Valhall Native](https://github.com/NeeKinG-bot/valhall-native) | Mali optimization and compatibility research |
-| [MaliSX2](https://github.com/bmdhacks/malisx2) | Mali-related graphics research |
-| [ValkyrieVK](https://github.com/HaziqDanish211/ValkyrieVK) | Separate optional Vulkan-driver research |
+| [MaliPeanutGPT](https://github.com/Elphari97/MaliPeanutGPT) | Experimental Peanuts Native fork focused on ARM Mali GPUs and stock Vulkan drivers |
+| [Valhall Native](https://github.com/NeeKinG-bot/valhall-native) | Mali-focused Native compatibility research |
+| [malisx2](https://github.com/bmdhacks/malisx2) | Independent Mali Vulkan driver research |
+| [ValkyrieVK](https://github.com/HaziqDanish211/ValkyrieVK) | Separate optional Mali Vulkan-driver research |
 
-### Native Switch research
+### Native Switch 1 and Android projects
 
 | Project | Research focus |
 |---|---|
-| [Peanuts Native](https://github.com/igawa6/peanuts-native) | Native Switch 1 runtime research |
-| [SwitchUNative](https://github.com/aidencantcode/SwitchUNative) | Interface and compatibility-feature research |
-| [nxnative](https://github.com/seedds/nxnative) | Native runtime research |
-| [nxnative-android](https://github.com/RogelioLB/nxnative-android) | Android port research |
-| droidnative | Android Native Switch project; repository URL to be verified |
-| [nx2android](https://github.com/shirai91/nx2android) | Build and packaging workflow research |
+| [Peanuts Native](https://github.com/igawa6/peanuts-native) | Native Switch 1 runtime research for Android |
+| [SwitchUNative](https://github.com/aidencantcode/SwitchUNative) | Peanuts Native-based Android project and interface research |
+| [DroidPlay Core](https://github.com/enjoyerofslop/droidplay-core) | Android native Switch runtime/core research; current name for the project previously referred to as droidnative |
+| [nxnative-android](https://github.com/NPCwiz/nxnative2-android) | Android fork of nxnative |
+| [nx2android](https://github.com/shirai91/nx2android) | Android compatibility layer and game-packaging workflow |
+| [nxnative](https://github.com/seedds/nxnative) | Upstream native Switch project and runtime architecture reference |
 
 ### Future research — Nintendo Switch 2
 
 | Project | Research focus |
 |---|---|
-| Banana Native | Experimental Switch 2 research |
-| Swap2-Native | Switch 2 graphics and shader research |
+| [Banana Native](https://git.eden-emu.dev/moceure/BananaNative) | Experimental Android Native Switch 2 project |
+| [Swap2-Native](https://github.com/mamcjr/Swap2-Native) | Banana Native fork focused on Switch 2 titles |
 
 Switch 2 projects are listed for future research only. The initial development target is Nintendo Switch 1.
 
-These entries are research candidates, not confirmed integrations, endorsements, or statements of current project status. Repository activity, source code, licences, and technical compatibility must be checked before adoption.
+These entries are research candidates, not confirmed integrations, endorsements, or statements that every project supports Mali. Repository activity, source code, licences, and technical compatibility must be checked before adoption.
 
 ---
 
@@ -199,19 +199,19 @@ Valkryie Native acknowledges the developers, maintainers, and open-source commun
 ### Upstream projects and research references
 
 - [Peanuts Native](https://github.com/igawa6/peanuts-native)
-- [Valhall Native](https://github.com/NeeKinG-bot/valhall-native)
 - [MaliPeanutGPT](https://github.com/Elphari97/MaliPeanutGPT)
-- [MaliSX2](https://github.com/bmdhacks/malisx2)
+- [Valhall Native](https://github.com/NeeKinG-bot/valhall-native)
 - [SwitchUNative](https://github.com/aidencantcode/SwitchUNative)
-- [nxnative](https://github.com/seedds/nxnative)
-- [nxnative-android](https://github.com/RogelioLB/nxnative-android)
-- droidplay-core — [droidplay-core](https://github.com/enjoyerofslop/droidplay-core)
+- [DroidPlay Core](https://github.com/enjoyerofslop/droidplay-core) — current project name replacing the earlier droidnative reference.
+- [nxnative-android](https://github.com/NPCwiz/nxnative2-android)
 - [nx2android](https://github.com/shirai91/nx2android)
-- Banana Native — [project repository](https://git.eden-emu.dev/moceure/BananaNative).
-- Swap2-Native — [Swa2-Native](https://github.com/mamcjr/Swap2-Native)
+- [nxnative](https://github.com/seedds/nxnative)
+- [Banana Native](https://git.eden-emu.dev/moceure/BananaNative)
+- [Swap2-Native](https://github.com/mamcjr/Swap2-Native)
 
 ### Graphics and platform foundations
 
+- [malisx2](https://github.com/bmdhacks/malisx2)
 - [Mesa 3D Graphics Library](https://gitlab.freedesktop.org/mesa/mesa)
 - [Vulkan](https://www.vulkan.org/)
 - [Arm Developer](https://developer.arm.com/)
