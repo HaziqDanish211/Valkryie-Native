@@ -1,466 +1,607 @@
 # Valkryie Native
 
-**An Android-based Nintendo Switch emulation ecosystem built on existing open-source projects, with a focus on Mali GPU compatibility.**
+**An Android Nintendo Switch emulation project built through dual-upstream integration, with a focus on broad ARM Mali compatibility, system-driver support, and safe performance tools.**
 
 [![Platform](https://img.shields.io/badge/Platform-Android-green)]()
 [![Architecture](https://img.shields.io/badge/Architecture-ARM64-blue)]()
-[![GPU Focus](https://img.shields.io/badge/GPU-Mali-orange)]()
+[![GPU Focus](https://img.shields.io/badge/GPU-ARM%20Mali-orange)]()
 [![Development](https://img.shields.io/badge/Status-Under%20Development-yellow)]()
+[![Approach](https://img.shields.io/badge/Approach-Dual%20Upstream-purple)]()
 
 ---
 
 ## Table of Contents
 
-- [About the Project](#about-the-project)
+- [About](#about)
 - [Project Identity](#project-identity)
-- [Foundation and Upstream Projects](#foundation-and-upstream-projects)
-- [Project Goals](#project-goals)
+- [Upstream Foundations](#upstream-foundations)
+- [Goals](#project-goals)
 - [Core Principles](#core-principles)
 - [Planned Features](#planned-features)
-- [System Architecture](#system-architecture)
+- [Performance and Tuning Safety](#performance-and-tuning-safety)
+- [Architecture](#system-architecture)
 - [GPU and Driver Strategy](#gpu-and-driver-strategy)
-- [Firmware and System Content](#firmware-and-system-content)
+- [Firmware and User-Provided Content](#firmware-and-user-provided-content)
 - [Development Roadmap](#development-roadmap)
 - [Compatibility and Testing](#compatibility-and-testing)
 - [Repository Structure](#repository-structure)
 - [Contributing](#contributing)
-- [Credits and Acknowledgements](#credits-and-acknowledgements)
+- [Credits](#credits-and-acknowledgements)
 - [Licensing](#licensing)
 - [Legal Notice](#legal-notice)
+- [Project Status](#project-status)
 
 ---
 
-## About the Project
+## About
 
-Valkryie Native is an Android-focused Nintendo Switch emulation ecosystem built upon existing open-source projects and technologies.
+Valkryie Native is an Android-focused Nintendo Switch emulation project built by adapting and integrating existing open-source software.
 
-The project does not attempt to recreate an entire Nintendo Switch emulator from scratch.
+The project is **not being developed from scratch**. It follows a fork-based approach and aims to bring useful upstream work together into a coherent Android application, with particular attention to ARM Mali GPU devices.
 
-Instead, Valkryie Native uses an existing upstream foundation and aims to improve, adapt, integrate and extend its capabilities for Android devices, particularly those equipped with ARM Mali GPUs.
+The long-term goal is to provide a unified application for game-library management, runtime integration, graphics compatibility information, per-game configuration, diagnostics, and carefully controlled performance tools.
 
-The long-term vision is to bring different components together into a unified Android experience, including runtime integration, GPU compatibility tools, game management, system configuration and a dedicated interface.
-
-Valkryie Native is a fork-based development project. Its progress depends on existing upstream technologies as well as our own modifications and additional development.
+Valkryie Native is an independent project. It is not the same project as ValkyrieVK.
 
 ## Project Identity
 
-Valkryie Native is a downstream project built upon existing open-source foundations.
+Valkryie Native distinguishes between:
 
-It is important to distinguish between three types of development:
-
-| Category | Description |
+| Category | Meaning |
 |---|---|
-| Upstream Foundation | Existing source code and functionality inherited from the original projects. |
-| Integrated Components | External open-source components adapted or integrated into the project. |
-| Valkryie Native Development | New interfaces, integrations, tools, modifications and improvements developed specifically for this project. |
+| Upstream foundations | Existing projects whose source code and development are foundational to Valkryie Native. |
+| Integrated components | Selected upstream modules or changes adapted after compatibility, dependency, and license review. |
+| Valkryie Native work | New application interfaces, integration code, diagnostics, safety checks, and project-specific improvements. |
 
-Valkryie Native maintains its own project direction and development identity, but it does not claim ownership of the original upstream implementations.
+The project will preserve upstream attribution and history wherever practical. It will not claim ownership of upstream work or describe an upstream feature as a Valkryie Native implementation until it has actually been integrated and verified.
 
-Our objective is to build upon existing work rather than unnecessarily duplicate it.
+## Upstream Foundations
 
-## Foundation and Upstream Projects
+Valkryie Native follows a **dual-upstream foundation strategy**. Both projects below are first-class foundations for the project; neither is described as merely an optional inspiration or a secondary reference.
 
-### Main Foundation
+### 1. Valhall Native
 
-**Peanuts Native**
+Repository: https://github.com/NeeKinG-bot/valhall-native
 
-Repository: https://github.com/igawa6/peanuts-native
+Valhall Native is one of the two primary upstream foundations being evaluated for reusable Android emulation functionality, Mali-oriented work, and related application/runtime components.
 
-Peanuts Native is the primary foundation of this project.
+### 2. MaliPeanutGPT
 
-Valkryie Native builds upon this existing work and aims to adapt and extend its Android emulation capabilities.
+Repository: https://github.com/Elphari97/MaliPeanutGPT
 
-All inherited components remain subject to their original licenses and attribution requirements.
+MaliPeanutGPT is the second primary upstream foundation. It is an experimental ARM Mali-focused fork in the Peanuts Native ecosystem and is relevant to Mali compatibility work, driver handling, and related Android emulation features.
 
-### Additional Research and Integration References
+### Dual-Upstream Integration Policy
 
-The following projects are relevant to the wider development ecosystem.
+The goal is to combine compatible strengths from both foundations into one Valkryie Native application. This does **not** mean blindly copying or merging both repositories in full.
 
-Their inclusion does not mean that all their source code has already been integrated into Valkryie Native.
+Before integration, each component must be reviewed for:
 
-| Project | Purpose |
+- Source compatibility and overlapping implementations.
+- Android package, application, and runtime architecture.
+- Gradle, NDK, CMake, and native-library requirements.
+- Dependencies, build variants, and supported Android versions.
+- Duplicate or conflicting classes, resources, and native symbols.
+- License compatibility, copyright notices, and redistribution obligations.
+- Actual device and game testing evidence.
+
+A component may be adopted, adapted, kept upstream, replaced by a better-supported equivalent, or rejected with a documented reason. Integration decisions should be recorded in project documentation.
+
+### Related Projects and Technical References
+
+These projects may provide additional research, tools, or potential integration sources. Their listing does not mean their code is already included.
+
+| Project | Relevance |
 |---|---|
-| [Peanuts Native](https://github.com/igawa6/peanuts-native) | Main project foundation |
-| [MaliPeanutGPT](https://github.com/Elphari97/MaliPeanutGPT) | Mali-related research and compatibility |
-| [Valhall Native](https://github.com/NeeKinG-bot/valhall-native) | Mali Valhall research |
-| [malisx2](https://github.com/bmdhacks/malisx2) | Mali-related development reference |
-| [DroidPlay Core](https://github.com/enjoyerofslop/droidplay-core) | Android emulation component reference |
-| [SwitchUNative](https://github.com/aidencantcode/SwitchUNative) | Android Switch emulation reference |
-| [nxnative-android](https://github.com/NPCwiz/nxnative2-android) | Android native implementation reference |
-| [nx2android](https://github.com/shirai91/nx2android) | Android-related reference |
-| [nxnative](https://github.com/seedds/nxnative) | Native emulation reference |
-| [Banana Native](https://git.eden-emu.dev/moceure/BananaNative) | Android ecosystem reference |
-| [Swap2-Native](https://github.com/mamcjr/Swap2-Native) | Additional research reference |
-| [ValkyrieVK](https://github.com/HaziqDanish211/ValkyrieVK) | Separate Mali Vulkan driver development project |
-
-External repositories are treated as research references or potential integration sources. Actual usage must be verified before being described as an implemented component.
-
----
+| [Peanuts Native](https://github.com/igawa6/peanuts-native) | Upstream project lineage and related Android emulation work. |
+| [DroidPlay Core](https://github.com/enjoyerofslop/droidplay-core) | Android emulation component research. |
+| [SwitchUNative](https://github.com/aidencantcode/SwitchUNative) | Android Switch emulation reference. |
+| [nxnative-android](https://github.com/NPCwiz/nxnative2-android) | Android native implementation reference. |
+| [nx2android](https://github.com/shirai91/nx2android) | Android-related emulation reference. |
+| [nxnative](https://github.com/seedds/nxnative) | Native emulation reference. |
+| [Banana Native](https://git.eden-emu.dev/moceure/BananaNative) | Related Android ecosystem reference. |
+| [malisx2](https://github.com/bmdhacks/malisx2) | Mali-related development reference. |
+| [Mesa](https://gitlab.freedesktop.org/mesa/mesa) | Open-source graphics driver ecosystem. |
+| [Vulkan](https://www.vulkan.org/) | Graphics and compute API. |
+| [ValkyrieVK](https://github.com/HaziqDanish211/ValkryieVK) | Separate Mali Vulkan driver development project. |
 
 ## Project Goals
 
-The main objectives of Valkryie Native are:
+1. Build a unified Android application from the two primary upstream foundations.
+2. Preserve and improve the useful functionality inherited from both upstreams.
+3. Improve Mali GPU compatibility reporting, diagnostics, and troubleshooting.
+4. Prefer the Android system Vulkan driver as the default configuration.
+5. Support optional custom graphics drivers only where technically compatible.
+6. Provide a clear game library and per-game configuration experience.
+7. Add reliable performance monitoring and safe device information tools.
+8. Investigate optional CPU/GPU performance tuning without bypassing device safety mechanisms.
+9. Keep the application modular and maintainable.
+10. Clearly distinguish planned, implemented, and tested functionality.
 
-1. Build upon an existing Nintendo Switch emulation foundation.
-2. Improve Android integration and usability.
-3. Provide better Mali GPU compatibility and diagnostics.
-4. Create a unified interface for managing games and configurations.
-5. Support optional custom graphics drivers where technically possible.
-6. Improve compatibility reporting and troubleshooting.
-7. Integrate useful open-source components without duplicating existing functionality unnecessarily.
-
-The initial target is Nintendo Switch 1 emulation on Android.
-
-Nintendo Switch 2 support is outside the initial development scope and may only be considered for future research.
+The initial scope is Nintendo Switch 1 emulation on Android. Nintendo Switch 2 support is outside the initial scope and may only be considered as separate future research.
 
 ## Core Principles
 
 ### 1. Fork-Based Development
 
-Use existing open-source implementations as the foundation.
+Build on existing projects rather than rewriting working upstream functionality without a technical reason.
 
-Avoid unnecessary rewrites of upstream functionality.
+### 2. Dual-Upstream Respect
 
-### 2. System Driver First
+Treat Valhall Native and MaliPeanutGPT as the two primary foundations. Review and integrate components selectively, with clear attribution and documented decisions.
 
-The default graphics configuration should use the Android system-provided Vulkan driver.
+### 3. System Driver First
 
-Custom drivers should remain optional.
+Use the Android system-provided Vulkan driver by default. Custom drivers remain optional and must be validated for the target environment.
 
-### 3. Mali-Focused Compatibility
+### 4. Mali-Focused, Evidence-Based Compatibility
 
-Prioritize research, testing and compatibility improvements for ARM Mali GPUs.
+Prioritize ARM Mali devices while avoiding unsupported claims that every Mali GPU, SoC, or Android device is compatible.
 
-Avoid making universal compatibility claims without actual device testing.
+### 5. Safe Defaults
 
-### 4. No Root Required
+Performance controls must default to conservative settings. Do not disable thermal protections, bypass hardware limits, or silently change device operating parameters.
 
-The intended user experience should not require root access for normal supported operations.
+### 6. Modular Architecture
 
-Features that genuinely require elevated privileges must be clearly documented.
+Keep application UI, runtime integration, graphics compatibility, performance tools, and game management logically separated.
 
-### 5. Modular Architecture
+### 7. No Root Assumption
 
-Keep the interface, runtime, GPU compatibility, firmware management and game management logically separated.
+Normal supported application features should work without root where possible. Any feature requiring root, a custom kernel, or vendor-specific support must say so clearly.
 
-### 6. Open-Source Responsibility
+### 8. Open-Source Responsibility
 
-Preserve upstream licenses, copyright notices and attribution.
-
-Do not blindly copy source code from external projects.
+Preserve copyright notices, license texts, source obligations, and third-party attributions.
 
 ---
 
 ## Planned Features
 
-The following sections describe the intended feature set. They are development goals, not claims that every feature is already implemented.
+The features below are development objectives, not claims that they are already implemented or available in a release.
 
-### 1. Valkryie Home
+### 1. Valkryie Home and Control Center
 
-A dedicated Android interface for the Valkryie Native ecosystem.
+A console-inspired Android home experience and the central entry point for the Valkryie Native ecosystem.
 
 Planned capabilities:
 
-- Switch-inspired game library interface.
-- Game cover and metadata display.
-- Recently played games.
-- Game launching through the integrated runtime.
-- Basic system settings.
-- Navigation between project modules.
+- Console-style home dashboard.
+- Game library with cover art and metadata.
+- Recently Played and Favourite Games sections.
+- Game search, sorting, and filtering.
+- Custom themes, backgrounds, and interface appearance.
+- Touchscreen navigation and controller navigation where supported.
+- Quick Settings panel for commonly used application settings.
+- Shortcuts to Mali Compatibility Center, Performance Monitor, System Applets, and Settings.
+- Clear status indicators for installed components and detected capabilities.
 
-The interface may take inspiration from console-style navigation, but it will use its own visual identity and implementation.
+The interface may take inspiration from console navigation patterns, but must use its own branding and implementation. Controller navigation depends on Android input handling and the integrated runtime.
 
 ### 2. Mali Compatibility Center
 
-A dedicated section for GPU and Vulkan compatibility information.
+A central page for graphics hardware and Vulkan information.
 
 Planned capabilities:
 
-- GPU identification.
+- GPU and SoC identification where Android exposes the information.
 - Vulkan API and driver information.
-- Basic GPU capability detection.
-- System driver information.
-- Optional custom driver selection.
-- Compatibility warnings.
-- Diagnostic information for troubleshooting.
+- Available Vulkan extensions and selected capabilities.
+- Android system driver detection.
+- Optional custom driver information and selection, where supported.
+- Compatibility warnings and troubleshooting details.
+- Exportable diagnostic reports.
 
-The compatibility system must distinguish between detected hardware information and features that have actually been tested.
+Detected information must be distinguished from compatibility that has been confirmed through testing.
 
-### 3. Per-Game Configuration
+### 3. Dual-Upstream Runtime Integration
 
-Allow users to configure supported settings for individual games.
+A unified application experience built from compatible components of Valhall Native and MaliPeanutGPT.
 
 Planned capabilities:
 
-- Per-game graphics configuration.
-- Resolution settings where supported.
-- Backend and driver selection where supported.
+- Audit and map the runtime functionality inherited from each upstream.
+- Reuse compatible components instead of duplicating them.
+- Resolve overlapping functionality through documented integration decisions.
+- Keep upstream-specific changes traceable.
+- Maintain a unified application configuration and user experience.
+
+No component should be described as integrated until it is present in the codebase and verified.
+
+### 4. Game Management, Builds, and Saves
+
+A centralized management experience for game content supplied by the user and supported by the integrated runtime.
+
+Planned capabilities, subject to upstream/runtime support:
+
+- Import and scan supported game file formats.
+- Game metadata and cover management.
+- Update and DLC detection.
+- Game build/install queue where supported.
+- Build progress, cancellation, and error reporting.
+- Recovery or safe handling of interrupted operations where supported.
+- Save data manager.
+- Save backup and restore.
+- Mod management where supported.
+- Cheat management where supported.
+- Game content verification and duplicate detection where practical.
+
+Valkryie Native must not claim support for a file format or operation until the integrated runtime can handle it. It will not distribute copyrighted games, updates, DLC, keys, or other proprietary content.
+
+### 5. Per-Game Configuration
+
+Allow users to configure options supported by the integrated runtime.
+
+Planned capabilities:
+
+- Per-game graphics settings.
+- Resolution and scaling options where supported.
+- Driver/backend selection where supported.
 - Game-specific compatibility profiles.
 - Configuration import and export.
-- Restore default settings.
+- Restore-default functionality.
 
-Configuration options must be based on the capabilities of the underlying runtime.
+The application must not expose settings that the runtime cannot actually apply.
 
-### 4. Performance and Diagnostics HUD
+### 6. Performance Monitor and Diagnostics HUD
 
-Provide useful information while a game is running.
+Provide useful information during gameplay, where the Android platform and runtime permit access.
 
 Planned capabilities:
 
-- FPS monitoring.
-- Frame-time information where available.
-- GPU and CPU information where accessible.
+- FPS and frame-time information where available.
+- CPU and GPU activity/frequency information where accessible.
+- Device temperature readings exposed by Android or the vendor.
 - Memory usage.
-- Vulkan and driver information.
-- Diagnostic logging.
-- Basic performance monitoring.
+- Battery and power information.
+- Runtime, Vulkan, and driver details.
+- Diagnostic logging and report export.
 
-Performance data should only be displayed when it can be obtained reliably.
+Monitoring values must identify their source and should not be presented as exact if they are estimated or unavailable.
 
-### 5. Firmware and System Applet Manager
+### 7. Performance Tuning Center
 
-Provide an organized interface for managing user-provided system content.
+An optional area for device performance controls. Its availability depends on the device, kernel, vendor implementation, Android permissions, and hardware support.
+
+Potential capabilities:
+
+- CPU governor/profile selection where supported.
+- CPU frequency controls where explicitly exposed and permitted.
+- GPU frequency controls where explicitly exposed and permitted.
+- Performance, balanced, and battery-oriented presets.
+- Live temperature and throttling monitoring.
+- Restore-default controls.
+- Per-device capability detection.
+
+**Overclocking is experimental and is not guaranteed to be possible.** Many Android devices lock CPU/GPU frequency controls in firmware or the kernel. Some controls may require root or a specifically configured kernel. If the device does not expose a safe and supported control interface, Valkryie Native must show the feature as unavailable rather than attempting to force it.
+
+### 8. Firmware and System Content Manager
+
+Provide an organized interface for detecting and managing system content supplied by the user.
 
 Planned capabilities:
 
 - Firmware version detection.
-- Firmware content discovery.
-- System content verification where technically possible.
-- Supported system applet information.
+- System content discovery.
+- Verification where technically possible.
+- Supported applet information and availability status.
+- Applet launcher for applets the runtime can actually launch.
 - Missing dependency warnings.
-- Compatibility reporting.
+- Applet-specific compatibility reporting.
 
-Importing firmware does not automatically make every system applet functional.
+Importing firmware does not guarantee that every system applet or runtime feature will work.
 
-Applet availability depends on the runtime, services, modules, dependencies and firmware compatibility.
+### 9. Optional Runtime Features
 
-### 6. Game Management System
+Some upstream runtimes may provide additional features that Valkryie Native can expose through a unified interface, if they are present, compatible, and legally redistributable.
 
-A centralized system for managing user-owned game content.
+Potential features to audit:
 
-Planned capabilities:
+- Local multiplayer or local wireless functionality.
+- Mod management and per-game mod enable/disable controls.
+- Cheat management where supported by the runtime.
+- Additional runtime utilities inherited from the upstream foundations.
 
-- Game library scanning.
-- Game metadata.
-- Game updates and DLC detection where supported.
-- Save data management.
-- Game configuration management.
-- Game information and compatibility status.
+These features are not guaranteed. Each must be checked against both primary upstreams, its dependencies, licensing, Android compatibility, and actual runtime behaviour before being listed as available.
 
-The application must not distribute copyrighted game content.
+### 10. Community Compatibility Reports
 
-### 7. Community Compatibility Database
-
-A community-oriented compatibility reporting system.
+A community-oriented system for sharing reproducible test results.
 
 Planned capabilities:
 
 - Game compatibility reports.
-- Device and GPU information.
-- Driver and runtime version information.
-- Known graphical issues.
+- Device, SoC, and GPU information.
+- Android, runtime, and driver versions.
+- Configuration details.
+- Known graphical issues and crashes.
 - Performance observations.
-- Community-submitted troubleshooting information.
+- Clear distinction between verified and unverified reports.
 
 Reports should include the testing environment so that results are not misleading.
 
 ---
 
+## Performance and Tuning Safety
+
+Performance tuning can cause overheating, instability, excessive power consumption, unexpected shutdowns, or hardware degradation. Valkryie Native must treat these controls as optional advanced functionality, not as a guaranteed FPS boost.
+
+### Required Safety Rules
+
+- All tuning controls must be **OFF by default**.
+- Never disable, bypass, or weaken Android/vendor thermal protections.
+- Never exceed frequency or voltage limits reported by the supported device interface.
+- Do not write arbitrary values to undocumented sysfs nodes or vendor interfaces.
+- Do not guess frequency tables, voltage values, or kernel paths.
+- Detect support before displaying an actionable control.
+- Require clear user confirmation before applying advanced settings.
+- Show the expected risks and required permissions before activation.
+- Provide a one-tap restore-default action wherever changes are made.
+- Handle permission denial, unsupported devices, and failed writes safely.
+- Do not automatically apply an overclock at boot.
+- Do not promise a particular FPS increase.
+- Log the setting changes made by the application, without collecting unrelated personal data.
+
+### Warning Shown Before Enabling Overclocking
+
+> **WARNING — EXPERIMENTAL CPU/GPU OVERCLOCKING**
+>
+> Changing CPU or GPU operating frequencies may increase heat and battery consumption and may cause crashes, freezes, unexpected reboots, or hardware degradation. Overclocking may void your device warranty and may require root access or a compatible custom kernel.
+>
+> Only controls explicitly supported by your device will be available. Valkryie Native will not bypass thermal protections or documented hardware limits. Use at your own risk. You can restore the default settings at any time, but the application cannot guarantee recovery from every device-level failure.
+
+Users must actively acknowledge the warning before using any supported overclocking control. The warning should be shown again when the risk conditions materially change or when the user enables a different device profile.
+
+### Suggested User Modes
+
+| Mode | Intended behaviour |
+|---|---|
+| Safe | Monitoring and supported non-invasive settings only. |
+| Advanced | Exposes supported system controls with clear permission and risk notices. |
+| Experimental | Exposes explicitly supported experimental tuning controls after additional confirmation. |
+
+These are proposed UI modes. They must not be used to imply that a device supports overclocking when it does not.
+
+### Thermal Behaviour
+
+The application should monitor available thermal information and provide clear warnings. It should stop applying further tuning changes when readings indicate unsafe conditions, and it must always leave vendor/Android thermal management enabled.
+
+If reliable temperature data or safe control behaviour cannot be established, the tuning feature should remain unavailable for that device.
+
+---
+
 ## System Architecture
 
-Valkryie Native is intended to use a modular architecture built around its existing upstream foundation.
+The intended logical architecture is:
 
 ```text
 Valkryie Native
-│
-├── Android Application Layer
-│   ├── Valkryie Home
-│   ├── Settings
-│   └── Navigation
-│
-├── Game Management Layer
-│   ├── Game Library
-│   ├── Metadata
-│   ├── Save Management
-│   └── Game Profiles
-│
-├── Runtime Integration Layer
-│   ├── Upstream Runtime
-│   ├── Android Integration
-│   └── Runtime Configuration
-│
-├── Graphics Compatibility Layer
-│   ├── Vulkan Detection
-│   ├── Mali Compatibility
-│   ├── System Driver
-│   └── Optional Custom Driver
-│
-├── System Content Layer
-│   ├── Firmware Detection
-│   ├── System Content Management
-│   └── Supported Applet Handling
-│
-└── Diagnostics Layer
-    ├── Performance Monitoring
-    ├── Logging
-    └── Compatibility Reports
+|
++-- Android Application
+|   +-- Valkryie Home
+|   +-- Navigation and Settings
+|   +-- Game Library UI
+|   +-- Control Center
+|   +-- Themes and Input Navigation
+|
++-- Dual-Upstream Integration
+|   +-- Valhall Native Components
+|   +-- MaliPeanutGPT Components
+|   +-- Compatibility and Adapter Layer
+|   +-- Shared Configuration
+|
++-- Runtime and Game Management
+|   +-- Runtime Launcher
+|   +-- Game Profiles
+|   +-- Game Import and Build Queue
+|   +-- Save Backup / Restore
+|   +-- Mods / Cheats / Local Multiplayer (if supported)
+|
++-- Graphics Compatibility
+|   +-- Vulkan Detection
+|   +-- Mali Capability Reporting
+|   +-- System Driver
+|   +-- Optional Custom Driver Integration
+|
++-- Performance and Diagnostics
+|   +-- Performance Monitor
+|   +-- CPU / GPU Capability Detection
+|   +-- Thermal Monitor
+|   +-- Optional Tuning Controller
+|   +-- Diagnostic Logs
+|
++-- System Content
+    +-- User-Provided Firmware Detection
+    +-- Applet Discovery and Launcher (if supported)
+    +-- Supported System Content Handling
 ```
 
-This diagram represents the intended architecture. Actual module boundaries and implementation must follow the existing repository structure and upstream runtime capabilities.
+This is a logical target, not a requirement to restructure the existing repository immediately. Actual module boundaries must be based on the source code and build architecture discovered during the audit.
 
 ## GPU and Driver Strategy
 
-GPU compatibility is one of the main development priorities.
+Valkryie Native prioritizes Android devices with ARM Mali GPUs, including relevant Bifrost and Valhall families. Compatibility depends on the GPU, SoC, kernel, Android build, Vulkan driver, runtime, and individual application/game.
 
-Valkryie Native focuses on Android devices using ARM Mali GPUs, including relevant Bifrost and Valhall architectures.
+### Android System Vulkan Driver
 
-### Default Driver: Android System Vulkan Driver
-
-The Android system Vulkan driver is the default graphics driver.
+The Android system Vulkan driver is the default.
 
 Reasons:
 
-- Uses the driver provided by the device manufacturer.
-- Avoids unnecessary driver replacement.
-- Reduces additional configuration requirements.
-- Provides a practical default for users.
+- It is supplied and integrated by the device vendor.
+- It avoids unnecessary driver replacement.
+- It is the most practical starting point for normal users.
+- It preserves a known system configuration for troubleshooting.
 
 ### Optional Custom Drivers
 
-Custom graphics drivers may be supported when compatible with the underlying Android environment and runtime.
+Custom drivers may be supported when technically compatible with the Android environment and runtime.
 
-Potential integration includes:
+Potential capabilities:
 
-- Custom Vulkan driver selection.
-- Driver version information.
-- Compatibility validation.
+- Driver package discovery and selection.
+- Driver version and metadata display.
+- Compatibility checks.
 - Driver-specific diagnostic logs.
+- Restore-system-driver option where supported.
 
-Custom driver support must not be assumed to work on every Mali device.
+No custom driver should be installed or activated without validating its architecture, packaging, permissions, and compatibility.
 
-### Separate Driver Development
+### Separate Driver Development: ValkyrieVK
 
-[ValkyrieVK](https://github.com/HaziqDanish211/ValkyrieVK) is a separate graphics driver development project.
+[ValkyrieVK](https://github.com/HaziqDanish211/ValkryieVK) is a separate Mali Vulkan driver development project.
 
-It may serve as a source of research or optional integration in the future.
-
-Valkryie Native and ValkyrieVK are separate repositories with different development responsibilities.
+Valkryie Native may investigate optional integration with ValkyrieVK in the future, but the two repositories have separate responsibilities and release cycles. Valkryie Native does not replace, absorb, or abandon ValkyrieVK.
 
 ---
 
-## Firmware and System Content
+## Firmware and User-Provided Content
 
 Valkryie Native may provide tools to detect and manage firmware content supplied by the user.
 
-Important limitations:
+The project will not distribute:
 
-- The project will not distribute Nintendo firmware.
-- The project will not distribute Nintendo encryption keys.
-- The project will not distribute proprietary system files.
-- Firmware installation does not guarantee compatibility.
-- System applets require the appropriate runtime implementation and dependencies.
+- Nintendo firmware.
+- Nintendo encryption keys.
+- Proprietary system files.
+- Copyrighted games, updates, or DLC.
 
-All system content must be provided by the user through legally appropriate means.
-
----
+Firmware installation does not guarantee compatibility. Users are responsible for ensuring that imported content is obtained and used through legally appropriate means.
 
 ## Development Roadmap
 
-The roadmap is organized around adapting and extending the existing foundation.
+A task should only be marked complete after implementation and verification. The roadmap is a plan and does not represent current feature availability.
 
-A task should only be marked complete after implementation and verification.
+### Phase 1 — Dual-Upstream Audit
 
-### Phase 1 — Foundation Audit and Project Definition
+- [ ] Inspect the current Valkryie Native repository and its actual fork base.
+- [ ] Audit Valhall Native as a primary upstream.
+- [ ] Audit MaliPeanutGPT as a primary upstream.
+- [ ] Compare application and runtime architecture.
+- [ ] Map overlapping and unique components.
+- [ ] Review Gradle, NDK, CMake, and native dependencies.
+- [ ] Identify duplicate classes, resources, libraries, and symbols.
+- [ ] Review all relevant licenses and notices.
+- [ ] Produce a component integration matrix.
+- [ ] Document the proposed unified architecture.
 
-- [ ] Confirm the main upstream foundation.
-- [ ] Inspect the complete fork repository.
-- [ ] Review upstream architecture and dependencies.
-- [ ] Identify inherited functionality.
-- [ ] Identify existing modifications.
-- [ ] Identify unused or incomplete components.
-- [ ] Review licensing and attribution requirements.
-- [ ] Establish the Valkryie Native development boundaries.
-- [ ] Document the actual repository architecture.
+### Phase 2 — Integration Design
 
-### Phase 2 — Source Research and Integration Planning
+- [ ] Decide which components should be reused from each upstream.
+- [ ] Define adapters and shared interfaces.
+- [ ] Define how upstream changes will be tracked.
+- [ ] Establish dependency and version management.
+- [ ] Define regression tests for inherited functionality.
+- [ ] Document components that will not be integrated and why.
 
-- [ ] Research relevant Android emulation projects.
-- [ ] Review potential reusable components.
-- [ ] Evaluate runtime compatibility.
-- [ ] Evaluate Android integration requirements.
-- [ ] Research Mali and Vulkan compatibility.
-- [ ] Check dependencies and licensing.
-- [ ] Prepare an integration plan.
-- [ ] Identify components that should remain upstream.
-- [ ] Identify components that require Valkryie Native modifications.
+### Phase 3 — Build and Runtime Baseline
 
-### Phase 3 — Runtime and Android Integration
+- [ ] Verify the current fork builds.
+- [ ] Verify application installation and startup.
+- [ ] Verify inherited runtime initialization.
+- [ ] Verify game launching with legally obtained user content.
+- [ ] Verify configuration persistence.
+- [ ] Record baseline performance and known issues.
+- [ ] Avoid broad refactors until a reliable baseline exists.
 
-- [ ] Verify the inherited runtime builds correctly.
-- [ ] Verify Android application integration.
-- [ ] Review runtime initialization.
-- [ ] Review game launching functionality.
-- [ ] Review configuration handling.
-- [ ] Improve error handling.
-- [ ] Test existing runtime functionality.
-- [ ] Document known limitations.
+### Phase 4 — Graphics and Mali Compatibility
 
-### Phase 4 — Mali Compatibility and Game Profiles
+- [ ] Implement GPU and Vulkan information detection.
+- [ ] Report system driver details.
+- [ ] Add capability-based compatibility checks.
+- [ ] Add clear unsupported/unknown states.
+- [ ] Investigate optional custom driver handling.
+- [ ] Test on available Mali devices.
+- [ ] Document results by device and software version.
 
-- [ ] Implement GPU information detection.
-- [ ] Implement Vulkan capability reporting.
-- [ ] Establish system driver detection.
-- [ ] Research optional custom driver integration.
-- [ ] Implement compatibility warnings.
-- [ ] Develop per-game configuration support.
-- [ ] Establish a testing methodology.
-- [ ] Verify changes on available Mali devices.
+### Phase 5 — Valkryie Home and Game Management
 
-### Phase 5 — Valkryie Home and System Management
-
-- [ ] Develop the Valkryie Home interface.
+- [ ] Develop the unified Valkryie Home dashboard.
+- [ ] Add game covers, metadata, recently played, and favourites.
+- [ ] Add search, sorting, and filtering.
+- [ ] Investigate themes, backgrounds, and controller navigation.
+- [ ] Add Quick Settings and Control Center navigation.
 - [ ] Integrate the game library.
-- [ ] Implement navigation.
-- [ ] Integrate supported game management features.
-- [ ] Develop firmware detection.
-- [ ] Investigate supported system applet handling.
-- [ ] Implement settings integration.
-- [ ] Test the complete application workflow.
+- [ ] Verify supported game import formats.
+- [ ] Implement supported per-game configuration.
+- [ ] Audit build/install queue support, progress, and cancellation.
+- [ ] Audit interrupted-operation recovery.
+- [ ] Integrate supported save management and backup/restore.
+- [ ] Audit mod and cheat management support.
+- [ ] Audit local multiplayer support.
+- [ ] Add firmware detection and applet discovery where supported.
+- [ ] Implement applet launching only for runtime-supported applets.
+- [ ] Test complete user workflows.
 
-### Phase 6 — Diagnostics, Community and Release
+### Phase 6 — Performance Monitoring and Safe Tuning
 
-- [ ] Implement performance monitoring.
-- [ ] Improve diagnostic logging.
-- [ ] Develop compatibility reporting.
+- [ ] Implement reliable performance monitoring.
+- [ ] Identify which CPU/GPU metrics are exposed on each device.
+- [ ] Implement thermal status reporting.
+- [ ] Audit supported kernel control interfaces.
+- [ ] Keep tuning unavailable when support cannot be verified.
+- [ ] Implement warning and acknowledgement flows.
+- [ ] Implement restore-default behaviour.
+- [ ] Test permission failures and device instability handling.
+- [ ] Never bypass vendor thermal or hardware protections.
+
+### Phase 7 — Community Compatibility Database
+
+- [ ] Define a reproducible compatibility report format.
+- [ ] Record device, SoC, GPU, Android, runtime, and driver versions.
+- [ ] Add game status labels: Not Tested, Boots, In-Game, Playable, Graphical Issues, Crashes, and Not Compatible.
+- [ ] Distinguish verified, experimental, and untested reports.
+- [ ] Add known-issues and troubleshooting references.
+- [ ] Prevent unverified performance claims from being presented as confirmed results.
+
+### Phase 8 — Diagnostics, Community, and Release
+
+- [ ] Improve diagnostic log export.
+- [ ] Add reproducible compatibility reports.
 - [ ] Prepare user documentation.
-- [ ] Verify licensing and attribution.
-- [ ] Run regression tests.
+- [ ] Verify licenses and third-party notices.
+- [ ] Run regression and device tests.
 - [ ] Prepare release builds.
-- [ ] Publish release notes.
-- [ ] Document known issues and limitations.
+- [ ] Publish release notes and known limitations.
+- [ ] Clearly label experimental features.
 
 ---
 
+## Feature Status and Verification Policy
+
+README feature descriptions are plans unless the repository contains the implementation and its behaviour has been tested.
+
+Use these labels consistently in documentation and the application:
+
+- **Planned** — accepted as a project goal; not implemented yet.
+- **In Development** — implementation work has started but is incomplete.
+- **Implemented** — code exists, but full validation may still be pending.
+- **Experimental** — available for testing with known limitations and risk.
+- **Verified** — tested under documented conditions.
+- **Unsupported** — not available for the detected device/runtime combination.
+
+A feature inherited from an upstream project must not automatically be labelled Verified in Valkryie Native. It must be integrated and tested in the Valkryie Native build.
+
 ## Compatibility and Testing
 
-Compatibility claims must be supported by real testing.
+Compatibility statements must be supported by reproducible testing. A successful launch does not necessarily mean that a game is fully playable.
 
-Testing should record:
+Record the following where possible:
 
 - Device model.
-- Android version.
-- SoC information.
+- Android version and build.
+- SoC.
 - GPU model and architecture.
-- Vulkan driver version.
-- Runtime version.
-- Game version where relevant.
+- Vulkan driver and version.
+- Valkryie Native version.
+- Upstream component versions or commit identifiers.
+- Game version, where relevant.
 - Configuration used.
-- Observed graphical issues.
-- Performance observations.
+- Test duration and scenario.
+- Visual issues, crashes, and performance observations.
+- Whether the result is independently reproduced.
 
-A game successfully launching does not necessarily mean that it is fully playable.
-
-Compatibility should be reported using clear categories, such as:
+Suggested compatibility labels:
 
 - Not Tested
 - Boots
@@ -470,142 +611,115 @@ Compatibility should be reported using clear categories, such as:
 - Crashes
 - Not Compatible
 
-These categories describe testing results and should not be treated as guarantees.
+For performance tuning, additionally record the kernel/device support method, permissions, available thermal readings, and whether settings were restored successfully. Do not publish unverified overclocking values as universal recommendations.
 
 ## Repository Structure
 
-The repository structure will follow the existing upstream foundation.
-
-New Valkryie Native modules should be organized without unnecessarily disrupting inherited runtime components.
-
-A proposed logical organization is:
+The existing fork structure takes priority. The following is a proposed logical organization only:
 
 ```text
 Valkryie-Native/
-│
-├── README.md
-├── LICENSE
-├── NOTICE
-├── AGENTS.md
-│
-├── app/
-│   └── Android application components
-│
-├── core/
-│   └── Runtime integration
-│
-├── graphics/
-│   └── GPU and Vulkan compatibility
-│
-├── features/
-│   ├── game-library/
-│   ├── game-profiles/
-│   ├── firmware-manager/
-│   └── diagnostics/
-│
-├── docs/
-│   ├── architecture/
-│   ├── research/
-│   ├── integration/
-│   └── compatibility/
-│
-└── tests/
-    └── Validation and regression tests
++-- README.md
++-- LICENSE
++-- NOTICE
++-- AGENTS.md
++-- app/
++-- core/
++-- integration/
+|   +-- valhall-native/
+|   +-- mali-peanut-gpt/
+|   +-- adapters/
++-- graphics/
++-- performance/
+|   +-- monitoring/
+|   +-- thermal/
+|   +-- tuning/
++-- features/
+|   +-- game-library/
+|   +-- game-profiles/
+|   +-- firmware-manager/
+|   +-- diagnostics/
++-- docs/
+|   +-- architecture/
+|   +-- research/
+|   +-- integration/
+|   +-- compatibility/
+|   +-- safety/
++-- tests/
 ```
 
-This is a proposed logical layout, not a requirement to move or rename existing upstream directories. Any restructuring must be justified by the actual source architecture.
-
----
+Do not move, rename, or delete inherited upstream directories solely to match this proposal. Any restructuring must be justified by the real source architecture and tested.
 
 ## Contributing
 
-Contributions are welcome.
+Contributions are welcome. Before submitting changes:
 
-Before contributing:
-
-1. Understand the existing upstream foundation.
-2. Review the repository's development instructions.
-3. Identify whether the code belongs to upstream or Valkryie Native.
-4. Preserve existing copyright notices.
-5. Respect the licenses of all dependencies.
-6. Test modifications before reporting them as complete.
-7. Document known limitations.
-
-### Development Guidelines
-
-- Do not rewrite working upstream components without a technical reason.
-- Do not remove upstream code without understanding its purpose.
-- Do not claim unsupported GPU compatibility.
-- Do not fabricate build or testing results.
-- Do not mark roadmap tasks complete without verification.
-- Avoid introducing unnecessary dependencies.
-- Keep integrations modular where practical.
-- Document modifications to inherited components.
-
----
+1. Identify whether the code originates from an upstream project or is new Valkryie Native work.
+2. Preserve copyright notices and license requirements.
+3. Review the repository's development instructions.
+4. Avoid unnecessary rewrites of working upstream components.
+5. Do not remove inherited code without understanding its purpose.
+6. Do not claim untested device or game compatibility.
+7. Do not fabricate build, benchmark, or test results.
+8. Keep performance controls conservative and safety-first.
+9. Document limitations and reproducible test conditions.
 
 ## Credits and Acknowledgements
 
-Valkryie Native builds upon the work of existing open-source developers and communities.
+Valkryie Native builds upon the work of open-source developers and communities.
 
-Special acknowledgement goes to:
+Primary upstream foundations:
 
-- [Peanuts Native](https://github.com/igawa6/peanuts-native) — Main upstream foundation.
-- [DroidPlay Core](https://github.com/enjoyerofslop/droidplay-core) — Related Android emulation research.
-- [SwitchUNative](https://github.com/aidencantcode/SwitchUNative) — Related Android emulation research.
-- [MaliPeanutGPT](https://github.com/Elphari97/MaliPeanutGPT) — Mali-related research.
-- [Valhall Native](https://github.com/NeeKinG-bot/valhall-native) — Mali Valhall research.
-- [Mesa](https://gitlab.freedesktop.org/mesa/mesa) — Open-source graphics driver ecosystem.
-- [Vulkan](https://www.vulkan.org/) — Graphics and compute API.
-- [Arm Developer](https://developer.arm.com/) — ARM architecture and GPU documentation.
+- [Valhall Native](https://github.com/NeeKinG-bot/valhall-native)
+- [MaliPeanutGPT](https://github.com/Elphari97/MaliPeanutGPT)
 
-Additional contributors and upstream projects will be credited according to the components actually used.
+Related projects and technologies:
 
-This acknowledgement list does not imply that every listed project has been integrated into the source code.
+- [Peanuts Native](https://github.com/igawa6/peanuts-native)
+- [DroidPlay Core](https://github.com/enjoyerofslop/droidplay-core)
+- [SwitchUNative](https://github.com/aidencantcode/SwitchUNative)
+- [Mesa](https://gitlab.freedesktop.org/mesa/mesa)
+- [Vulkan](https://www.vulkan.org/)
+- [Arm Developer](https://developer.arm.com/)
+- [ValkyrieVK](https://github.com/HaziqDanish211/ValkryieVK) — separate driver development project.
 
----
+Additional contributors and upstream projects must be credited according to the components actually used. Listing a project here does not imply that its code has already been integrated.
 
 ## Licensing
 
-Valkryie Native is a fork-based project and must respect the licensing requirements of its upstream foundation and every integrated component.
+Valkryie Native is a fork-based, multi-upstream project. Licensing obligations may differ between the two primary foundations, inherited files, dependencies, and newly integrated components.
 
-The applicable license depends on the source code being used.
+Before redistributing source code or binaries:
 
-Before redistributing modified or combined components:
-
-- Verify the original project's license.
-- Preserve copyright notices.
-- Include required license texts.
+- Inspect the license of each upstream repository and each reused component.
+- Preserve copyright and attribution notices.
+- Include required license texts and third-party notices.
+- Follow applicable source-code redistribution requirements.
 - Document modifications where required.
-- Respect source redistribution requirements.
-- Keep third-party notices available.
+- Review compatibility of licenses before combining components.
 
-The repository's actual license files and upstream licensing obligations take precedence over general descriptions in this README.
-
-Do not assume that every external project uses the same license.
-
----
+Do not assume that the entire application has one uniform license merely because a particular upstream or root-level license file is present. The actual license files and obligations for each component take precedence over this summary.
 
 ## Legal Notice
 
-Valkryie Native is an independent community development project built upon existing open-source software.
+Valkryie Native is an independent community development project. It is not affiliated with, endorsed by, or sponsored by Nintendo.
 
-It is not affiliated with, endorsed by, or sponsored by Nintendo.
+Nintendo, Nintendo Switch, and related trademarks belong to their respective owners.
 
-Nintendo, Nintendo Switch and related trademarks belong to their respective owners.
-
-This project does not provide copyrighted Nintendo games, firmware, encryption keys, proprietary system files, updates or DLC.
-
-Users are responsible for ensuring that their use of the software and any imported content complies with applicable laws.
-
----
+This project does not provide copyrighted Nintendo games, firmware, encryption keys, proprietary system files, updates, or DLC. Users are responsible for ensuring that their use of the application and imported content complies with applicable laws.
 
 ## Project Status
 
-**Valkryie Native is under active development.**
+**Valkryie Native is under development.**
 
-The project is currently focused on auditing its upstream foundation, evaluating reusable components, establishing its architecture and planning Android and Mali-focused improvements.
+Current project direction:
 
-Features listed in this README are planned objectives unless their implementation and testing are explicitly documented.
+- Dual-upstream architecture based on Valhall Native and MaliPeanutGPT.
+- Audit and selective integration before large-scale source changes.
+- Android system Vulkan driver as the default graphics path.
+- Mali compatibility and diagnostics as major priorities.
+- Performance monitoring first; CPU/GPU tuning only where device support and safety can be verified.
 
-**Built upon existing work. Extended through new development. Focused on Android and Mali compatibility.**
+All features in this README are planned or proposed unless their implementation and testing are explicitly documented in the repository.
+
+**Built on existing open-source work. United through careful integration. Focused on Android, Mali compatibility, and responsible performance tools.**
