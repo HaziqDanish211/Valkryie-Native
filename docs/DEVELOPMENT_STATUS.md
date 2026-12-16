@@ -222,9 +222,8 @@ Native 0.2.2.1 (`b208b0cc`, kept in this repository's history at `b67b29e5`); th
 
 ## Next Action (Phase 2)
 
-1. The user checks Settings › Controls › On-screen controller (layout editor, colours, skins) on the phone.
-2. FC 27 on the new base: frame rate against MaliPeanutGPT's own APK on the same phone (`upload_opt`/`arch_opt` differ).
-3. If it matches MaliPeanutGPT: other games the user owns, on the new base.
-4. Remaining artwork (About's "Peanuts cracked"), then the remaining component plan items that do not depend on Valhall (MaliPeanutGPT already carries ZeroFG and its Mali diagnostics).
+1. FC 27 on the new base: frame rate against MaliPeanutGPT's own APK on the same phone (`upload_opt`/`arch_opt` differ).
+2. If it matches MaliPeanutGPT: other games the user owns, on the new base.
+3. Remaining artwork (About's "Peanuts cracked"), then the remaining component plan items that do not depend on Valhall (MaliPeanutGPT already carries ZeroFG and its Mali diagnostics).
 
 Each change lands as one attributed commit with notices updated.
