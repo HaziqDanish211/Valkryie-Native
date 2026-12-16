@@ -1,7 +1,7 @@
 # Third-Party Licence Inventory
 
 - **Date:** 2026-12-16
-- **Tree:** `peanuts-native/` (Peanuts `v0.2.2.1-1`), plus the components Foundations A and B would add.
+- **Tree:** `peanuts-native/` is **MaliPeanutGPT `8f398251`** since `e0d6455d` ([ADR 0003](../decisions/0003-malipeanutgpt-base.md)). The tables below were made for Peanuts `v0.2.2.1-1`; the delta is in "Base change" below.
 - **Method:** every licence/notice file in the tree was opened and its text identified, not inferred from repository descriptions. Folders without a licence file were checked through their SPDX headers and READMEs.
 - **Not legal advice.** ⚖ marks items that need review by a qualified person.
 
@@ -57,6 +57,23 @@
 | BC1–BC7 decode and BC→ASTC transcode (`vka_bc_decode.*`, `vka_bc_astc.cpp`, `bc_decode.comp`, `bc_to_astc.comp`, `*_spv.h`; `VALKRYIE` hunks in `vka_tex.c`, `vka.h`, `vka_dev.c`) | A | GPL-3.0 (A README); calls the base's Skyline decoder (MPL-2.0, unchanged); Valhall's second copy of that decoder not taken | **Integrated** 2026-12-16; root `NOTICE` and [BC_DECODE.md](BC_DECODE.md) |
 | Mali shadow/staging buffers and BC path (`vka_bc_gpu.*`, `vka_bc_dec.*`, `vka_bc_alias.h`, `vka_astc_gpu.*`, `astc_ref_dec.*`, `bcn_spv/`, `astc_spv/`; merged hunks in `vka_mem.c`, `vka_tex.c`, `vka_draw.c`, `vka_exec.c` and others) | B | GPL-3.0-or-later (B README); new files carry MIT SPDX headers; `bcn_spv/*.comp`, `bitextract.h`: Hans-Kristian Arntzen, MIT (notice in each file); `astc_spv/astc_4x4.comp`: adapted from Lee Gao's bcn_layer, MIT; `astc_ref_dec.*`: BOTWRecompAndroid, MIT (header) | **Integrated** 2026-12-16, off by default; root `NOTICE` and [MALI_STAGING.md](MALI_STAGING.md) |
 | A/B own code | A, B | No separate licence file; each repository's root `LICENSE` says MIT, its README/NOTICE says GPL | Ported code joins the GPL-3.0-or-later work; credit authors in commit trailers and the integration log |
+
+## Base change to MaliPeanutGPT (2026-12-16)
+
+Checked with `git diff --name-only peanuts-v0.2.2.1-1 malipeanutgpt-cp2-src-8f398251 -- 'dm/peanuts/third_party/*'` and the licence
+files themselves:
+- **Added: ZeroFG** (`dm/peanuts/third_party/zerofg/`, 80 files). Apache-2.0 OR GPL-2.0-or-later (`LICENSE`,
+  `LICENSE-GPL-2.0`). Compatible: the GPL-2.0-or-later option is taken as GPL-3.0, and either option's notice ships with
+  the source. Built by MaliPeanutGPT's `android/host/CMakeLists.txt` (`NX_ZEROFG`, default on).
+- **Gone: Mbed TLS** (`dm/peanuts/third_party/mbedtls/`, Apache-2.0 OR GPL-2.0-or-later). It came with Peanuts' newer
+  online play, which MaliPeanutGPT's base predates.
+- **Root notice:** MaliPeanutGPT has no `NOTICE`. The nxnative, Swap2-Native and Anka Native MIT notice is in
+  `peanuts-native/LICENSE`, and `peanuts-native/android/NOTICE.md` lists the APK's components.
+- **Unchanged:** `lsfg/`, `memu/`, `dm/third_party/ryujinx/`, `bc_decoder/`, `astc/`, `ankerl/`, `nlohmann/`, `stb/`,
+  `speedfix60/`, `ooz/`.
+- **Removed with the old tree:** Valhall's AHB alias and BC decode (the rows above marked A). MaliPeanutGPT's staging,
+  BC path (`bcn_spv/` MIT, Hans-Kristian Arntzen; `astc_spv/` MIT, from Lee Gao's bcn_layer) and breadcrumbs are now
+  in the tree as MaliPeanutGPT ships them.
 
 ## Open legal-review items (⚖)
 

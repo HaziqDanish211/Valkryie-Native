@@ -15,67 +15,36 @@ Foundation and upstream code
 ===============================================================================
 
 peanuts-native/
-    Peanuts Native, https://github.com/igawa6/peanuts-native
-    Imported unchanged at tag v0.2.2.1-1
-    (b208b0cc8ca47ddb38acfe956aa6e7a6a07847d2) with its full git history.
-    Copyright (C) 2026 igawa6, davdxpx and Peanuts Native contributors.
-    GPL-3.0-or-later. Its own notices are authoritative and preserved
-    verbatim:
-      - peanuts-native/NOTICE
-        (includes the preserved MIT notice of nxnative, Swap2-Native and
-        Anka Native)
+    MaliPeanutGPT, https://github.com/Elphari97/MaliPeanutGPT
+    Imported unchanged at commit 8f39825153d2b9904620ca1e6c65af334fd70651
+    (branch cp2-src, "release(cp2): integrate locked G5B Mali baseline")
+    with its full git history, by the user's decision of 2026-12-16
+    (docs/decisions/0003-malipeanutgpt-base.md). MaliPeanutGPT is
+    Peanuts Native 0.1.11 (663e598b) plus 190 commits by Lydang.
+    Copyright (C) 2026 Lydang, igawa6, davdxpx, Peanuts Native and Banana
+    Native contributors. GPL-3.0-or-later as a whole, as its README states.
+    Its own notices are authoritative and preserved verbatim:
+      - peanuts-native/LICENSE
+        (the MIT notice inherited from nxnative, Swap2-Native and Anka
+        Native; the APK is GPL-3.0-or-later as a whole)
       - peanuts-native/android/NOTICE.md
         (per-component and third-party notices)
-      - peanuts-native/dm/third_party/*/ license files
+      - peanuts-native/dm/third_party/*/ and
+        peanuts-native/dm/peanuts/third_party/*/ license files, among them
+        ZeroFG (Apache-2.0 OR GPL-2.0-or-later, used under GPL)
 
-Foundation A: Valhall Native, https://github.com/NeeKinG-bot/valhall-native
-Foundation B: MaliPeanutGPT, https://github.com/Elphari97/MaliPeanutGPT
-    Both are tracked as git remotes. Their code enters this repository only
-    as individually attributed commits, recorded in
-    docs/integration/FOUNDATIONS.md. Integrated so far:
-      - From MaliPeanutGPT: the Vulkan API crash breadcrumbs,
-        peanuts-native/dm/gfx/vk_android/vka_crumb.c and vka_crumb.h
-        (commit 8ee1d468d0b2efd1e51bcbdb0af672500765d495, by Lydang),
-        GPL-3.0-or-later as MaliPeanutGPT distributes its project; the
-        nxnative MIT notice its root LICENSE carries is the one preserved
-        in peanuts-native/NOTICE. Details: docs/integration/BREADCRUMBS.md.
-      - From Valhall Native: the AHardwareBuffer guest-memory alias, in
-        peanuts-native/dm/gfx/vk_android/vka_fd_alias.h and marked
-        VALKRYIE hunks of vka.h, vka_dev.c, vka_mem.c, vka_readiness.c and
-        android/app/src/main/java/dev/nxnative/android/Readiness.java
-        (commit c8abd43fb, by NeeKinG; taken at tag v2.1.0, 64a04e29),
-        GPL-3.0 as Valhall Native distributes its project; its root
-        LICENSE is the same nxnative MIT notice. Details:
-        docs/integration/AHB_ALIAS.md.
-      - From Valhall Native: the BC1-BC7 decode and BC -> ASTC transcode,
-        peanuts-native/dm/gfx/vk_android/vka_bc_decode.{h,cpp},
-        vka_bc_astc.cpp, bc_decode.comp, bc_to_astc.comp and their *_spv.h,
-        with marked hunks of vka_tex.c, vka.h and vka_dev.c (commit
-        c8abd43fb, by NeeKinG; taken at tag v2.1.0, 64a04e29), GPL-3.0 as
-        Valhall Native distributes its project. They call the Skyline BCn
-        decoder (MPL-2.0) already in peanuts-native/dm/peanuts/third_party/
-        bc_decoder. Details: docs/integration/BC_DECODE.md.
-      - From MaliPeanutGPT: the Mali shadow/staging buffer guest-memory
-        model and its BC1-BC7 path (DM_VK_MALI_STAGING, off by default):
-        peanuts-native/dm/gfx/vk_android/vka_bc_gpu.{c,h},
-        vka_bc_dec.{cpp,h}, vka_bc_alias.h, vka_astc_gpu.{c,h},
-        astc_ref_dec.{c,h}, bcn_spv/ and astc_spv/, with merged hunks of
-        vka_mem.c, vka_tex.c, vka_draw.c, vka_exec.c, vka.h, vka_dev.c,
-        vka_tbuf.c, vka_enc.c, vka_worker.c and vka_tf.c (commits by
-        Lydang from d2c8a1a7 on; taken at 8f39825153d2b9904620ca1e6c65af334fd70651),
-        GPL-3.0-or-later as MaliPeanutGPT distributes its project; the new
-        files carry MIT SPDX headers. Inside them: the BCn decode shaders
-        of Hans-Kristian Arntzen (MIT, notice in each file), an ASTC 4x4
-        encoder adapted from Lee Gao's bcn_layer (MIT) and an ASTC decoder
-        from BOTWRecompAndroid (MIT). Details:
-        docs/integration/MALI_STAGING.md.
-      - From MaliPeanutGPT: narrow 8/16-bit integer render-target output
-        wrapping (DM_VK_RT_NARROW; default on only with DM_VK_MALI_STAGING):
-        vka_spv_fout_narrow in peanuts-native/dm/gfx/vk_android/
-        vka_spvpatch.c, adapted into vka_shader.c, vka_pso.c and vka.h
-        (commit b55357dae by Lydang, taken at 8f39825153d2), GPL-3.0-or-later
-        as MaliPeanutGPT distributes its project. Details:
-        docs/integration/MALI_STAGING.md.
+    Valkryie changes on top, each recorded in
+    docs/integration/FOUNDATIONS.md: the application ID
+    dev.valkryie.android (ADR 0002).
+
+Replaced on 2026-12-16 (history kept in git, see FOUNDATIONS.md):
+    - Peanuts Native v0.2.2.1-1 (b208b0cc), the previous base.
+    - Foundation A, Valhall Native (https://github.com/NeeKinG-bot/valhall-native):
+      the AHardwareBuffer guest-memory alias and the BC1-BC7 decode
+      ported from it are no longer in the tree (user decision).
+    - Valkryie's own ports of MaliPeanutGPT components (crash breadcrumbs,
+      staging, narrow outputs, robust access): MaliPeanutGPT's originals
+      are now in the tree as it ships them.
 
 ===============================================================================
 Items under legal review (not resolved; see the research report)

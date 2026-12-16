@@ -1,5 +1,7 @@
 # AHardwareBuffer guest-memory alias (`DM_VK_AHB_ALIAS`)
 
+> **Removed on 2026-12-16** (`e0d6455d`, [ADR 0003](../decisions/0003-malipeanutgpt-base.md)): the user chose MaliPeanutGPT as the code base and dropped Valhall Native's graphics. This page records the port as it was.
+
 First Foundation A (Valhall Native) component integrated into Valkryie Native (Phase 2). The user approved this port
 after the readiness report on the Mali test phone failed "Placed memory maps" for every game.
 

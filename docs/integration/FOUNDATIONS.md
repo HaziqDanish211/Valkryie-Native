@@ -1,6 +1,17 @@
 # Foundations and Integration Layer
 
-Last updated: 2026-12-16 (Phase 1)
+Last updated: 2026-12-16 (Phase 2: MaliPeanutGPT base, [ADR 0003](../decisions/0003-malipeanutgpt-base.md))
+
+## Current base (since `e0d6455d`)
+
+`peanuts-native/` is **MaliPeanutGPT `8f39825153d2`** (branch `cp2-src`; Peanuts 0.1.11 `663e598b` plus 190 commits by Lydang). It is
+byte-identical to upstream, with MaliPeanutGPT's history merged as the second parent of `e0d6455d`. Valkryie changes on top are
+listed in the integration log below. So far there is one: the application ID ([ADR 0002](../decisions/0002-application-id.md)).
+
+- Verify: `git rev-parse e0d6455d:peanuts-native` equals `git rev-parse 8f398251^{tree}`.
+- Sync: `git subtree pull --prefix=peanuts-native malipeanutgpt <ref>`.
+- Valhall Native (Foundation A) is no longer a code source; its AHB alias and BC decode were removed with the old tree.
+- The architecture, plan and Peanuts 0.2.2.1 import described below are the Phase 1 record, kept for history.
 
 ## Architecture (as decided with the user)
 
@@ -107,6 +118,8 @@ Derived from the research report §7. Every row that lands needs:
 | 2026-12-16 | `4c2c1824` | BC1–BC7 decode / BC→ASTC transcode (`DM_VK_BC_DECODE`, `DM_VK_BC_ASTC`, `DM_VK_ASTC_UNORM8`; on only where the GPU cannot sample BC) | A, valhall `c8abd43f` (at `64a04e29`, v2.1.0), NeeKinG | 23 BC + 8 supporting hunks of `vka_tex.c`; AFBC, RT-view keeping, hang notes left out; `ASTC_UNORM8` default narrowed to transcoded BC ([BC_DECODE.md](BC_DECODE.md)) |
 | 2026-12-16 | `a03f83eb` | Mali shadow/staging buffers and MaliPeanutGPT's BC path (`DM_VK_MALI_STAGING`, default off; 47 switches) | B, malipeanutgpt `d2c8a1a7`…`8f398251` (staging from `d2c8a1a7`/`594cc951`, BC `095a765a`, `7f86f770`, `1ae92fdb`, `391be4b5`), Lydang | 3-way merge per file onto `166618180`; gated on `V.mali_staging`; ClipDistance, self-tests and `V.drv` left out |
 | 2026-12-16 | `e1a626fe` | Narrow 8/16-bit integer render-target output wrapping (`DM_VK_RT_NARROW`, default on only with `DM_VK_MALI_STAGING`) | B, malipeanutgpt `b55357da` (at `8f398251`), Lydang | `vka_spv_fout_narrow` unchanged; wiring adapted (`vka_shader_narrow_module`); no effect on FC 27, which has no such target ([MALI_STAGING.md](MALI_STAGING.md)) |
+| 2026-12-16 | `e0d6455d` | **Base replaced: `peanuts-native/` = MaliPeanutGPT** (user decision, [ADR 0003](../decisions/0003-malipeanutgpt-base.md)) | B, malipeanutgpt `8f398251`, Lydang (on Peanuts 0.1.11 `663e598b`) | Byte-identical subtree, history merged as second parent; every earlier row's code left with the old tree (Valhall's AHB alias and BC decode removed; Valkryie's B ports replaced by MaliPeanutGPT's originals) |
+| 2026-12-16 | `0a5202dd` | Application ID `dev.valkryie.android` re-applied (ADR 0002) | — | `build.gradle` keeps MaliPeanutGPT's `nxFullPackageId`, default prefix `dev.valkryie.android`, label "Valkryie Native"; `pack_worker.c` by uid; `log_digest.py` |
 
 ## Syncing upstream
 

@@ -1,5 +1,7 @@
 # Vulkan API crash breadcrumbs (`vka_crumb`)
 
+> **Superseded on 2026-12-16** (`e0d6455d`, [ADR 0003](../decisions/0003-malipeanutgpt-base.md)): the tree is now MaliPeanutGPT itself, so its original `vka_crumb` is in place. Valkryie's run-once guard and `test_vka_crumb.py` are not carried over: `vka_crumb_init` is called once, from `init_once`.
+
 First Foundation B (MaliPeanutGPT) component integrated into Valkryie Native (Phase 2). Scope was fixed by the user: the
 breadcrumb mechanism only — no game-specific shader capture and no unrelated hooks.
 

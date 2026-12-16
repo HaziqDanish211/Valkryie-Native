@@ -1,5 +1,7 @@
 # Mali shadow/staging buffers and MaliPeanutGPT's BC path (`DM_VK_MALI_STAGING`)
 
+> **Superseded on 2026-12-16** (`e0d6455d`, [ADR 0003](../decisions/0003-malipeanutgpt-base.md)): the tree is now MaliPeanutGPT itself, so staging, its BC path, narrow outputs and robust access are there as MaliPeanutGPT ships them, with its launcher's defaults. This page records Valkryie's earlier merge onto Peanuts 0.2.2.1 and its device results.
+
 A Foundation B (MaliPeanutGPT) component, ported as an **opt-in** alternative to the guest-memory model and BC path
 Valkryie uses by default (Valhall Native's AHardwareBuffer alias, [AHB_ALIAS.md](AHB_ALIAS.md), and BC decode,
 [BC_DECODE.md](BC_DECODE.md)).

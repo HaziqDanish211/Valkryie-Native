@@ -1,5 +1,7 @@
 # BC1–BC7 texture decode on GPUs without BC (`DM_VK_BC_DECODE`)
 
+> **Removed on 2026-12-16** (`e0d6455d`, [ADR 0003](../decisions/0003-malipeanutgpt-base.md)): the user chose MaliPeanutGPT as the code base and dropped Valhall Native's graphics. MaliPeanutGPT's own BC path is now the one in the tree. This page records the comparison and port as they were.
+
 The second Foundation A (Valhall Native) component, chosen after comparing it with Foundation B (MaliPeanutGPT). The
 component plan's "CPU/GPU BC1–7 decode … Evaluate both; adopt one" row asked for that comparison.
 

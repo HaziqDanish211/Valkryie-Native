@@ -8,7 +8,7 @@ Last updated: 2026-12-16
 |---|---|---|
 | Phase 0 — Upstream Research | ✅ Complete | `docs/research/UPSTREAM_RESEARCH.md` |
 | Phase 1 — Foundation Establishment | ✅ Complete (with recorded gaps below) | `docs/integration/FOUNDATIONS.md`, `docs/decisions/0001-foundation-and-integration-layer.md` |
-| Phase 2 — Core Integration | 🟡 In progress (not complete) | First component: MaliPeanutGPT crash breadcrumbs, integrated and host-verified, device check open (`docs/integration/BREADCRUMBS.md`) |
+| Phase 2 — Core Integration | 🟡 In progress (not complete) | Base replaced by MaliPeanutGPT `8f398251` (user decision, [ADR 0003](decisions/0003-malipeanutgpt-base.md)); application ID re-applied; FC 27 drawn without glitches on the SM-A076B (user report). Session record: [sessions/2026-12-16.md](sessions/2026-12-16.md) |
 | Phase 3 — Application Development | Blocked | Requires Phase 2 |
 | Phase 4 — Testing and Stabilization | Blocked | Requires implementations to test |
 | Phase 5 — Release Preparation | Blocked | Requires a tested application |
@@ -160,7 +160,24 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
 - [x] **Device run 5, staging + `DM_VK_RT_NARROW=1`** (16:35). Log: wrapping enabled but **no pixel shader wrapped**, so FC 27 draws into no 8/16-bit integer target and the switch changed nothing. No pipeline compiled in the background (0 queued, 0 draws skipped waiting), so the black is not from skipped draws. Up to 28 fps in menus, 1–14 fps in the match; stopped by the user.
   - Screenshots: Man Utd's red home kit drawn in the match; Liverpool's players black; both player models black on the Select Kits screen; main menu background black.
 - [x] Earlier screenshots re-read. Run 13:42 (AHB alias, Valhall BC decode, `BC_ASTC=0`, `TBUF_GW=0`, `CLASSIC_RP=1`, **no** `ROBUST_ACCESS`) shows both kits right, in the match (13:47:39, 13:47:42) and in a cutscene (13:47:50). The rainbow kits appeared in the 14:13 and 14:18 runs, after `DM_VK_MALI_ROBUST_ACCESS=1` was added. The main menu background was already black at 14:14 (AHB alias), so it is not from staging; cause unknown.
-- [ ] **Device run 6** (pending): `env.txt` back to the 13:42 setup (no staging, no robust access) to confirm the kits and check the menu and the forearms. Earlier files kept on the phone as `env.txt.bak` and `env.txt.staging-narrow.bak`.
+- [x] **Device run 6** (16:41): `env.txt` back to the 13:42 setup (AHB alias, Valhall BC decode, no staging, no robust access). Select Kits screenshot (16:42:24): kits coloured but striped green/yellow, **both player models without arms**, one model's legs broken. The user reports arms and legs missing in the match and crowd flicker. So the 13:42 result did not hold up.
+
+### Base replaced by MaliPeanutGPT (ADR 0003, 2026-12-16)
+
+- [x] User decision: "focus on MaliPeanutGPT's graphics, remove Valhall Native's"; of the two ways offered, MaliPeanutGPT's whole tree. Reasons and consequences: [ADR 0003](decisions/0003-malipeanutgpt-base.md).
+- [x] Tried first in a scratch worktree: only `dm/gfx/vk_android` from MaliPeanutGPT on Peanuts 0.2.2.1. It does not build: 8 failing objects (`DM_GAME_*` profile keys, `mtl_*` functions, `vka_spanix.h`, the companion readback API), before linking.
+- [x] `e0d6455d`: `peanuts-native/` = MaliPeanutGPT `8f398251`, byte-identical (`git rev-parse HEAD:peanuts-native` = `8f398251^{tree}`); its history merged as second parent.
+- [x] `0a5202dd`: application ID re-applied. `build.gradle` keeps MaliPeanutGPT's `nxFullPackageId`; the default prefix is `dev.valkryie.android` and the label "Valkryie Native"; `pack_worker.c` and `log_digest.py` as in ADR 0002. `test_pack_worker_game` OK.
+- [x] On-device packer stage rebuilt from this tree in a new work dir (`zsh peanuts/scripts/ondevice-stage.sh <work dir> tools`, then `zbic`; the copied CPython stage kept). The Gradle check `nxPackUnoodleCheck` refuses a `libunoodle.so` from another tree.
+- [x] APK: `./gradlew --no-daemon apk -PnxApp=peanuts -PnxAppId=valkryie -PnxLabel="Valkryie Native" -PnxPackStage=<new stage>` → BUILD SUCCESSFUL in 4m 16s. 131.0 MB, SHA-256 `2c06a693…3378`, `apksigner` OK, same debug signer as before (`b1f35a41…`). Package `dev.valkryie.android.valkryie`, label "Valkryie Native". Installed over the old build; `env.txt` moved aside (`env.txt.run6.bak`), so MaliPeanutGPT's launcher defaults apply.
+- [x] First run on the new base (17:07, FC 27). Log:
+  - `NX_BUILD_TAG=MaliPeanutGPT-0.1.11-dev`, `DM_BUILD_COMMIT=0a5202dda9ea`;
+  - "Mali shadow/staging buffer mode enabled (default for ARM Mali)", robust access on, narrow outputs on;
+  - `[mali-diag] effective: bc_eff=1 alias_eff=1 tex_eff=1 astc_active=1 classic_rp=1`. The same as MaliPeanutGPT's own log on this phone, except `upload_opt=0 arch_opt=0` (MaliPeanutGPT's app had 1, from its launcher settings);
+  - no crash; stopped by the user at 163 s; 8.8–26.3 fps.
+- [x] **Visual check on the new base:** the user played FC 27 on it and reports no problem and no visual glitch: kits, players, crowd and menus all right (user report, 2026-12-16; no screenshots attached). This is the first Valkryie build that draws FC 27 completely on this phone.
+- [x] Host tests on the new base: `dm/tools/tests` (venv with `.github/requirements/lint.txt`, JDK 17) on a pristine MaliPeanutGPT worktree (`e0d6455d`): 1951 tests, 108 failing. With the application ID (`0a5202dd`): 1952 tests (plus `test_pack_worker_game`), **the same 108**, none new. The 108 are MaliPeanutGPT's own (Mac/iOS packer tests, docs gallery, switch tables, settings pages and others).
+
 
 ## Outstanding incompatibilities and gaps
 
@@ -171,15 +188,13 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
    - ooz licence;
    - kits;
    - the Valhall driver binary, which stays excluded.
-4. Branding (app label, icons) is still upstream's. The application ID is now `dev.valkryie.android[.<suffix>]` (ADR 0002); upstream docs and adb scripts that name `dev.nxnative.android…` refer to Peanuts installs (scripts take `--app`).
+4. Branding: the label is "Valkryie Native", but icons and the build tag (`NX_BUILD_TAG=MaliPeanutGPT-0.1.11-dev`) are still MaliPeanutGPT's. The application ID is now `dev.valkryie.android[.<suffix>]` (ADR 0002); upstream docs and adb scripts that name `dev.nxnative.android…` refer to Peanuts installs (scripts take `--app`).
 5. Committed and pushed to `main` (`6b5a97f5` import, `5a6015ce` project files, `920f708d` Phase 0/1 records). The temporary `phase1/foundation` branch was fast-forwarded into `main` and deleted at the user's request (work happens on `main` only). Upstream comparison tags and remotes stay local.
 
 ## Next Action (Phase 2)
 
-Continue the component plan in `docs/integration/FOUNDATIONS.md`, in this order:
-1. ~~Foundation B crash breadcrumbs~~ (ported, device check open); ~~Foundation A AHardwareBuffer guest-memory alias~~ (ported, device check open); Foundation A `MaliDiag`/HUD (low risk).
-2. Mali TBDR/errata switches from A (default off).
-3. A-vs-B BC/ASTC evaluation, which needs a Mali device on the system driver.
-4. Opt-in tuning (`CpuAffinity`, `PowerMonitor`) and ZeroFG.
+1. FC 27 on the new base: frame rate against MaliPeanutGPT's own APK on the same phone (`upload_opt`/`arch_opt` differ).
+2. If it matches MaliPeanutGPT: other games the user owns, on the new base.
+3. Branding (build tag, icons), then the remaining component plan items that do not depend on Valhall (MaliPeanutGPT already carries ZeroFG and its Mali diagnostics).
 
-Each component lands as one attributed commit with notices updated.
+Each change lands as one attributed commit with notices updated.
