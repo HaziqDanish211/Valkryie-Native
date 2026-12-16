@@ -294,3 +294,4 @@ void vka_tf_state(const p_tf_state *s, VkCommandBuffer cb) {
     if (g_tf_bar_owed) { g_tf_bar_owed = 0; tf_copy_barrier(cb); }   // PEANUTS(upstream-candidate)
 }
 #endif
+int vka_tf_pending(void) { return g_npend > 0; }   // VALKRYIE (MaliPeanutGPT MB-6 G5B): any transform feedback captures await flush (vka_draw.c, Mali staging)

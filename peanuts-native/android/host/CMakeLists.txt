@@ -100,7 +100,8 @@ add_subdirectory(${ROOT}/dm/peanuts/rt ${CMAKE_CURRENT_BINARY_DIR}/peanuts_rt)  
 # VALKRYIE: BC1-BC7 on GPUs without them (vka_tex.c; from Valhall Native, docs/integration/BC_DECODE.md): the CPU decode and the BC -> ASTC 4x4 transcode.
 # The SwiftShader/Skyline BCn decoder they call (bcn::Decode*, MPL-2.0) is the one peanuts_rt already builds: linked from there, not a second copy.
 enable_language(CXX)
-add_library(vka_bcdec STATIC ${ROOT}/dm/gfx/vk_android/vka_bc_decode.cpp ${ROOT}/dm/gfx/vk_android/vka_bc_astc.cpp)
+# VALKRYIE: and MaliPeanutGPT's CPU BCn bridge for Mali staging (vka_bc_dec.cpp, DM_VK_MALI_STAGING; docs/integration/MALI_STAGING.md), over the same decoder
+add_library(vka_bcdec STATIC ${ROOT}/dm/gfx/vk_android/vka_bc_decode.cpp ${ROOT}/dm/gfx/vk_android/vka_bc_astc.cpp ${ROOT}/dm/gfx/vk_android/vka_bc_dec.cpp)
 target_compile_features(vka_bcdec PRIVATE cxx_std_17)
 target_compile_options(vka_bcdec PRIVATE -O3 -fvisibility=hidden -Wno-narrowing)
 target_include_directories(vka_bcdec PRIVATE ${ROOT}/dm/peanuts/third_party/bc_decoder)

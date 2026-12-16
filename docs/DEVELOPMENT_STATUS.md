@@ -145,6 +145,11 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
       - So the likelier root cause is the guest-memory model (AHB alias vs B's staging), not the BC decoder alone. B's BC path is built on `mali_staging`: about 99 references in 10 files, plus about 120 BC references.
       - The `dev.nxnative.android.mali` install is Valhall Native 2.1.0, not MaliPeanutGPT.
   - Crowd flicker: set aside by the user.
+- [x] **MaliPeanutGPT's shadow/staging guest-memory model and BC path ported, opt-in** (`DM_VK_MALI_STAGING`, restart, default off; user approval 2026-12-16). Details: `docs/integration/MALI_STAGING.md`.
+  - Method: one 3-way merge per file (base Peanuts `663e598b`, ours `166618180`, theirs MaliPeanutGPT `8f398251`). Staging code taken and gated on `V.mali_staging`; general behaviour kept ours; every clean-merged hunk reviewed against `main`, and those reaching the default path gated or reverted. Left out: ClipDistance emulation, narrow outputs, self-tests, the depth-plane/colour-draw copies, the `V.drv` probe.
+  - Build: `./gradlew --no-daemon apk -PnxApp=peanuts -PnxAppId=valkryie -PnxLabel="Valkryie Native" -PnxPackStage=<stage>`: BUILD SUCCESSFUL, links with `--no-undefined`. No new compiler warning in the changed files (the remaining ones are on lines `main` already has).
+  - Host: `test_env_switches` OK, `test_advanced_settings` OK (the `DM_VK_GAR_MEMO`/`DM_VK_UBM_HASH` row gap is closed by the table regeneration), `test_auto_defaults` OK, `test_android_advanced` still the 2 javac `-Werror` errors `main` has. `env_switches.py --check` and `advanced_switches.py --check` exit 0; 47 new switch rows.
+  - Not verified: that the default path is bit-for-bit unchanged on a device (review only), and whether staging fixes FC 27's jerseys and arms. Device test: `env.txt` with `DM_VK_MALI_STAGING=1`, `DM_VK_MALI_BC_DECODE=1`, `DM_VK_MALI_BC_ALIAS=1`, `DM_VK_MALI_TEX_OUTPUT=1`.
 
 ## Outstanding incompatibilities and gaps
 

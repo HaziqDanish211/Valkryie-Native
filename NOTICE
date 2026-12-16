@@ -55,6 +55,20 @@ Foundation B: MaliPeanutGPT, https://github.com/Elphari97/MaliPeanutGPT
         Valhall Native distributes its project. They call the Skyline BCn
         decoder (MPL-2.0) already in peanuts-native/dm/peanuts/third_party/
         bc_decoder. Details: docs/integration/BC_DECODE.md.
+      - From MaliPeanutGPT: the Mali shadow/staging buffer guest-memory
+        model and its BC1-BC7 path (DM_VK_MALI_STAGING, off by default):
+        peanuts-native/dm/gfx/vk_android/vka_bc_gpu.{c,h},
+        vka_bc_dec.{cpp,h}, vka_bc_alias.h, vka_astc_gpu.{c,h},
+        astc_ref_dec.{c,h}, bcn_spv/ and astc_spv/, with merged hunks of
+        vka_mem.c, vka_tex.c, vka_draw.c, vka_exec.c, vka.h, vka_dev.c,
+        vka_tbuf.c, vka_enc.c, vka_worker.c and vka_tf.c (commits by
+        Lydang from d2c8a1a7 on; taken at 8f39825153d2b9904620ca1e6c65af334fd70651),
+        GPL-3.0-or-later as MaliPeanutGPT distributes its project; the new
+        files carry MIT SPDX headers. Inside them: the BCn decode shaders
+        of Hans-Kristian Arntzen (MIT, notice in each file), an ASTC 4x4
+        encoder adapted from Lee Gao's bcn_layer (MIT) and an ASTC decoder
+        from BOTWRecompAndroid (MIT). Details:
+        docs/integration/MALI_STAGING.md.
 
 ===============================================================================
 Items under legal review (not resolved; see the research report)

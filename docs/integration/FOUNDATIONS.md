@@ -83,7 +83,7 @@ Derived from the research report §7. Every row that lands needs:
 |---|---|---|---|
 | Mali TBDR/errata env switches (`DM_VK_MALI_*`), `vka_ub_defer`, `vka_vmemo` | A (Valhall) | Port | Default off until device A/B test |
 | CPU/GPU BC1–7 decode, BC→ASTC transcode | A and B (both) | **A adopted** ([BC_DECODE.md](BC_DECODE.md): smaller, self-contained, seen working on the Mali test phone); B's not ported | Host-verified; device check open |
-| GPU BCn/ASTC compute decoders, `vka_bc_alias`, selftest RT shaders, `t_vk_*` tests | B (MaliPeanutGPT) | Port | Host tests pass |
+| GPU BCn/ASTC compute decoders, `vka_bc_alias`, with the shadow/staging guest-memory model they need | B (MaliPeanutGPT) | **Ported, opt-in** (`DM_VK_MALI_STAGING`, default off; [MALI_STAGING.md](MALI_STAGING.md)); selftest RT shaders and `t_vk_*` tests not ported | Built and host-tested; device A/B open |
 | Crash breadcrumbs `vka_crumb` | B | **Ported** (mechanism only; [BREADCRUMBS.md](BREADCRUMBS.md)) | Host-verified; device check open |
 | AHardwareBuffer guest-memory alias (`DM_VK_AHB_ALIAS`) | A | **Ported** (AHB path only; [AHB_ALIAS.md](AHB_ALIAS.md)) | Device-verified (Mali-G57, system driver): readiness PASS, alias on, game reaches menus |
 | `MaliDiag` diagnostics export | A | Port | Feeds the Mali Compatibility Center |
@@ -105,6 +105,7 @@ Derived from the research report §7. Every row that lands needs:
 | 2026-12-16 | `4e0565c3` | Application ID `dev.valkryie.android` (Valkryie local change, not from a foundation) | — | `build.gradle` `applicationId`; `pack_worker.c` game detection by uid; `log_digest.py` ([ADR 0002](../decisions/0002-application-id.md)) |
 | 2026-12-16 | `05498391` | AHardwareBuffer guest-memory alias (`DM_VK_AHB_ALIAS`, `DM_VK_AHB_SLAB`, default on where placed maps and the exported alias both fail) | A, valhall `c8abd43f` (at `64a04e29`, v2.1.0), NeeKinG | AHB path only, across `vka_fd_alias.h`, `vka.h`, `vka_dev.c`, `vka_mem.c`, `vka_readiness.c`, `Readiness.java`; fault guard armed (local fix); other Valhall changes left out ([AHB_ALIAS.md](AHB_ALIAS.md)) |
 | 2026-12-16 | `4c2c1824` | BC1–BC7 decode / BC→ASTC transcode (`DM_VK_BC_DECODE`, `DM_VK_BC_ASTC`, `DM_VK_ASTC_UNORM8`; on only where the GPU cannot sample BC) | A, valhall `c8abd43f` (at `64a04e29`, v2.1.0), NeeKinG | 23 BC + 8 supporting hunks of `vka_tex.c`; AFBC, RT-view keeping, hang notes left out; `ASTC_UNORM8` default narrowed to transcoded BC ([BC_DECODE.md](BC_DECODE.md)) |
+| 2026-12-16 | (this commit) | Mali shadow/staging buffers and MaliPeanutGPT's BC path (`DM_VK_MALI_STAGING`, default off; 47 switches) | B, malipeanutgpt `d2c8a1a7`…`8f398251` (staging from `d2c8a1a7`/`594cc951`, BC `095a765a`, `7f86f770`, `1ae92fdb`, `391be4b5`), Lydang | 3-way merge per file onto `166618180`; gated on `V.mali_staging`; ClipDistance, self-tests and `V.drv` left out |
 
 ## Syncing upstream
 
