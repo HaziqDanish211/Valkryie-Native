@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Peanuts: the launcher icon's peanut (ic_banana_happy) smaller than the header's (inset 4 %), so it keeps room to the round mask's top and bottom, and the variant's badge
-     (src/variant-test or src/variant-play). Replaces src/main's ic_launcher_foreground.xml, which layers the same two at full size. -->
+<!-- Valkryie: the launcher icon's foreground is the Valkryie Native "V" logo (drawable-nodpi/ic_valkryie_launcher_foreground.png, 432 px = 108 dp at
+     xxxhdpi; the logo's longest side at 56 %, inside the adaptive icon's safe zone), on the white ic_launcher_background, with the variant's badge
+     (src/variant-test or src/variant-play). Replaces MaliPeanutGPT's ic_mali_launcher_foreground. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/ic_mali_launcher_foreground" />
+    <item android:drawable="@drawable/ic_valkryie_launcher_foreground" />
     <item android:drawable="@drawable/ic_launcher_badge" />
 </layer-list>
