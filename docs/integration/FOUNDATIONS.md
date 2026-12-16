@@ -103,7 +103,7 @@ Derived from the research report §7. Every row that lands needs:
 | 2026-12-16 | `6b5a97f5` | Peanuts Native base | peanuts `b208b0cc` (v0.2.2.1-1) | Unchanged subtree import |
 | 2026-12-16 | `155d4b6b` | Vulkan API crash breadcrumbs (`vka_crumb`, `DM_VK_BREADCRUMB`, default off) | B, malipeanutgpt `8ee1d468` (at `8f398251`), Lydang | Mechanism only; game-specific capture, tag hooks and `MAX_FAULT_HOOK` change left out; two local hardening changes ([BREADCRUMBS.md](BREADCRUMBS.md)) |
 | 2026-12-16 | `4e0565c3` | Application ID `dev.valkryie.android` (Valkryie local change, not from a foundation) | — | `build.gradle` `applicationId`; `pack_worker.c` game detection by uid; `log_digest.py` ([ADR 0002](../decisions/0002-application-id.md)) |
-| 2026-12-16 | AHB alias commit | AHardwareBuffer guest-memory alias (`DM_VK_AHB_ALIAS`, `DM_VK_AHB_SLAB`, default on where placed maps and the exported alias both fail) | A, valhall `c8abd43f` (at `64a04e29`, v2.1.0), NeeKinG | AHB path only, across `vka_fd_alias.h`, `vka.h`, `vka_dev.c`, `vka_mem.c`, `vka_readiness.c`, `Readiness.java`; fault guard armed (local fix); other Valhall changes left out ([AHB_ALIAS.md](AHB_ALIAS.md)) |
+| 2026-12-16 | `05498391` | AHardwareBuffer guest-memory alias (`DM_VK_AHB_ALIAS`, `DM_VK_AHB_SLAB`, default on where placed maps and the exported alias both fail) | A, valhall `c8abd43f` (at `64a04e29`, v2.1.0), NeeKinG | AHB path only, across `vka_fd_alias.h`, `vka.h`, `vka_dev.c`, `vka_mem.c`, `vka_readiness.c`, `Readiness.java`; fault guard armed (local fix); other Valhall changes left out ([AHB_ALIAS.md](AHB_ALIAS.md)) |
 
 ## Syncing upstream
 
