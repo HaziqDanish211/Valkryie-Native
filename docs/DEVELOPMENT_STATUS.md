@@ -35,7 +35,7 @@ Last updated: 2026-12-16
 - [x] Baseline APK built (results below).
 - [x] Duplicate classes/resources/libraries/symbols audited: `docs/integration/OVERLAP_AUDIT.md`. No class, resource or symbol collisions between A and B. Duplicate Skyline BC decoder (keep the base copy). Option-name clash `DM_VK_MALI_KEEP_RTVIEW`. 44 files edited by both.
 - [x] Per-component licence inventory: `docs/integration/THIRD_PARTY_LICENSES.md` (⚖ items still open).
-- [ ] On-device packer stage (CPython, .NET 10 NativeAOT translator, SPIRV-Tools). Not built; the APK uses upstream's `-PnxPackEngine=fake`.
+- [x] On-device packer stage built on Linux with upstream's unchanged `peanuts/scripts/ondevice-stage.sh` (`ANDROID_NDK_HOME=~/android-sdk/ndk/28.2.13676358`, .NET SDK 10.0.403, ninja from SDK CMake 3.22.1; stage in `~/valkryie-build/ondevice/stage`, exit 0). APK rebuilt with the real packer: `./gradlew --no-daemon apk -PnxApp=peanuts -PnxAppId=valkryiebaseline -PnxLabel="Valkryie baseline" -PnxGames=01007EF00011E000 -PnxPackStage=~/valkryie-build/ondevice/stage` → **BUILD SUCCESSFUL in 7m 43s**, 38.5 MB, SHA-256 `217a4830…4984`, `apksigner verify` OK. It contains `libpython3.14.so`, `libnxpack.so`, `libdmsh_xlate.so`, `libSPIRV-Tools-shared.so`, `libunoodle.so`, `libzbicdec.so`, `assets/pack/python.zip` and `assets/pack/tools.zip`.
 - [ ] Installation and launch on a real Mali device. No device available here.
 
 ## Phase 1 verification (2026-12-16)
