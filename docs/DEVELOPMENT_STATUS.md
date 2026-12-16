@@ -7,7 +7,7 @@ Last updated: 2026-12-16
 | Phase | Status | Evidence / notes |
 |---|---|---|
 | Phase 0 — Upstream Research | ✅ Complete | `docs/research/UPSTREAM_RESEARCH.md` |
-| Phase 1 — Foundation Establishment | ✅ Complete (with recorded gaps below) | `docs/integration/FOUNDATIONS.md`, `docs/decisions/0001-foundation-and-integration-layer.md`, branch `phase1/foundation` |
+| Phase 1 — Foundation Establishment | ✅ Complete (with recorded gaps below) | `docs/integration/FOUNDATIONS.md`, `docs/decisions/0001-foundation-and-integration-layer.md` |
 | Phase 2 — Core Integration | Ready to start | Port Foundation A/B components (component plan in FOUNDATIONS.md) |
 | Phase 3 — Application Development | Blocked | Requires Phase 2 |
 | Phase 4 — Testing and Stabilization | Blocked | Requires implementations to test |
@@ -27,7 +27,7 @@ Last updated: 2026-12-16
   - Foundation B = MaliPeanutGPT;
   - Valkryie Integration Layer built on the Peanuts Native code that both foundations share (ADR 0001).
 - [x] Upstream revalidated: Peanuts `v0.2.2.1-1` is still the latest release (= `b208b0cc`).
-- [x] Peanuts imported unchanged with full history (3,452 commits) as a git subtree under `peanuts-native/`. Commit `6b5a97f5` on branch `phase1/foundation`. Tree hash verified identical to upstream (`f7c71985…`).
+- [x] Peanuts imported unchanged with full history (3,452 commits) as a git subtree under `peanuts-native/`. Commit `6b5a97f5` on `main`. Tree hash verified identical to upstream (`f7c71985…`).
 - [x] Foundations A and B tracked as remotes `valhall` and `malipeanutgpt`, with pinned local tags (FOUNDATIONS.md).
 - [x] Root `LICENSE` (GPL-3.0 text, identical to upstream) and `NOTICE` (provenance, preserved upstream notices, ⚖ items).
 - [x] Provenance, method trade-offs, sync procedure and integration log: `docs/integration/FOUNDATIONS.md`.
@@ -72,7 +72,7 @@ Last updated: 2026-12-16
    - kits;
    - the Valhall driver binary, which stays excluded.
 4. `applicationId`/branding is still upstream's `dev.nxnative.android[.<suffix>]`. Changing it is a Phase 2 decision (it changes update compatibility with Peanuts installs).
-5. Committed on `phase1/foundation` (`6b5a97f5` import, `5a6015ce` project files, `920f708d` Phase 0/1 records) and pushed to `origin/phase1/foundation` on 2026-12-16. Not merged into `main`; upstream comparison tags (`peanuts-*`, `valhall-*`, `malipeanutgpt-*`) are local only.
+5. Committed and pushed to `main` (`6b5a97f5` import, `5a6015ce` project files, `920f708d` Phase 0/1 records). The temporary `phase1/foundation` branch was fast-forwarded into `main` and deleted at the user's request (work happens on `main` only). Upstream comparison tags and remotes stay local.
 
 ## Next Action (Phase 2)
 

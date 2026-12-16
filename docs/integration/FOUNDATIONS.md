@@ -45,10 +45,10 @@ New Valkryie-specific modules, when Phase 2+ needs them, go beside upstream code
 | `valhall` | https://github.com/NeeKinG-bot/valhall-native.git | Foundation A | `valhall-v2.1.0`; also `valhall/main` | `64a04e293684cde895eb97b8c248cf3f08cb7b15`; `main` = `db974fa5dfae2a427a5d65c61653f3614fb73ab4` |
 | `malipeanutgpt` | https://github.com/Elphari97/MaliPeanutGPT.git | Foundation B | `malipeanutgpt-cp2-src-8f398251`; also `malipeanutgpt/main`, `malipeanutgpt/upstream-021-integration` | `8f39825153d2b9904620ca1e6c65af334fd70651`; `main` = `6a7563f172cd1a39a29ee43e1e7ce06e4d815be2` |
 
-- **Import commit:** `6b5a97f5`, on branch `phase1/foundation`.
+- **Import commit:** `6b5a97f5`, on `main`.
 - **Verified identical to upstream:** `git rev-parse HEAD:peanuts-native` equals `b208b0cc^{tree}` (`f7c71985…`).
 - Local tags are prefixed (`peanuts-`, `valhall-`, `malipeanutgpt-`) and were fetched with `--no-tags`, so upstream tag names cannot collide.
-- Remotes, tags and the branch are local only; nothing has been pushed.
+- The `peanuts`, `valhall` and `malipeanutgpt` remotes and their tags are local only; they are not pushed to `origin`.
 
 ## Acquisition method and trade-offs
 
