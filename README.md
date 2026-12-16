@@ -487,19 +487,19 @@ A task should only be marked complete after implementation and verification. The
 
 ### Phase 2 — Integration Design
 
-- [ ] Decide which components should be reused from each upstream.
+- [x] Decide which components should be reused from each upstream. *(2026-12-16, user decision: MaliPeanutGPT's whole tree is the base, Valhall Native's graphics are dropped (docs/decisions/0003-malipeanutgpt-base.md); the on-screen controller and stats overlay come from Peanuts Native 0.2.2.1)*
 - [ ] Define adapters and shared interfaces.
 - [x] Define how upstream changes will be tracked. *(docs/integration/FOUNDATIONS.md)*
 - [ ] Establish dependency and version management.
 - [ ] Define regression tests for inherited functionality.
-- [ ] Document components that will not be integrated and why.
+- [x] Document components that will not be integrated and why. *(ADR 0003: Valhall's AHB alias and BC decode, Peanuts 0.2.2.1's core; docs/DEVELOPMENT_STATUS.md: the 0.2.2.1 parts not taken with the UI port, such as the online tabs)*
 
 ### Phase 3 — Build and Runtime Baseline
 
 - [x] Verify the current fork builds. *(APK with the real on-device packer stage builds and signs; see docs/DEVELOPMENT_STATUS.md. Install and startup are the next items)*
 - [x] Verify application installation and startup. *(2026-12-16: all-games APK installed over adb on a Mali-G57 phone (Arm driver r56p0, Android 17); the app starts without a crash and opens the keys picker. See docs/DEVELOPMENT_STATUS.md.)*
-- [ ] Verify inherited runtime initialization.
-- [ ] Verify game launching with legally obtained user content.
+- [x] Verify inherited runtime initialization. *(2026-12-16: on the MaliPeanutGPT base the runtime starts and runs EA SPORTS FC 27 on the Mali-G57 phone; logs in docs/DEVELOPMENT_STATUS.md)*
+- [x] Verify game launching with legally obtained user content. *(2026-12-16: the user's own FC 27 dump and keys; the user reports it plays with no visual glitch)*
 - [ ] Verify configuration persistence.
 - [ ] Record baseline performance and known issues.
 - [ ] Avoid broad refactors until a reliable baseline exists.
