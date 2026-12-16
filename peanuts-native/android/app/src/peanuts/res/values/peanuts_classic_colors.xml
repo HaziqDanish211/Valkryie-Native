@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Classic: copies of upstream's bn_* day set (main/res/values/colors.xml), which the theme colour lists replace. peanuts/tests/test_themes.py checks that they stay equal -->
-    <color name="pn_classic_bg">#FF061537</color>
-    <color name="pn_classic_card">#FF0B2152</color>
-    <color name="pn_classic_card_stroke">#FF1B3A78</color>
-    <color name="pn_classic_tint">#FF102C66</color>
-    <color name="pn_classic_banana">#FF1766FC</color>
-    <color name="pn_classic_banana_deep">#FF0C55E2</color>
-    <color name="pn_classic_on_banana">#FFFFFFFF</color>
-    <color name="pn_classic_text">#FFF2F6FF</color>
-    <color name="pn_classic_text_2">#FF94A8D6</color>
-    <color name="pn_classic_accent">#FF4A8DFF</color>
-    <color name="pn_classic_leaf">#FF30CF96</color>
-    <color name="pn_classic_on_leaf">#FF04231A</color>
-    <color name="pn_classic_danger">#FFFF9670</color>
-    <color name="pn_classic_danger_tint">#FF3A1A2A</color>
-    <color name="pn_classic_warn_tint">#FF2E2A1A</color>
+    <color name="pn_classic_bg">#FFEAF2FF</color>
+    <color name="pn_classic_card">#FFF8FBFF</color>
+    <color name="pn_classic_card_stroke">#FFC6D9F5</color>
+    <color name="pn_classic_tint">#FFDCE9FF</color>
+    <color name="pn_classic_banana">#FF4FA8FF</color>
+    <color name="pn_classic_banana_deep">#FF1A5CFF</color>
+    <color name="pn_classic_on_banana">#FF06142B</color>
+    <color name="pn_classic_text">#FF0E1B33</color>
+    <color name="pn_classic_text_2">#FF45597A</color>
+    <color name="pn_classic_accent">#FF1A5CFF</color>
+    <color name="pn_classic_leaf">#FF1E5B3A</color>
+    <color name="pn_classic_on_leaf">#FFFFF6E0</color>
+    <color name="pn_classic_danger">#FFB83A12</color>
+    <color name="pn_classic_danger_tint">#FFFDE3D8</color>
+    <color name="pn_classic_warn_tint">#FFFFE7B0</color>
 </resources>

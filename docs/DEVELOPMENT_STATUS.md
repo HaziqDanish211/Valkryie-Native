@@ -9,7 +9,7 @@ Last updated: 2026-12-16
 | Phase 0 — Upstream Research | ✅ Complete | `docs/research/UPSTREAM_RESEARCH.md` |
 | Phase 1 — Foundation Establishment | ✅ Complete (with recorded gaps below) | `docs/integration/FOUNDATIONS.md`, `docs/decisions/0001-foundation-and-integration-layer.md` |
 | Phase 2 — Core Integration | ✅ Complete (with recorded gaps below) | Base: MaliPeanutGPT `8f398251` ([ADR 0003](decisions/0003-malipeanutgpt-base.md)); on-screen controller and overlay from Peanuts 0.2.2.1; FC 27 verified on the SM-A076B (user report); boundaries in [integration/BOUNDARIES.md](integration/BOUNDARIES.md), enforced by `tests/valkryie`; version in `VERSION` ([VERSIONING.md](VERSIONING.md)). Session record: [sessions/2026-12-16.md](sessions/2026-12-16.md) |
-| Phase 3 — Application Development | 🟡 In progress | First item: the user's main UI design (a mockup the user supplied, with the corrections listed in the session record) |
+| Phase 3 — Application Development | 🟡 In progress (main UI: Peanuts Native's, in blue) | First item: the user's main UI design (a mockup the user supplied, with the corrections listed in the session record) |
 | Phase 4 — Testing and Stabilization | Blocked | Requires implementations to test |
 | Phase 5 — Release Preparation | Blocked | Requires a tested application |
 
@@ -292,6 +292,22 @@ The user wanted the screens close to the mockup, not a card on the old Home. Don
   - APK `BUILD SUCCESSFUL`, installed while the app was closed.
   - On-phone look: for the user to check.
 - Next: the game page (cover, Play, the Graphics / Mods / Saves / Options tiles), then Builds, About and Advanced as in the mockup.
+
+### Main UI reverted to the Peanuts Native UI in blue (2026-12-16)
+
+After trying the mockup UI on the phone, the user rejected it and asked for the original Peanuts Native UI with the blue theme.
+- Restored from `165cd922` (the Phase 2 close):
+  - Peanuts' Home, library, header and Settings;
+  - the blue palette, day and night;
+  - the peanut background.
+- Removed: `ValkryieHome`, `ValkryieLibrary`, `ValkryieRail`, `ValkryieDashboard`, `ValkryieStatus` and their icons. They remain in history (`d6d46d5a`).
+- Kept: the launcher follows Settings › Screen rotation, so it opens in landscape by default (the user's earlier request), with its test.
+- The user's report, "Add folder does not find the game after clearing the app's data", traced to the mockup Library. Its Add Folder called Add game, which takes a single game's dump, not the scan of a folder of games, and the app's settings held no game folder.
+  - The restored UI has the original Add folder (Settings › Library), which scans the folder.
+  - The fix is still to be confirmed by the user on the phone.
+- Verification: APK `BUILD SUCCESSFUL`, installed while the app was closed; `tests/valkryie` OK after commit.
+
+The sections below record the mockup work that this replaces.
 
 ### Main UI, step 5: Home, Library and rail copied whole from the second mockups (2026-12-16)
 

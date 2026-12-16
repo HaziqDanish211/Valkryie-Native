@@ -86,7 +86,7 @@ class Library(unittest.TestCase):
         self.assertIn('v.getVisibility() != View.VISIBLE', space, 'a hidden button leaves no gap')
         self.assertIn('d.shown(docked && any);', tools)
         main = (REPO / 'android/app/src/main/java/dev/nxnative/android/MainActivity.java').read_text(encoding='utf-8')
-        self.assertIn('ValkryieLibrary.build(this, content, games);', main, 'the hook in buildHome')   # VALKRYIE: the Library page of the user's mockup has its own Search, Sort and View
+        self.assertIn('trailing.addView(dev.peanuts.ui.Library.headerTools(this));', main, 'the hook in buildHome')
         dock = (UI / 'HomeDock.java').read_text(encoding='utf-8')
         self.assertIn('WindowInsets.Type.ime()', dock, 'the search field stays above the keyboard')
 

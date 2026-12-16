@@ -98,8 +98,7 @@ class Branding(unittest.TestCase):
     def test_in_app_names(self):
         for f in (JAVA / 'dev/nxnative/android/Ui.java', JAVA / 'dev/peanuts/ui/PUi.java'):
             self.assertIn('R.drawable.ic_valkryie_inapp', read(f), f.name)
-        self.assertIn('new android.text.SpannableStringBuilder("Valkryie Native")', read(JAVA / 'dev/nxnative/android/ValkryieHome.java'))   # Home's hero
-        self.assertIn('new android.text.SpannableStringBuilder("Valkryie Native")', read(JAVA / 'dev/nxnative/android/ValkryieDashboard.java'))
+        self.assertIn('"Valkryie Native"', read(JAVA / 'dev/nxnative/android/MainActivity.java'))
         about = read(JAVA / 'dev/peanuts/ui/AboutPage.java')
         self.assertIn('"Valkryie Native"', about)
         self.assertIn('built on MaliPeanutGPT', about)   # the base stays credited
@@ -108,16 +107,12 @@ class Branding(unittest.TestCase):
         self.assertIn('{"MaliPeanutGPT", "Lydang"', data)
 
     def test_blue_theme(self):
-        """The mockup's navy and the logo's blues, day and night, in Banana's colours and their Classic copies (peanuts/tests/test_themes.py checks contrast and that the copies match)"""
-        for q, bg, btn in (('values', '#FF061537', '#FF1766FC'), ('values-night', '#FF061537', '#FF1766FC')):   # the main-UI mockup's navy, day and night
+        """The logo's blues, day and night, in Banana's colours and their Classic copies (peanuts/tests/test_themes.py checks contrast and that the copies match)"""
+        for q, bg, btn in (('values', '#FFEAF2FF', '#FF4FA8FF'), ('values-night', '#FF0A1220', '#FF4FA8FF')):
             c = read(MAIN / 'res' / q / 'colors.xml')
             self.assertIn('<color name="bn_bg">%s</color>' % bg, c, q)
             self.assertIn('<color name="bn_banana">%s</color>' % btn, c, q)
-        bg = read(JAVA / 'dev/nxnative/android/BananaBackgroundView.java')
-        self.assertIn('PorterDuffColorFilter', bg)
-        self.assertIn('if (valkryie()) { drawValkryie(canvas); return; }', bg)   # Classic draws the mockup's ground
-        self.assertIn('return !valkryie() && wanted', bg)   # and it is still: no frames between taps
-        self.assertIn('MODE_NIGHT_YES', read(JAVA / 'dev/nxnative/android/MainActivity.java'))
+        self.assertIn('PorterDuffColorFilter', read(JAVA / 'dev/nxnative/android/BananaBackgroundView.java'))
 
 
 class TouchController(unittest.TestCase):
@@ -168,88 +163,13 @@ class ValhallRemoved(unittest.TestCase):
         self.assertEqual(hits, [])
 
 
-def javac():
-    import os, shutil
-    for d in ([os.environ['JAVA_HOME'] + '/bin'] if os.environ.get('JAVA_HOME') else []) + [None]:
-        j = shutil.which('javac', path=d) if d else shutil.which('javac')
-        if j:
-            return j
-    return None
 
-
-STATUS_TEST = r'''
-package dev.nxnative.android;
-import java.util.*;
-public class StatusCheck {
-    static int bad;
-    static void eq(Object want, Object got, String what) { if (!want.equals(got)) { bad++; System.out.println("FAIL " + what + ": want " + want + ", got " + got); } }
-    static ValkryieStatus s(boolean keys, Map<String, String> gpu, String gl, long free, String custom) { return new ValkryieStatus(keys, gpu, gl, free, "Android 17 (SDK 37)", custom); }
-    public static void main(String[] a) {
-        Map<String, String> none = new HashMap<>(), gles = new HashMap<>(Map.of("gpu.vendor", "0x13b5"));
-        Map<String, String> mali = new HashMap<>(Map.of("gpu.name", "Mali-G57 MC2", "vk.api", "1.3.247", "driver.info", "v1.r56p0-01eac0"));
-        long gb = 1L << 30;
-        eq(ValkryieStatus.State.NEEDS_KEYS, s(false, mali, null, 50 * gb, null).state(), "no keys wins over everything");
-        eq(ValkryieStatus.State.NOT_CHECKED, s(true, none, null, 50 * gb, null).state(), "keys, no check");
-        eq(ValkryieStatus.State.NOT_CHECKED, s(true, gles, "Mali-G57 MC2", 50 * gb, null).state(), "GLES stand-ins are not a check");
-        eq(ValkryieStatus.State.LOW_SPACE, s(true, mali, null, 3 * gb, null).state(), "low space");
-        eq(ValkryieStatus.State.READY, s(true, mali, null, 4 * gb, null).state(), "exactly LOW_SPACE is enough");
-        eq(ValkryieStatus.State.READY, s(true, mali, null, -1, null).state(), "unknown space does not block");
-        eq("Ready to play", s(true, mali, null, 20 * gb, null).title(), "title");
-        eq("Keys found, GPU checked, 20.0 GB free.", s(true, mali, null, 20 * gb, null).line(), "ready line");
-        eq("Mali-G57 MC2", s(true, mali, "other", 20 * gb, null).gpuValue(), "checked name first");
-        eq("Mali-G57 MC2", s(true, none, " Mali-G57 MC2 ", 20 * gb, null).gpuValue(), "GLES name before a check");
-        eq("Not known yet", s(true, none, null, 20 * gb, null).gpuValue(), "no name");
-        eq("System, v1.r56p0-01eac0", s(true, mali, null, 20 * gb, null).driverValue(), "driver info");
-        eq("System, not checked yet", s(true, none, null, 20 * gb, null).driverValue(), "driver unknown");
-        eq("Turnip 25.0", s(true, mali, null, 20 * gb, "Turnip 25.0").driverValue(), "custom driver named");
-        String all = "";
-        for (boolean k : new boolean[] {false, true}) for (Map<String, String> g : List.of(none, mali)) all += s(k, g, null, 20 * gb, null).title() + s(k, g, null, 20 * gb, null).line();
-        if (all.toLowerCase().contains("smooth")) { bad++; System.out.println("FAIL: the card must not claim the game runs smoothly"); }
-        System.out.println(bad == 0 ? "ok" : bad + " failed");
-        System.exit(bad == 0 ? 0 : 1);
-    }
-}
-'''
-
-
-@unittest.skipUnless(javac(), 'needs a JDK (javac)')
-class Dashboard(unittest.TestCase):
-    def test_status_decisions(self):
-        """Home's dashboard (ValkryieStatus): keys, then the GPU check, then space; real values only, never a claim beyond them"""
-        import tempfile, os
-        with tempfile.TemporaryDirectory() as d:
-            src = Path(d) / 'src/dev/nxnative/android'
-            src.mkdir(parents=True)
-            (src / 'StatusCheck.java').write_text(STATUS_TEST, encoding='utf-8')
-            out = Path(d) / 'out'
-            c = subprocess.run([javac(), '-encoding', 'UTF-8', '-d', str(out), str(JAVA / 'dev/nxnative/android/ValkryieStatus.java'), str(src / 'StatusCheck.java')],
-                               capture_output=True, text=True)
-            self.assertEqual(c.returncode, 0, c.stderr)
-            java = str(Path(javac()).with_name('java'))
-            r = subprocess.run([java, '-cp', str(out), 'dev.nxnative.android.StatusCheck'], capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-
-    def test_on_home_and_landscape(self):
+class Landscape(unittest.TestCase):
+    def test_launcher_follows_screen_rotation(self):
+        """The launcher opens in landscape as games do (Settings › Screen rotation, Landscape by default)"""
         m = read(JAVA / 'dev/nxnative/android/MainActivity.java')
-        self.assertIn('ValkryieHome.build(this, content, games);', m)   # Home is the mockup's dashboard
-        self.assertIn('ValkryieLibrary.build(this, content, games);', m)   # the Library page of the mockup: cover grid, filters, sort, storage
-        lib = read(JAVA / 'dev/nxnative/android/ValkryieLibrary.java')
-        self.assertIn('a.getCacheDir()', lib)   # Clear Cache touches the cache folder only
-        self.assertNotIn('Playable', lib)   # a state is the app's own (Ready, Not built, Building, Not supported)
-        self.assertIn('else if (libraryPage) { libraryPage = false; build(); }', m)   # Back: Library → Home
-        self.assertIn('launch(g);', m[m.index('void playFromHome(Game g)'):])   # Home's Play is the game page's own start
-        home = read(JAVA / 'dev/nxnative/android/ValkryieHome.java')
-        self.assertIn('"[vk] fps: "', home)   # Performance: the last session's own frame rates, from the game's log
-        for fake in ('Discord', 'Playable', 'Mesa', 'Valhall', 'Valkyrie ', '60 FPS'):   # the mockups' made-up or wrong parts stay out
-            self.assertNotIn(fake, home)
-        self.assertIn('private void fitOrientation()', m)   # the launcher follows Settings › Screen rotation (Landscape by default)
-        self.assertEqual(m.count('fitOrientation();'), 3)
-        self.assertIn('ValkryieRail.add(this, railHolder, railDest(), this::railGo);', m)   # the navigation rail on every launcher page
-        self.assertIn('root.addView(railHolder', m)   # in its own column: Settings' sidebar and every page sit right of it, never under it
-        self.assertIn('root.addView(frame, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));', m)
-        self.assertNotIn('leftMargin = dp(ValkryieRail.widthDp(this))', m)
-        for d in ('HOME', 'LIBRARY', 'SETTINGS', 'ABOUT'):
-            self.assertIn('Dest.%s, "' % d, read(JAVA / 'dev/nxnative/android/ValkryieRail.java'))   # onCreate, onResume, the setting's dialog
+        self.assertIn('private void fitOrientation()', m)
+        self.assertEqual(m.count('fitOrientation();'), 3)   # onCreate, onResume, the setting's dialog
         self.assertIn('getBoolean("rotation_auto", false)', read(JAVA / 'dev/nxnative/android/Prefs.java'))
 
 
