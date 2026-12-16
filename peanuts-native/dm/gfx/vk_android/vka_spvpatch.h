@@ -18,6 +18,9 @@ int vka_spv_gs_claim(const uint32_t *w, size_t nw, uint32_t binding, uint32_t **
 // A pixel shader's float colour outputs at the locations of umask / smask as unsigned / signed integers of their bits (each store bit-cast), for integer attachments: malloc'd
 // (*out_nw words), NULL with the reason in err (vka_spvpatch.c)
 uint32_t *vka_spv_fout_retype(const uint32_t *w, size_t nw, uint32_t umask, uint32_t smask, size_t *out_nw, char *err, size_t errn);
+// VALKRYIE (MaliPeanutGPT, DM_VK_RT_NARROW): a pixel module's integer outputs at the locations of narrow_mask (3 bits a location: 1 = 8-bit UINT, 2 = 16-bit UINT, 3 = 8-bit SINT,
+// 4 = 16-bit SINT target) masked / sign-extended to the target's width before each store: malloc'd (*out_nw words), NULL when none matches or with the reason in err
+uint32_t *vka_spv_fout_narrow(const uint32_t *w, size_t nw, uint32_t narrow_mask, size_t *out_nw, char *err, size_t errn);
 // A compute-like module's specialization constants made plain constants, SpecId spec_id taking value, when it reads a subgroup lane built-in (Qualcomm's driver reads the
 // lane as 0 in such a module that has any specialization constant): malloc'd (*out_nw words), NULL when there is nothing to do or it cannot (vka_spvpatch.c)
 uint32_t *vka_spv_spec_freeze(const uint32_t *w, size_t nw, uint32_t spec_id, uint32_t value, size_t *out_nw);

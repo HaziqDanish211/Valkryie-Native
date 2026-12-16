@@ -69,6 +69,13 @@ Foundation B: MaliPeanutGPT, https://github.com/Elphari97/MaliPeanutGPT
         encoder adapted from Lee Gao's bcn_layer (MIT) and an ASTC decoder
         from BOTWRecompAndroid (MIT). Details:
         docs/integration/MALI_STAGING.md.
+      - From MaliPeanutGPT: narrow 8/16-bit integer render-target output
+        wrapping (DM_VK_RT_NARROW; default on only with DM_VK_MALI_STAGING):
+        vka_spv_fout_narrow in peanuts-native/dm/gfx/vk_android/
+        vka_spvpatch.c, adapted into vka_shader.c, vka_pso.c and vka.h
+        (commit b55357dae by Lydang, taken at 8f39825153d2), GPL-3.0-or-later
+        as MaliPeanutGPT distributes its project. Details:
+        docs/integration/MALI_STAGING.md.
 
 ===============================================================================
 Items under legal review (not resolved; see the research report)

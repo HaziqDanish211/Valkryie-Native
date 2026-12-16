@@ -347,7 +347,7 @@ size_t vka_shader_drop_modules(void) {
     pthread_mutex_lock(&g_mu);
     for (size_t i = 0; i < g_shcap; i++) {
         vka_shader *s = g_sh[i].sh;
-        if (!s || s->vin || s->fout || s->img || s->tex || s->gslink || s->gs_claim || s->frz[0] || s->frz[1]) continue;
+        if (!s || s->vin || s->fout || s->narrow || s->img || s->tex || s->gslink || s->gs_claim || s->frz[0] || s->frz[1]) continue;
         for (size_t v = 0; v < sizeof s->mods / sizeof *s->mods; v++) if (s->mods[v]) { vk.vkDestroyShaderModule(V.dev, s->mods[v], NULL); s->mods[v] = VK_NULL_HANDLE; n++; }
     }
     pthread_mutex_unlock(&g_mu);
@@ -959,6 +959,68 @@ VkShaderModule vka_shader_fout_module(vka_shader *s, uint32_t umask, uint32_t sm
     pthread_mutex_unlock(&g_mu);
     return mod;
 }
+// VALKRYIE (MaliPeanutGPT, Lydang, 8f398251, mali-port M4B; DM_VK_RT_NARROW): integer pixel outputs wrapped to their 8/16-bit integer colour targets. Arm's Mali driver
+// saturates a wider value there (300 into an R8_UINT target gives 255); NVN keeps the low bits (44), and a game that packs data into such a target reads them back
+int vka_rt_narrow_on(void) {
+    static int on = -1;
+    if (on < 0 && V.dev) {
+        on = VKA_ENV("DM_VK_RT_NARROW", V.mali_staging ? 1 : 0) != 0;   // MaliPeanutGPT: on with its staging mode and on Arm's driver; here with the staging mode only
+        if (on) VLOG("Mali: narrow 8/16-bit integer RT output wrapping enabled (DM_VK_RT_NARROW=1)");
+    }
+    return on > 0;
+}
+uint32_t vka_rt_narrow_mask(const uint32_t *cfmt, uint32_t ncolor) {
+    uint32_t mask = 0;
+    for (uint32_t i = 0; i < ncolor && i < 8; i++) {
+        uint32_t m = 0;
+        switch (cfmt[i]) {
+        case VK_FORMAT_R8_UINT: case VK_FORMAT_R8G8_UINT: case VK_FORMAT_R8G8B8_UINT: case VK_FORMAT_R8G8B8A8_UINT: m = 1; break;
+        case VK_FORMAT_R16_UINT: case VK_FORMAT_R16G16_UINT: case VK_FORMAT_R16G16B16_UINT: case VK_FORMAT_R16G16B16A16_UINT: m = 2; break;
+        case VK_FORMAT_R8_SINT: case VK_FORMAT_R8G8_SINT: case VK_FORMAT_R8G8B8_SINT: case VK_FORMAT_R8G8B8A8_SINT: m = 3; break;
+        case VK_FORMAT_R16_SINT: case VK_FORMAT_R16G16_SINT: case VK_FORMAT_R16G16B16_SINT: case VK_FORMAT_R16G16B16A16_SINT: m = 4; break;
+        default: break;
+        }
+        mask |= m << (3 * i);
+    }
+    return mask;
+}
+struct vka_narrowmod { struct vka_narrowmod *next; int variant; uint32_t u, s, narrow; VkShaderModule mod; };
+VkShaderModule vka_shader_narrow_module(vka_shader *s, int variant, uint32_t umask, uint32_t smask, uint32_t narrow) {
+    int retype = variant == VKA_FS_RETYPE && (umask | smask);
+    // What the pipeline takes without the wrap (pstate_fill): the outputs retyped for integer targets, the base module, or the variant
+    VkShaderModule plain = retype ? vka_shader_fout_module(s, umask, smask) : vka_shader_module(s, variant == VKA_FS_RETYPE ? DMSH_VK_MOD_BASE : variant);
+    if (!narrow || !plain) return plain;
+    if (!retype) umask = smask = 0;
+    pthread_mutex_lock(&g_mu);
+    for (struct vka_narrowmod *v = s->narrow; v; v = v->next)
+        if (v->variant == variant && v->u == umask && v->s == smask && v->narrow == narrow) { VkShaderModule m = v->mod; pthread_mutex_unlock(&g_mu); return m; }
+    pthread_mutex_unlock(&g_mu);
+    int lv = variant == VKA_FS_RETYPE ? DMSH_VK_MOD_BASE : variant == VKA_MOD_TERRAIN_NORMAL ? DMSH_VK_MOD_UINT_MIXED : variant;
+    VkShaderModule mod = VK_NULL_HANDLE; char err[256] = ""; int own = 0;
+    const dmsh_vk_module *m = vka_shlib_module(s->lib, s->e, lv);
+    size_t nb = 0; uint32_t *w = m ? lib_words(s->lib, s->e, m, &nb, err, sizeof err) : NULL;
+    if (w) prep_words(s->e, s->key, &w, &nb);
+    size_t on = 0; uint32_t *o;
+    if (w && retype) { o = vka_spv_fout_retype(w, nb / 4, umask, smask, &on, err, sizeof err); free(w); w = o; nb = on * 4; }
+    o = w ? vka_spv_fout_narrow(w, nb / 4, narrow, &on, err, sizeof err) : NULL;
+    if (o) { VkShaderModuleCreateInfo ci = {VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, .codeSize = on * 4, .pCode = o};
+             VkResult r = vk.vkCreateShaderModule(V.dev, &ci, NULL, &mod); if (r) { snprintf(err, sizeof err, "vkCreateShaderModule %d", r); mod = VK_NULL_HANDLE; } else own = 1; }
+    free(w); free(o);
+    if (own) { static _Atomic int n; if (atomic_fetch_add(&n, 1) < 8) VLOG("pixel shader %016llx: integer outputs wrapped to their 8/16-bit integer targets (narrow %#x; DM_VK_RT_NARROW)", (unsigned long long)s->key, narrow); }
+    else if (err[0]) { static _Atomic int n; if (atomic_fetch_add(&n, 1) < 8) VRED("pixel shader %016llx: integer outputs not wrapped to their 8/16-bit targets (narrow %#x): %s; the driver saturates them", (unsigned long long)s->key, narrow, err); }
+    if (!mod) mod = plain;   // no output to wrap (or refused): the module without the wrap
+    pthread_mutex_lock(&g_mu);
+    for (struct vka_narrowmod *x = s->narrow; x; x = x->next)
+        if (x->variant == variant && x->u == umask && x->s == smask && x->narrow == narrow) {
+            VkShaderModule had = x->mod; pthread_mutex_unlock(&g_mu);
+            if (own && mod != had) vk.vkDestroyShaderModule(V.dev, mod, NULL);
+            return had;
+        }
+    struct vka_narrowmod *v = malloc(sizeof *v);
+    if (v) { *v = (struct vka_narrowmod){s->narrow, variant, umask, smask, narrow, mod}; s->narrow = v; }
+    pthread_mutex_unlock(&g_mu);
+    return mod;
+}
 // A compute module with the float storage images at bindings of umask / smask retyped as uint / int images (vka_spvpatch.c vka_spv_img_retype), for integer textures bound
 // there: made once per pair of masks from the module the pipeline would use (cs_variant, as vka_shader_cs_module). VK_NULL_HANDLE when it cannot be made (logged): the caller
 // keeps the base pipeline, whose bound views read the bits as floats (vka_tex.c class_twin)
@@ -1019,7 +1081,7 @@ int vka_shader_tex_range(const vka_shader *s) {
 }
 VkShaderModule vka_shader_tex_module(vka_shader *s, const vka_texmod_key *key) {
     vka_texmod_key k; memset(&k, 0, sizeof k); k.variant = key->variant; k.vin_u = key->vin_u; k.vin_s = key->vin_s; k.fout_u = key->fout_u; k.fout_s = key->fout_s;
-    k.frz = key->frz; k.tex_u = key->tex_u; k.tex_s = key->tex_s;
+    k.frz = key->frz; k.tex_u = key->tex_u; k.tex_s = key->tex_s; k.narrow = key->narrow;
     pthread_mutex_lock(&g_mu);
     for (struct vka_texmod *v = s->tex; v; v = v->next) if (!memcmp(&v->k, &k, sizeof k)) { VkShaderModule m = v->mod; pthread_mutex_unlock(&g_mu); return m; }
     pthread_mutex_unlock(&g_mu);
@@ -1032,6 +1094,7 @@ VkShaderModule vka_shader_tex_module(vka_shader *s, const vka_texmod_key *key) {
     if (w && (k.vin_u | k.vin_s)) { o = vka_spv_vin_retype(w, nb / 4, k.vin_u, k.vin_s, &on, err, sizeof err); free(w); w = o; nb = on * 4; }
     if (w && (k.fout_u | k.fout_s)) { o = vka_spv_fout_retype(w, nb / 4, k.fout_u, k.fout_s, &on, err, sizeof err); free(w); w = o; nb = on * 4; }
     if (w && k.frz >= 0) { o = vka_spv_spec_freeze(w, nb / 4, DMSH_VK_SPEC_GL_DEPTH, (uint32_t)k.frz, &on); if (o) { free(w); w = o; nb = on * 4; } }
+    if (w && k.narrow) { o = vka_spv_fout_narrow(w, nb / 4, k.narrow, &on, err, sizeof err); if (o) { free(w); w = o; nb = on * 4; } else err[0] = 0; }   // VALKRYIE (DM_VK_RT_NARROW): NULL = nothing to wrap, kept as it is
     o = w ? vka_spv_img_retype(w, nb / 4, (uint32_t)vka_shader_tex_range(s) * DMSH_VK_STAGE_BINDINGS, k.tex_u, k.tex_s, &on, err, sizeof err) : NULL;
     if (o) { VkShaderModuleCreateInfo ci = {VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO, .codeSize = on * 4, .pCode = o};
              VkResult r = vk.vkCreateShaderModule(V.dev, &ci, NULL, &mod); if (r) { snprintf(err, sizeof err, "vkCreateShaderModule %d", r); mod = VK_NULL_HANDLE; } }

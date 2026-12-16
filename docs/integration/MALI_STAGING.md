@@ -73,8 +73,8 @@ gated or reverted.
 
 ### Left out, or changed against MaliPeanutGPT
 
-- **Left out:** ClipDistance emulation and narrow render-target outputs (`vka_shader.c`, `vka_spvpatch.c`,
-  `vka_pso.c` changes and their `vka.h` fields), diagnostics and self-tests (`vka_readiness.c`, `vka_selftest.c`),
+- **Left out:** ClipDistance emulation (its `vka_shader.c`, `vka_spvpatch.c`, `vka_pso.c` changes and `vka.h`
+  fields; narrow outputs were ported later, see below), diagnostics and self-tests (`vka_readiness.c`, `vka_selftest.c`),
   the depth-plane and colour-draw texture copies (`T2T_DEPTH_PLANE`, `T2T_COLOR_DRAW`), the viewport flip in
   `t2t_depth_draw`, the `V.drv` probe, MaliPeanutGPT's own `vka_dev.c`, the launcher and Java side, and its
   `.agents`/branding files.
@@ -103,6 +103,26 @@ DM_VK_MALI_TEX_OUTPUT=1
 
 The log then says "Mali shadow/staging buffer mode enabled (DM_VK_MALI_STAGING=1)". Remove the first line to return
 to the AHB alias and Valhall's decode.
+
+## Narrow integer render-target outputs (`DM_VK_RT_NARROW`)
+
+Ported after the first staging device run (FC 27 drew black jerseys), as the one Mali rendering fix MaliPeanutGPT's
+log on the same phone showed active and Valkryie lacked ("Mali: narrow 8/16-bit integer RT output wrapping enabled").
+
+- **Why:** Arm's Mali driver saturates an integer pixel output written into an 8/16-bit integer colour target
+  (300 into `R8_UINT` gives 255); NVN keeps the low bits (44).
+- **What:** `vka_spv_fout_narrow` (`vka_spvpatch.c`, unchanged from MaliPeanutGPT `b55357da`, Lydang) masks UINT
+  outputs, or sign-extends SINT outputs, to the target's width before each store. Valkryie's wiring differs from
+  MaliPeanutGPT's: one cache, `vka_shader_narrow_module`, covers both the library variant and the outputs retyped
+  for integer targets (`VKA_FS_RETYPE`); `vka_shader_fout_module` keeps its signature; `vka_texmod_key` gains
+  `narrow`; `vka_rt_narrow_mask` takes the key's `uint32_t` formats.
+- **Default:** on only with `DM_VK_MALI_STAGING=1` (MaliPeanutGPT: also on Arm's driver without staging), so the
+  default path is unchanged. `DM_VK_RT_NARROW=0/1` overrides it (restart).
+- **Host test:** `dm/tools/tests/test_vka_fout_narrow.py` (ASan + UBSan) builds pixel modules, patches them,
+  evaluates the stored values (8/16-bit, UINT/SINT, a component store through an access chain, unmasked
+  locations, mismatched signedness left alone) and runs `spirv-val` when SPIRV-Tools are found.
+- **Device (FC 27, SM-A076B):** the switch was on, but no pixel shader was wrapped (no "integer outputs wrapped"
+  line): this game draws into no 8/16-bit integer target, so it does not explain its black jerseys.
 
 ## Verification
 
