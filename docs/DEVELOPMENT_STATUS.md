@@ -271,7 +271,27 @@ cutscenes, match):
   - `tests/valkryie`: 15 tests OK, including a JVM test of every status case, and a check that the card never says "smooth".
   - APK `BUILD SUCCESSFUL`, installed on the SM-A076B while the app was closed.
   - On-phone look: for the user to check.
-- Next: the navigation (rail in landscape, as in the mockup), then the game page (cover, Play, the Graphics / Mods / Saves / Options tiles).
+
+### Main UI, step 2: the mockup's look (2026-12-16)
+
+The user wanted the screens close to the mockup, not a card on the old Home. Done:
+- **Palette:** the mockup's navy, sampled from the image (bg `#061537`, card `#0B2152`, buttons `#1766FC`, text `#F2F6FF` / `#94A8D6`, green `#30CF96`).
+  - Applied day and night alike, and in Classic's copies.
+  - `MainActivity` asks Android for the app's dark mode (`UiModeManager.setApplicationNightMode`), so system widgets match.
+  - The system-bar icons are light.
+- **Background:** Classic draws a still navy gradient, a blue glow, two light streaks and the logo's V large and faint, in place of the drifting peanuts. It does not animate.
+- **Navigation rail** (`ValkryieRail`), on every launcher page:
+  - the logo, then Home, Library, Settings and About;
+  - labels beside the icons at 720 dp or more, icons only below that;
+  - Library and About open Settings' own sections, so nothing is duplicated.
+- **Home hero:** "Valkryie" with "Native" in blue, the tagline "Powering Mali. Natively.", and a version pill from `Prefs.buildId()`. The status card has a round mark, and the GPU / Android / Driver tiles carry their icons on the left.
+- **Verification:**
+  - `scripts/valkryie_checks.sh`: all OK (15 + 27 tests, theme contrast included, `t_android_input`).
+  - `peanuts/tests`: one new failure (a Peanuts test allows two `SettingsPage` hooks in `MainActivity`), fixed by moving the calls into `ValkryieRail`.
+  - `dm/tools/tests`: failures identical to the clean HEAD (32 failures, 82 errors).
+  - APK `BUILD SUCCESSFUL`, installed while the app was closed.
+  - On-phone look: for the user to check.
+- Next: the game page (cover, Play, the Graphics / Mods / Saves / Options tiles), then Builds, About and Advanced as in the mockup.
 
 ## Outstanding incompatibilities and gaps
 

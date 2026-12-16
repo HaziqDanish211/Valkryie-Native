@@ -61,6 +61,9 @@ public final class MainActivity extends Activity {
     private File pendingPackPick;   // the pack folder the user just picked (remembered in Prefs once it is accepted)
 
     @Override protected void onCreate(Bundle saved) {
+        // VALKRYIE: the app is dark (the mockup's navy): the system's own widgets and the icons' dark ink follow, whatever the phone's dark-mode setting
+        if ((getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES)
+            getSystemService(android.app.UiModeManager.class).setApplicationNightMode(android.app.UiModeManager.MODE_NIGHT_YES);
         super.onCreate(saved);
         fitOrientation();   // VALKRYIE: the launcher in landscape too (Settings › Screen rotation)
         Prefs.dropXboxSwap(this);   // PEANUTS: Xbox button label swap removed
@@ -210,6 +213,7 @@ public final class MainActivity extends Activity {
         while (frame.getChildCount() > 1) frame.removeViewAt(1);
         boolean wide = getResources().getConfiguration().screenWidthDp >= 600;
         LinearLayout content = Ui.page(this, frame, settingsGame != null && !advancedOpen && wide ? 1040 : 900);   // PEANUTS: four covers per row on a handheld (upstream: 640)
+        ((FrameLayout.LayoutParams) pageScroll().getLayoutParams()).leftMargin = dp(ValkryieRail.widthDp(this));   // VALKRYIE: the page beside the rail
         poppedText = null;
         if (settingsGame != null) for (Game x : Game.load(this)) if (x.gameDir.equals(settingsGame.gameDir)) { settingsGame = x; break; }   // its folders as they are now (Folders, Import pack)
         if (advancedOpen) { gameBox = null; overlayRow = null; AdvancedPage.build(this, content, advancedTitleId, advancedName, this::closeAdvanced); }
@@ -217,6 +221,7 @@ public final class MainActivity extends Activity {
         else if (settingsPage) buildSettings(content);
         else if (dev.peanuts.ui.BuildsPage.lay(this, content)) { gameBox = null; overlayRow = null; }   // PEANUTS: the Builds page in Home's place while it is open (dev.peanuts.ui.BuildsPage)
         else buildHome(content);
+        railView = ValkryieRail.add(this, frame, railDest(), this::railGo);   // VALKRYIE: the navigation rail (the user's mockup)
         bananaTaps(frame);
         if (settingsGame != null || settingsPage || advancedOpen) frame.post(() -> {   // a controller (not touch mode): the focus starts on the page's selected tab, else its first row (Home: refresh puts it on the first tile)
             if (frame.isInTouchMode() || getCurrentFocus() != null && frame.hasFocus()) return;
@@ -303,7 +308,8 @@ public final class MainActivity extends Activity {
         trailing.addView(dev.peanuts.ui.Library.screensOffButton(this), sop);
         trailing.addView(headerButtons());
         // PEANUTS end
-        content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, Ui.badge(this, 48), "Valkryie Native", Prefs.buildId(), trailing)));   // the build identifier under the title (Prefs.buildId, the part of the overlay's build tag after the app's name), so a screenshot of Home names its build; Settings › About has the full tag   // PEANUTS: rebrand; homeHeader: the build line is no focus stop
+        content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, null, ValkryieDashboard.title(this), null, trailing)));   // VALKRYIE: the mockup's hero; the logo is on the rail
+        Ui.add(content, ValkryieDashboard.tagline(this), 0);   // VALKRYIE: the tagline and the build's version pill   // the build identifier under the title (Prefs.buildId, the part of the overlay's build tag after the app's name), so a screenshot of Home names its build; Settings › About has the full tag   // PEANUTS: rebrand; homeHeader: the build line is no focus stop
         Ui.add(content, ValkryieDashboard.card(this), Ui.GAP);   // VALKRYIE: ready to play, and the phone's GPU, Android and driver (read each time Home is built)
         dev.peanuts.ui.BottomScreen.home(this, () -> page(true));   // PEANUTS: bottom screen (dev.peanuts.ui.BottomScreen)
         Ondevice.attach(this, content, content.getChildCount());   // a game being prepared and its progress (hidden when there is none)
@@ -312,6 +318,32 @@ public final class MainActivity extends Activity {
         gameBox.setOrientation(LinearLayout.VERTICAL);
         Ui.add(content, gameBox, 16);
         refresh();
+    }
+
+    // VALKRYIE: the rail's entry for what shows (none on a game's page or Advanced), and what each entry opens: Library and About are Settings' own sections
+    private ValkryieRail.Dest railDest() {
+        if (advancedOpen || settingsGame != null) return ValkryieRail.Dest.NONE;
+        if (!settingsPage) return ValkryieRail.Dest.HOME;
+        String s = ValkryieRail.section();
+        return "library".equals(s) ? ValkryieRail.Dest.LIBRARY : "about".equals(s) ? ValkryieRail.Dest.ABOUT : ValkryieRail.Dest.SETTINGS;
+    }
+
+    private View railView;
+    private void refreshRail() {
+        FrameLayout frame = (FrameLayout) bananas.getParent();
+        if (railView != null) frame.removeView(railView);
+        railView = ValkryieRail.add(this, frame, railDest(), this::railGo);
+    }
+
+    private void railGo(ValkryieRail.Dest d) {
+        ValkryieRail.Dest from = railDest();
+        if (d == from) return;
+        boolean wasAdvanced = advancedOpen;
+        page(d != ValkryieRail.Dest.HOME);
+        if (wasAdvanced && settingsGame == null) build();   // page() returns early when only Advanced covered the same page
+        String section = d == ValkryieRail.Dest.LIBRARY ? "library" : d == ValkryieRail.Dest.ABOUT ? "about"
+                : from == ValkryieRail.Dest.LIBRARY || from == ValkryieRail.Dest.ABOUT ? "app" : null;   // Settings from its own Library or About: the App section
+        if (section != null) getWindow().getDecorView().post(() -> { if (!isFinishing() && settingsPage) { ValkryieRail.section(this, section); refreshRail(); } });
     }
 
     /** The Ondevice card is added without a margin: give it the cards' gap */

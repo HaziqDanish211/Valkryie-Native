@@ -51,7 +51,7 @@ public final class BananaBackgroundView extends View implements Choreographer.Fr
         update();
     }
 
-    private boolean running() { return wanted && attached && ValueAnimator.areAnimatorsEnabled() && dev.peanuts.ui.Backdrop.moves(this); }   // PEANUTS: the theme's background moves or stands still, and reduced motion stops it (dev.peanuts.ui.Backdrop)
+    private boolean running() { return !valkryie() && wanted && attached && ValueAnimator.areAnimatorsEnabled() && dev.peanuts.ui.Backdrop.moves(this); }   // PEANUTS: the theme's background moves or stands still, and reduced motion stops it (dev.peanuts.ui.Backdrop)
 
     private void update() {
         boolean running = running();
@@ -111,6 +111,7 @@ public final class BananaBackgroundView extends View implements Choreographer.Fr
      * @return true when a banana was popped
      */
     public boolean popAt(float x, float y) {
+        if (valkryie()) return false;   // VALKRYIE: no peanuts to crack on the navy
         if (!dev.peanuts.ui.Backdrop.taps(this, x, y)) return false;   // PEANUTS: only Classic's peanuts crack, Winter's snow puffs (dev.peanuts.ui.Backdrop)
         double wx = phase * BananaGrid.SPEED_X_DP * density, wy = phase * BananaGrid.SPEED_Y_DP * density;
         double[] flow = dev.peanuts.ui.BackgroundFlow.drift(this, BananaGrid.GRID_DEG, BananaGrid.SPEED_X_DP, BananaGrid.SPEED_Y_DP); if (flow != null) { wx = flow[0]; wy = flow[1]; }   // PEANUTS: the tap finds the banana where the shared background drew it
@@ -166,6 +167,7 @@ public final class BananaBackgroundView extends View implements Choreographer.Fr
 
     @Override protected void onDraw(Canvas canvas) {
         if (dev.peanuts.ui.Backdrop.draw(this, canvas)) return;   // PEANUTS: the chosen theme's background (dev.peanuts.ui.Backdrop); Classic draws on here
+        if (valkryie()) { drawValkryie(canvas); return; }   // VALKRYIE
         int w = getWidth(), h = getHeight();
         if (w == 0 || h == 0) return;
         Bitmap b = banana();
@@ -192,5 +194,37 @@ public final class BananaBackgroundView extends View implements Choreographer.Fr
             }
         }
         canvas.restore();
+    }
+
+    // VALKRYIE: the main-UI mockup's ground in place of Classic's drifting peanuts: a navy gradient, a blue glow at the top right, the logo's V large and faint on the
+    // right and two light streaks in the bottom corner. Still (nothing moves: running() is false), so it costs nothing between frames
+    private boolean valkryie() { return dev.peanuts.ui.Themes.CLASSIC.equals(dev.peanuts.ui.Themes.current(getContext())); }
+    private final Paint vkPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private android.graphics.drawable.Drawable vkLogo;
+
+    private void drawValkryie(Canvas canvas) {
+        int w = getWidth(), h = getHeight();
+        if (w == 0 || h == 0) return;
+        vkPaint.setAlpha(255);
+        vkPaint.setShader(new android.graphics.LinearGradient(0, 0, w, h, 0xFF0A1F4D, 0xFF010A22, android.graphics.Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, w, h, vkPaint);
+        float r = Math.max(w, h) * 0.6f;
+        vkPaint.setShader(new android.graphics.RadialGradient(w * 0.78f, h * 0.2f, r, 0x552A6BFF, 0x002A6BFF, android.graphics.Shader.TileMode.CLAMP));
+        canvas.drawRect(0, 0, w, h, vkPaint);
+        vkPaint.setShader(new android.graphics.LinearGradient(w, h * 0.5f, w * 0.75f, h, 0x663D8BFF, 0x000C55E2, android.graphics.Shader.TileMode.CLAMP));
+        android.graphics.Path streak = new android.graphics.Path();
+        streak.moveTo(w * 0.80f, h); streak.lineTo(w, h * 0.58f); streak.lineTo(w, h * 0.70f); streak.lineTo(w * 0.87f, h); streak.close();
+        canvas.drawPath(streak, vkPaint);
+        streak.reset();
+        streak.moveTo(w * 0.90f, h); streak.lineTo(w, h * 0.80f); streak.lineTo(w, h * 0.86f); streak.lineTo(w * 0.94f, h); streak.close();
+        canvas.drawPath(streak, vkPaint);
+        vkPaint.setShader(null);
+        if (vkLogo == null) vkLogo = getContext().getDrawable(R.drawable.ic_valkryie_inapp);
+        if (vkLogo != null) {
+            int s = (int) (Math.min(w, h) * 1.15f), cx = (int) (w * (w > h ? 0.74f : 0.62f)), cy = (int) (h * (w > h ? 0.40f : 0.30f));
+            vkLogo.setBounds(cx - s / 2, cy - s / 2, cx + s / 2, cy + s / 2);
+            vkLogo.setAlpha(46);
+            vkLogo.draw(canvas);
+        }
     }
 }

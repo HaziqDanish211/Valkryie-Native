@@ -98,7 +98,8 @@ class Branding(unittest.TestCase):
     def test_in_app_names(self):
         for f in (JAVA / 'dev/nxnative/android/Ui.java', JAVA / 'dev/peanuts/ui/PUi.java'):
             self.assertIn('R.drawable.ic_valkryie_inapp', read(f), f.name)
-        self.assertIn('"Valkryie Native"', read(JAVA / 'dev/nxnative/android/MainActivity.java'))
+        self.assertIn('ValkryieDashboard.title(this)', read(JAVA / 'dev/nxnative/android/MainActivity.java'))   # Home's hero
+        self.assertIn('new android.text.SpannableStringBuilder("Valkryie Native")', read(JAVA / 'dev/nxnative/android/ValkryieDashboard.java'))
         about = read(JAVA / 'dev/peanuts/ui/AboutPage.java')
         self.assertIn('"Valkryie Native"', about)
         self.assertIn('built on MaliPeanutGPT', about)   # the base stays credited
@@ -107,12 +108,16 @@ class Branding(unittest.TestCase):
         self.assertIn('{"MaliPeanutGPT", "Lydang"', data)
 
     def test_blue_theme(self):
-        """The logo's blues, day and night, in Banana's colours and their Classic copies (peanuts/tests/test_themes.py checks contrast and that the copies match)"""
-        for q, bg, btn in (('values', '#FFEAF2FF', '#FF4FA8FF'), ('values-night', '#FF0A1220', '#FF4FA8FF')):
+        """The mockup's navy and the logo's blues, day and night, in Banana's colours and their Classic copies (peanuts/tests/test_themes.py checks contrast and that the copies match)"""
+        for q, bg, btn in (('values', '#FF061537', '#FF1766FC'), ('values-night', '#FF061537', '#FF1766FC')):   # the main-UI mockup's navy, day and night
             c = read(MAIN / 'res' / q / 'colors.xml')
             self.assertIn('<color name="bn_bg">%s</color>' % bg, c, q)
             self.assertIn('<color name="bn_banana">%s</color>' % btn, c, q)
-        self.assertIn('PorterDuffColorFilter', read(JAVA / 'dev/nxnative/android/BananaBackgroundView.java'))
+        bg = read(JAVA / 'dev/nxnative/android/BananaBackgroundView.java')
+        self.assertIn('PorterDuffColorFilter', bg)
+        self.assertIn('if (valkryie()) { drawValkryie(canvas); return; }', bg)   # Classic draws the mockup's ground
+        self.assertIn('return !valkryie() && wanted', bg)   # and it is still: no frames between taps
+        self.assertIn('MODE_NIGHT_YES', read(JAVA / 'dev/nxnative/android/MainActivity.java'))
 
 
 class TouchController(unittest.TestCase):
@@ -228,7 +233,11 @@ class Dashboard(unittest.TestCase):
         m = read(JAVA / 'dev/nxnative/android/MainActivity.java')
         self.assertIn('Ui.add(content, ValkryieDashboard.card(this), Ui.GAP);', m)
         self.assertIn('private void fitOrientation()', m)   # the launcher follows Settings › Screen rotation (Landscape by default)
-        self.assertEqual(m.count('fitOrientation();'), 3)   # onCreate, onResume, the setting's dialog
+        self.assertEqual(m.count('fitOrientation();'), 3)
+        self.assertIn('railView = ValkryieRail.add(this, frame, railDest(), this::railGo);', m)   # the navigation rail on every launcher page
+        self.assertIn('leftMargin = dp(ValkryieRail.widthDp(this))', m)   # and the page beside it, not under it
+        for d in ('HOME', 'LIBRARY', 'SETTINGS', 'ABOUT'):
+            self.assertIn('Dest.%s, "' % d, read(JAVA / 'dev/nxnative/android/ValkryieRail.java'))   # onCreate, onResume, the setting's dialog
         self.assertIn('getBoolean("rotation_auto", false)', read(JAVA / 'dev/nxnative/android/Prefs.java'))
 
 

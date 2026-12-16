@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- VALKRYIE: the screen, cards, buttons and text in the blues of the Valkryie Native logo (Banana Native's cream/brown and banana yellow before);
+    <!-- VALKRYIE: the main-UI mockup's navy, day and night alike (MainActivity asks for the dark mode), with the logo's blues for buttons (Banana Native's cream/brown and banana yellow before);
          the leaf, danger marks keep their colours. Copied into peanuts/res/values*/peanuts_classic_colors.xml (peanuts/tests/test_themes.py) -->
     <!-- Dark mode: a warm night (roasted peel browns) with the same banana yellow -->
-    <color name="bn_bg">#FF0A1220</color>
-    <color name="bn_card">#FF121D30</color>
-    <color name="bn_card_stroke">#FF22324D</color>
-    <color name="bn_tint">#FF1A2B47</color>
-    <color name="bn_banana">#FF4FA8FF</color>
-    <color name="bn_banana_deep">#FF2F7BFF</color>
-    <color name="bn_on_banana">#FF06142B</color>
-    <color name="bn_text">#FFEAF2FF</color>
-    <color name="bn_text_2">#FF9DB4D6</color>
-    <color name="bn_accent">#FF5AB8FF</color>
-    <color name="bn_leaf">#FF7FC79A</color>
-    <color name="bn_on_leaf">#FF10241A</color>
+    <color name="bn_bg">#FF061537</color>
+    <color name="bn_card">#FF0B2152</color>
+    <color name="bn_card_stroke">#FF1B3A78</color>
+    <color name="bn_tint">#FF102C66</color>
+    <color name="bn_banana">#FF1766FC</color>
+    <color name="bn_banana_deep">#FF0C55E2</color>
+    <color name="bn_on_banana">#FFFFFFFF</color>
+    <color name="bn_text">#FFF2F6FF</color>
+    <color name="bn_text_2">#FF94A8D6</color>
+    <color name="bn_accent">#FF4A8DFF</color>
+    <color name="bn_leaf">#FF30CF96</color>
+    <color name="bn_on_leaf">#FF04231A</color>
     <color name="bn_danger">#FFFF9670</color>
-    <color name="bn_danger_tint">#FF3A1A22</color>
-    <color name="bn_warn_tint">#FF2A2A1C</color>
+    <color name="bn_danger_tint">#FF3A1A2A</color>
+    <color name="bn_warn_tint">#FF2E2A1A</color>
 </resources>
