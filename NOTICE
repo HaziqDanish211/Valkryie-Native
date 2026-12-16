@@ -1,0 +1,49 @@
+Valkryie Native
+Copyright (C) 2026 Valkryie Native contributors
+
+Valkryie Native is distributed under the GNU General Public License, version 3
+or (at your option) any later version (GPL-3.0-or-later). See LICENSE.
+
+Why GPL-3.0-or-later: the foundation code (peanuts-native/) is GPL-3.0-or-later,
+and its Android host and on-device packer contain GPL-3.0-or-later components.
+Every APK built from this repository is therefore a GPL-3.0-or-later work as a
+whole and must be distributed with, or with an offer of, its complete
+corresponding source (see docs/research/UPSTREAM_RESEARCH.md, section 5).
+
+===============================================================================
+Foundation and upstream code
+===============================================================================
+
+peanuts-native/
+    Peanuts Native, https://github.com/igawa6/peanuts-native
+    Imported unchanged at tag v0.2.2.1-1
+    (b208b0cc8ca47ddb38acfe956aa6e7a6a07847d2) with its full git history.
+    Copyright (C) 2026 igawa6, davdxpx and Peanuts Native contributors.
+    GPL-3.0-or-later. Its own notices are authoritative and preserved
+    verbatim:
+      - peanuts-native/NOTICE
+        (includes the preserved MIT notice of nxnative, Swap2-Native and
+        Anka Native)
+      - peanuts-native/android/NOTICE.md
+        (per-component and third-party notices)
+      - peanuts-native/dm/third_party/*/ license files
+
+Foundation A: Valhall Native, https://github.com/NeeKinG-bot/valhall-native
+Foundation B: MaliPeanutGPT, https://github.com/Elphari97/MaliPeanutGPT
+    Both are tracked as git remotes. Their code enters this repository only
+    as individually attributed commits, recorded in
+    docs/integration/FOUNDATIONS.md. As of this notice, no code from either
+    foundation has been integrated yet.
+
+===============================================================================
+Items under legal review (not resolved; see the research report)
+===============================================================================
+
+- peanuts-native/dm/games/01006F8002326000/speedfix60/: CC BY-NC 4.0 data
+  (NonCommercial term) carried in a GPL work.
+- peanuts-native/dm/third_party/ooz/: licence taken from a file header only.
+- Peanuts "build kits" downloaded at run time from the upstream release server.
+
+This project does not distribute games, keys, firmware, updates, DLC, packs or
+Lossless.dll. It is not affiliated with Nintendo, Arm, or any upstream project
+listed above.

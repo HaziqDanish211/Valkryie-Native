@@ -1,0 +1,111 @@
+# Foundations and Integration Layer
+
+Last updated: 2026-12-16 (Phase 1)
+
+## Architecture (as decided with the user)
+
+```text
+ Foundation A: Valhall Native              Foundation B: MaliPeanutGPT
+ (Mali GPU optimisation, game profiles,    (stock-driver compatibility, Vulkan
+  HUD, diagnostics)                         workarounds, Mali tuning)
+             \                                  /
+              v                                v
+        +------------------------------------------------+
+        |        Valkryie Integration Layer              |
+        |  shared application architecture (the code    |
+        |  both foundations fork: Peanuts Native) plus   |
+        |  the selected components of A and B            |
+        +------------------------------------------------+
+                              |
+                              v
+                Valkryie Native APK (one Mali-focused app)
+```
+
+**Why the integration layer is built on Peanuts Native [V].** Valhall Native and MaliPeanutGPT are both forks of Peanuts Native (research report §3). Each consists of the Peanuts application *plus* a set of Mali patches:
+- **Valhall Native:** based on Peanuts 0.2.0.
+- **MaliPeanutGPT:** based on Peanuts 0.1.11, synced to 0.2.1 content on its CP2 branch.
+
+The code they share is therefore the Peanuts tree. Using that tree as the integration layer's base lets A's and B's patches each be applied once, on equal terms, without either foundation's tree overwriting the other's. Merging one fork into the other whole would mean wide conflicts in the same `vka_*` and launcher files.
+
+## Repository layout
+
+| Path | What | Owner |
+|---|---|---|
+| `peanuts-native/` | The integration layer's code base: Peanuts Native imported unchanged with full history (git subtree). Phase 2 lands Foundation A/B components here as attributed commits. | upstream + Valkryie changes, each recorded below |
+| `docs/`, `prompts/`, `scripts/`, `CLAUDE.md`, `README.md` | Valkryie Native project files | Valkryie Native |
+| `LICENSE`, `NOTICE` | GPL-3.0 text (byte-identical to `peanuts-native/LICENSE`) and the Valkryie notice | Valkryie Native |
+
+New Valkryie-specific modules, when Phase 2+ needs them, go beside upstream code with a `valkryie` prefix or folder, so local code stays separable from upstream code.
+
+## Pinned revisions and remotes
+
+| Remote | URL | Role | Pinned ref (local tag) | Commit |
+|---|---|---|---|---|
+| `peanuts` | https://github.com/igawa6/peanuts-native.git | shared base | `peanuts-v0.2.2.1-1` | `b208b0cc8ca47ddb38acfe956aa6e7a6a07847d2` |
+| `valhall` | https://github.com/NeeKinG-bot/valhall-native.git | Foundation A | `valhall-v2.1.0`; also `valhall/main` | `64a04e293684cde895eb97b8c248cf3f08cb7b15`; `main` = `db974fa5dfae2a427a5d65c61653f3614fb73ab4` |
+| `malipeanutgpt` | https://github.com/Elphari97/MaliPeanutGPT.git | Foundation B | `malipeanutgpt-cp2-src-8f398251`; also `malipeanutgpt/main`, `malipeanutgpt/upstream-021-integration` | `8f39825153d2b9904620ca1e6c65af334fd70651`; `main` = `6a7563f172cd1a39a29ee43e1e7ce06e4d815be2` |
+
+- **Import commit:** `6b5a97f5`, on branch `phase1/foundation`.
+- **Verified identical to upstream:** `git rev-parse HEAD:peanuts-native` equals `b208b0cc^{tree}` (`f7c71985…`).
+- Local tags are prefixed (`peanuts-`, `valhall-`, `malipeanutgpt-`) and were fetched with `--no-tags`, so upstream tag names cannot collide.
+- Remotes, tags and the branch are local only; nothing has been pushed.
+
+## Acquisition method and trade-offs
+
+**Method:** a git subtree. The full upstream history is kept (3,452 commits) and merged under the `peanuts-native/` prefix. The merge commit carries `git-subtree-dir`/`git-subtree-split` trailers.
+
+| Option | Why not / why |
+|---|---|
+| Merge at the repository root | Peanuts' `README.md`, `CLAUDE.md` and `scripts/` would collide with Valkryie's own (uncommitted) project files and overwrite user work. **Rejected.** |
+| Submodule | Keeps upstream history out of this repository, but Valkryie must modify upstream files (A/B patches), which would need a separately hosted fork. **Rejected for now.** |
+| Squashed import | Loses authorship and history (CLAUDE.md: preserve history). **Rejected.** |
+| **Subtree with history** | History and authorship preserved; upstream can be merged again with `git subtree pull --prefix=peanuts-native peanuts <tag>`; A/B commits can be cherry-picked with `-Xsubtree=peanuts-native`. Cost: about 400 MB `.git`, and upstream's root-relative scripts see a different repository root (below). **Chosen.** |
+
+## Known incompatibilities from the subdirectory layout
+
+1. **Maintainer scripts run from the wrong root.** Several Peanuts maintainer scripts `cd "$(git rev-parse --show-toplevel)"` and would therefore run from the Valkryie root, not from `peanuts-native/`:
+   - `peanuts/scripts/check-profiles.sh`, `check-runtime-profile.sh`, `check-runtime-version.sh`, `check-publish.sh`, `release-kits.sh`, `pr_checks.sh`, `mncf-vendor.sh`, `install-hooks.sh`;
+   - `pr_ready.py`.
+
+   Run them through a wrapper that sets the working directory, or patch them in a recorded local change, before relying on them.
+2. **Upstream CI does not run here.** `.github/workflows/` under `peanuts-native/` is inactive, because GitHub reads workflows from the repository root only.
+3. **Build tags include Valkryie commits.** The Gradle build's `git rev-parse HEAD` tag names the Valkryie commit, not a Peanuts commit. That is correct for GPL corresponding source.
+
+## Component plan (Phase 2 input)
+
+Derived from the research report §7. Every row that lands needs:
+- a commit whose message names the source foundation, the source commit and the original author (`Co-authored-by`);
+- a row in the log below;
+- updated notices.
+
+| Component | From | Plan | Gate |
+|---|---|---|---|
+| Mali TBDR/errata env switches (`DM_VK_MALI_*`), `vka_ub_defer`, `vka_vmemo` | A (Valhall) | Port | Default off until device A/B test |
+| CPU/GPU BC1–7 decode, BC→ASTC transcode | A and B (both) | Evaluate both; **adopt one** | Device benchmark on the system driver |
+| GPU BCn/ASTC compute decoders, `vka_bc_alias`, selftest RT shaders, `t_vk_*` tests | B (MaliPeanutGPT) | Port | Host tests pass |
+| Crash breadcrumbs `vka_crumb` | B | Port | — |
+| `MaliDiag` diagnostics export | A | Port | Feeds the Mali Compatibility Center |
+| HUD overlay presets (Bar/Mini/Card/Classic) | A | Port | UI-only |
+| `SocAutoTune` SoC/GPU detection | A | Port **detection only** | Bundled-driver activation and remote profile fetch excluded |
+| `CpuAffinity` (opt-in), `PowerMonitor` | B | Port | Opt-in, Android APIs only |
+| ZeroFG frame generation | B | Port, optional | Off by default; notice added |
+| Mali compatibility list / `compatibility.json` | A | Port as data | Mark as community-reported |
+| Bundled malisx2 "Valhall Fix" driver zip, default custom-driver activation | A | **Rejected** | No corresponding source; system driver first |
+| `mali_profiles.json` remote tuning | A | Deferred | Needs signing and consent design |
+| Branding, report files, `.agents` rules | A, B | Rejected | Not functional |
+
+## Integration log
+
+| Date | Commit | Component | Source (foundation, commit, author) | Notes |
+|---|---|---|---|---|
+| 2026-12-16 | `6b5a97f5` | Peanuts Native base | peanuts `b208b0cc` (v0.2.2.1-1) | Unchanged subtree import |
+
+## Syncing upstream
+
+```sh
+git fetch --no-tags peanuts refs/tags/<tag>:refs/tags/peanuts-<tag>
+git subtree pull --prefix=peanuts-native peanuts <tag>   # or: git merge -Xsubtree=peanuts-native peanuts-<tag>
+git fetch --no-tags valhall main; git fetch --no-tags malipeanutgpt main
+```
+
+Update the pinned-revisions table and the log after every sync.

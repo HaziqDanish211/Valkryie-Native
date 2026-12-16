@@ -474,29 +474,29 @@ A task should only be marked complete after implementation and verification. The
 
 ### Phase 1 — Dual-Upstream Audit
 
-- [ ] Inspect the current Valkryie Native repository and its actual fork base.
-- [ ] Audit Valhall Native as a primary upstream.
-- [ ] Audit MaliPeanutGPT as a primary upstream.
-- [ ] Compare application and runtime architecture.
-- [ ] Map overlapping and unique components.
-- [ ] Review Gradle, NDK, CMake, and native dependencies.
-- [ ] Identify duplicate classes, resources, libraries, and symbols.
-- [ ] Review all relevant licenses and notices.
-- [ ] Produce a component integration matrix.
-- [ ] Document the proposed unified architecture.
+- [x] Inspect the current Valkryie Native repository and its actual fork base.
+- [x] Audit Valhall Native as a primary upstream.
+- [x] Audit MaliPeanutGPT as a primary upstream.
+- [x] Compare application and runtime architecture.
+- [x] Map overlapping and unique components.
+- [x] Review Gradle, NDK, CMake, and native dependencies.
+- [ ] Identify duplicate classes, resources, libraries, and symbols. *(partial: file-level overlap mapped in Phase 0; class/symbol-level check pending a build)*
+- [ ] Review all relevant licenses and notices. *(partial: main licenses reviewed; per-file permissive notices and ⚖ items pending)*
+- [x] Produce a component integration matrix.
+- [x] Document the proposed unified architecture.
 
 ### Phase 2 — Integration Design
 
 - [ ] Decide which components should be reused from each upstream.
 - [ ] Define adapters and shared interfaces.
-- [ ] Define how upstream changes will be tracked.
+- [x] Define how upstream changes will be tracked. *(docs/integration/FOUNDATIONS.md)*
 - [ ] Establish dependency and version management.
 - [ ] Define regression tests for inherited functionality.
 - [ ] Document components that will not be integrated and why.
 
 ### Phase 3 — Build and Runtime Baseline
 
-- [ ] Verify the current fork builds.
+- [ ] Verify the current fork builds. *(partial: baseline APK builds with `-PnxPackEngine=fake`; full on-device packer stage not built yet)*
 - [ ] Verify application installation and startup.
 - [ ] Verify inherited runtime initialization.
 - [ ] Verify game launching with legally obtained user content.
@@ -622,7 +622,6 @@ Valkryie-Native/
 +-- README.md
 +-- LICENSE
 +-- NOTICE
-+-- AGENTS.md
 +-- app/
 +-- core/
 +-- integration/
