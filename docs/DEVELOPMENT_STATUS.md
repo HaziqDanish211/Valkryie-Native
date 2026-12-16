@@ -293,6 +293,23 @@ The user wanted the screens close to the mockup, not a card on the old Home. Don
   - On-phone look: for the user to check.
 - Next: the game page (cover, Play, the Graphics / Mods / Saves / Options tiles), then Builds, About and Advanced as in the mockup.
 
+### Main UI, step 3: UI bugs from the user's screenshots and recording (2026-12-16)
+
+The user's 5 screenshots and an 18 s screen recording showed three bugs:
+1. **Settings / About:** the rail lay over Settings' own sidebar, so their entries overprinted ("Users" on "About", "Graphics" on "Library"). Settings puts its sidebar in the page frame at the left edge, so the page's margin did not move it.
+   - Fix: the rail is now its own column. The root is a horizontal `LinearLayout` of [rail holder | page frame], so every page, the sidebar included, sits right of the rail.
+   - The rail is solid, with the logo on a dark tile as in the mockup.
+2. **Home in landscape:** the hero and status took the whole 360 dp height and pushed the games out of view.
+   - Fix: the tagline and version pill share one line.
+   - On a window 600 dp or wider, the status card sits left and the GPU / Android / Driver facts sit in a column on its right, in one band.
+3. **Page jumps on View changes:** the hero's height made the library's own scroll-to-games jump far. Smaller now that the hero is compact; the scroll itself is the library's, left unchanged.
+
+Verification:
+- `scripts/valkryie_checks.sh`: OK.
+- `peanuts/tests`: 55 failures and 6 errors, no new failure against the baseline list.
+- APK `BUILD SUCCESSFUL`, installed while the app was closed.
+- On-phone look: for the user to check.
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.

@@ -79,7 +79,13 @@ public final class MainActivity extends Activity {
             if (poppedText != null) poppedText.setText(poppedLine(n));
         });
         dev.peanuts.ui.BottomScreen.onPop(this, () -> { long n = Prefs.addBananaPopped(this); if (poppedText != null) poppedText.setText(poppedLine(n)); });   // PEANUTS: a peanut popped on the bottom screen counts as these do (dev.peanuts.ui.BottomPanel; its own tick)
-        setContentView(frame);
+        // VALKRYIE: the navigation rail in its own column left of the pages, so no page (Settings' own sidebar either) is laid under it
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.HORIZONTAL);
+        railHolder = new FrameLayout(this);
+        root.addView(railHolder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(frame, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        setContentView(root);
         PadFocus.watch(getWindow());   // a controller: the focus frame (PadFocus)
         build();
         if (!onHome()) dev.peanuts.ui.PagePlace.restore(saved, pageScroll());   // PEANUTS: made again (a fold, dark mode, Android ended the process): the page where it was (dev.peanuts.ui.PagePlace)
@@ -213,7 +219,6 @@ public final class MainActivity extends Activity {
         while (frame.getChildCount() > 1) frame.removeViewAt(1);
         boolean wide = getResources().getConfiguration().screenWidthDp >= 600;
         LinearLayout content = Ui.page(this, frame, settingsGame != null && !advancedOpen && wide ? 1040 : 900);   // PEANUTS: four covers per row on a handheld (upstream: 640)
-        ((FrameLayout.LayoutParams) pageScroll().getLayoutParams()).leftMargin = dp(ValkryieRail.widthDp(this));   // VALKRYIE: the page beside the rail
         poppedText = null;
         if (settingsGame != null) for (Game x : Game.load(this)) if (x.gameDir.equals(settingsGame.gameDir)) { settingsGame = x; break; }   // its folders as they are now (Folders, Import pack)
         if (advancedOpen) { gameBox = null; overlayRow = null; AdvancedPage.build(this, content, advancedTitleId, advancedName, this::closeAdvanced); }
@@ -221,7 +226,7 @@ public final class MainActivity extends Activity {
         else if (settingsPage) buildSettings(content);
         else if (dev.peanuts.ui.BuildsPage.lay(this, content)) { gameBox = null; overlayRow = null; }   // PEANUTS: the Builds page in Home's place while it is open (dev.peanuts.ui.BuildsPage)
         else buildHome(content);
-        railView = ValkryieRail.add(this, frame, railDest(), this::railGo);   // VALKRYIE: the navigation rail (the user's mockup)
+        refreshRail();   // VALKRYIE: the navigation rail (the user's mockup)
         bananaTaps(frame);
         if (settingsGame != null || settingsPage || advancedOpen) frame.post(() -> {   // a controller (not touch mode): the focus starts on the page's selected tab, else its first row (Home: refresh puts it on the first tile)
             if (frame.isInTouchMode() || getCurrentFocus() != null && frame.hasFocus()) return;
@@ -328,11 +333,10 @@ public final class MainActivity extends Activity {
         return "library".equals(s) ? ValkryieRail.Dest.LIBRARY : "about".equals(s) ? ValkryieRail.Dest.ABOUT : ValkryieRail.Dest.SETTINGS;
     }
 
-    private View railView;
+    private FrameLayout railHolder;
     private void refreshRail() {
-        FrameLayout frame = (FrameLayout) bananas.getParent();
-        if (railView != null) frame.removeView(railView);
-        railView = ValkryieRail.add(this, frame, railDest(), this::railGo);
+        railHolder.removeAllViews();
+        ValkryieRail.add(this, railHolder, railDest(), this::railGo);
     }
 
     private void railGo(ValkryieRail.Dest d) {

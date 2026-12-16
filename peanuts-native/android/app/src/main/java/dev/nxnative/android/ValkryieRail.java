@@ -31,16 +31,19 @@ final class ValkryieRail {
     static int widthDp(Activity a) { return labelled(a) ? 128 : 76; }
     private static boolean labelled(Activity a) { return a.getResources().getConfiguration().screenWidthDp >= 720; }
 
-    /** The rail, on the frame's left over the background; the page beside it must keep clear of widthDp() */
+    /** The rail, in its own column (holder) left of the pages */
     static View add(Activity a, FrameLayout frame, Dest selected, Consumer<Dest> go) {
         LinearLayout rail = new LinearLayout(a);
         rail.setOrientation(LinearLayout.VERTICAL);
         rail.setGravity(Gravity.CENTER_HORIZONTAL);
-        rail.setBackgroundColor(0x33010A22);
+        rail.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF081C48, 0xFF020B26}));
         boolean wide = labelled(a);
         ImageView logo = new ImageView(a);
         logo.setImageResource(R.drawable.ic_valkryie_inapp);
         logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        int lpad = Ui.dp(a, 7);
+        logo.setPadding(lpad, lpad, lpad, lpad);
+        logo.setBackground(Ui.round(0xFF0B2152, Ui.dp(a, 14), Ui.col(a, R.color.bn_card_stroke), Ui.dp(a, 1)));   // the mockup's dark tile behind the V
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(a, 52), Ui.dp(a, 52));
         lp.bottomMargin = Ui.dp(a, 14);
         rail.addView(logo, lp);

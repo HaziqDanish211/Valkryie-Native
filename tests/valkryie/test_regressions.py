@@ -234,8 +234,10 @@ class Dashboard(unittest.TestCase):
         self.assertIn('Ui.add(content, ValkryieDashboard.card(this), Ui.GAP);', m)
         self.assertIn('private void fitOrientation()', m)   # the launcher follows Settings › Screen rotation (Landscape by default)
         self.assertEqual(m.count('fitOrientation();'), 3)
-        self.assertIn('railView = ValkryieRail.add(this, frame, railDest(), this::railGo);', m)   # the navigation rail on every launcher page
-        self.assertIn('leftMargin = dp(ValkryieRail.widthDp(this))', m)   # and the page beside it, not under it
+        self.assertIn('ValkryieRail.add(this, railHolder, railDest(), this::railGo);', m)   # the navigation rail on every launcher page
+        self.assertIn('root.addView(railHolder', m)   # in its own column: Settings' sidebar and every page sit right of it, never under it
+        self.assertIn('root.addView(frame, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));', m)
+        self.assertNotIn('leftMargin = dp(ValkryieRail.widthDp(this))', m)
         for d in ('HOME', 'LIBRARY', 'SETTINGS', 'ABOUT'):
             self.assertIn('Dest.%s, "' % d, read(JAVA / 'dev/nxnative/android/ValkryieRail.java'))   # onCreate, onResume, the setting's dialog
         self.assertIn('getBoolean("rotation_auto", false)', read(JAVA / 'dev/nxnative/android/Prefs.java'))

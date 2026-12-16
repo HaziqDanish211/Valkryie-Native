@@ -6,6 +6,7 @@ import android.os.StatFs;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -42,8 +43,8 @@ final class ValkryieDashboard {
 
     /** Under the title: the tagline, and this build's version in a pill (Prefs.buildId: "Valkryie-Native-0.1.0-dev" reads "v0.1.0-dev"); selectable for a bug report */
     static View tagline(Context c) {
-        LinearLayout l = new LinearLayout(c);
-        l.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout l = Ui.row(c);   // one line: a landscape phone has little height to give before the games
+        l.setGravity(Gravity.CENTER_VERTICAL);
         l.setPadding(Ui.dp(c, 4), 0, 0, 0);
         l.addView(Ui.text(c, "Powering Mali. Natively.", 16, R.color.bn_text, 500));
         String id = Prefs.buildId(), p = "Valkryie-Native-";
@@ -53,7 +54,7 @@ final class ValkryieDashboard {
         v.setTextIsSelectable(true);
         v.setContentDescription("Version " + id);
         LinearLayout.LayoutParams vp = Ui.wrap();
-        vp.topMargin = Ui.dp(c, 8);
+        vp.setMarginStart(Ui.dp(c, 12));
         l.addView(v, vp);
         return l;
     }
@@ -90,6 +91,24 @@ final class ValkryieDashboard {
         top.addView(words, Ui.weight());
         box.addView(top);
 
+        if (c.getResources().getConfiguration().screenWidthDp >= 600) {   // wide (a phone on its side): the status left, the facts in a column right, one band high
+            LinearLayout band = Ui.row(c);
+            band.setBaselineAligned(false);
+            box.removeView(top);
+            band.addView(top, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.15f));
+            LinearLayout col = new LinearLayout(c);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding(Ui.dp(c, 12), Ui.dp(c, 8), Ui.dp(c, 12), Ui.dp(c, 8));
+            col.setBackground(Ui.round(0xB3071A40, Ui.dp(c, 18), Ui.col(c, R.color.bn_card_stroke), Ui.dp(c, 1)));
+            col.addView(line(c, "gpu", "GPU", f.gpuValue()));
+            col.addView(line(c, "phone", "Android", f.android));
+            col.addView(line(c, "driver", "Driver", f.driverValue()));
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            cp.setMarginStart(Ui.dp(c, 10));
+            band.addView(col, cp);
+            box.addView(band);
+            return box;
+        }
         LinearLayout facts = Ui.row(c);
         facts.setBaselineAligned(false);
         facts.addView(fact(c, "gpu", "GPU", f.gpuValue()), cell(c, false));
@@ -97,6 +116,23 @@ final class ValkryieDashboard {
         facts.addView(fact(c, "driver", "Driver", f.driverValue()), cell(c, true));
         Ui.add(box, facts, 10);
         return box;
+    }
+
+    /** One fact on one line (wide): icon, name, value */
+    private static View line(Context c, String iconName, String label, String value) {
+        LinearLayout l = Ui.row(c);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        l.setPadding(0, Ui.dp(c, 3), 0, Ui.dp(c, 3));
+        l.addView(icon(c, iconName, Ui.col(c, R.color.bn_accent), 20));
+        TextView n = Ui.text(c, label, 12, R.color.bn_text_2, 600);
+        n.setPadding(Ui.dp(c, 10), 0, 0, 0);
+        l.addView(n, new LinearLayout.LayoutParams(Ui.dp(c, 74), ViewGroup.LayoutParams.WRAP_CONTENT));
+        TextView v = Ui.text(c, value, 13, R.color.bn_text, 600);
+        v.setSingleLine(true);
+        v.setEllipsize(TextUtils.TruncateAt.END);
+        l.addView(v, Ui.weight());
+        l.setContentDescription(label + ": " + value);
+        return l;
     }
 
     private static LinearLayout.LayoutParams cell(Context c, boolean gap) {
