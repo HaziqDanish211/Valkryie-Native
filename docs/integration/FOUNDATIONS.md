@@ -70,6 +70,7 @@ New Valkryie-specific modules, when Phase 2+ needs them, go beside upstream code
    Run them through a wrapper that sets the working directory, or patch them in a recorded local change, before relying on them.
 2. **Upstream CI does not run here.** `.github/workflows/` under `peanuts-native/` is inactive, because GitHub reads workflows from the repository root only.
 3. **Build tags include Valkryie commits.** The Gradle build's `git rev-parse HEAD` tag names the Valkryie commit, not a Peanuts commit. That is correct for GPL corresponding source.
+4. **Application ID differs from upstream.** Valkryie installs as `dev.valkryie.android[.<suffix>]` ([ADR 0002](../decisions/0002-application-id.md)). Upstream docs and maintainer scripts that name `dev.nxnative.android…` describe Peanuts installs; the adb scripts take `--app`.
 
 ## Component plan (Phase 2 input)
 
@@ -99,7 +100,8 @@ Derived from the research report §7. Every row that lands needs:
 | Date | Commit | Component | Source (foundation, commit, author) | Notes |
 |---|---|---|---|---|
 | 2026-12-16 | `6b5a97f5` | Peanuts Native base | peanuts `b208b0cc` (v0.2.2.1-1) | Unchanged subtree import |
-| 2026-12-16 | (this commit) | Vulkan API crash breadcrumbs (`vka_crumb`, `DM_VK_BREADCRUMB`, default off) | B, malipeanutgpt `8ee1d468` (at `8f398251`), Lydang | Mechanism only; game-specific capture, tag hooks and `MAX_FAULT_HOOK` change left out; two local hardening changes ([BREADCRUMBS.md](BREADCRUMBS.md)) |
+| 2026-12-16 | `155d4b6b` | Vulkan API crash breadcrumbs (`vka_crumb`, `DM_VK_BREADCRUMB`, default off) | B, malipeanutgpt `8ee1d468` (at `8f398251`), Lydang | Mechanism only; game-specific capture, tag hooks and `MAX_FAULT_HOOK` change left out; two local hardening changes ([BREADCRUMBS.md](BREADCRUMBS.md)) |
+| 2026-12-16 | ADR 0002 commit | Application ID `dev.valkryie.android` (Valkryie local change, not from a foundation) | — | `build.gradle` `applicationId`; `pack_worker.c` game detection by uid; `log_digest.py` ([ADR 0002](../decisions/0002-application-id.md)) |
 
 ## Syncing upstream
 

@@ -76,7 +76,9 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
 - [x] `env_switches.py --check` exit 0.
 - [x] APK with the real packer rebuilt: BUILD SUCCESSFUL, 38.5 MB, SHA-256 `9c89e19d…0d10`, `apksigner` OK. `libnxhost.so` holds `vka_crumb_init`, `vka_crumb_dump`, `crash_set_vk_dump` and the wrappers, each once; its exported symbols are unchanged from the Phase 1 baseline (96 → 96).
 - [ ] **Device verification** (blocker: no Android device here): switch off = no change; `DM_VK_BREADCRUMB=1` = log line; a reproduced native crash carries the `[dm] [vk-crumb]` block.
-- [ ] Next: `applicationId` → `dev.valkryie.android` (user decision 2026-12-16), with the `pack_worker.c` game-process check made independent of the package name.
+- [x] Committed and pushed: `155d4b6b`.
+- [x] `applicationId` → `dev.valkryie.android` (user decision, [ADR 0002](decisions/0002-application-id.md)). `pack_worker.c` now finds this app's `:game` process by uid, not by the old package name, so the thermal yield keeps working. `log_digest.py` also recognises the new ID. New test `test_pack_worker_game.py`: OK, and the old code fails it under the new ID. APK rebuilt: BUILD SUCCESSFUL, package `dev.valkryie.android.valkryiebaseline`, 38.5 MB, SHA-256 `4fe98ad9…43cc2`, `apksigner` OK; every `${applicationId}` permission, provider and alias carries the new ID. Tool tests: 2128 (one new), the same 7 upstream failures, none new.
+- [x] All-games APK built for device testing: `./gradlew --no-daemon apk -PnxApp=peanuts -PnxAppId=valkryie -PnxLabel="Valkryie Native" -PnxPackStage=<stage>` (no `-PnxGames`: every game `gradle.properties` lists for Android). BUILD SUCCESSFUL, package `dev.valkryie.android.valkryie`, label "Valkryie Native", 131.6 MB, SHA-256 `bce57df6…41a2`, `apksigner` OK (debug key). 198 runtime profiles in `assets/profiles` and 198 game profiles in `assets/pack/tools.zip`, EA SPORTS FC 27 (`0100C49025D3E000`) among them. Bundled kits (`-PnxKits` default); nothing is downloaded. Not run on a device yet.
 
 ## Outstanding incompatibilities and gaps
 
@@ -87,7 +89,7 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
    - ooz licence;
    - kits;
    - the Valhall driver binary, which stays excluded.
-4. `applicationId`/branding is still upstream's `dev.nxnative.android[.<suffix>]`. Changing it is a Phase 2 decision (it changes update compatibility with Peanuts installs).
+4. Branding (app label, icons) is still upstream's. The application ID is now `dev.valkryie.android[.<suffix>]` (ADR 0002); upstream docs and adb scripts that name `dev.nxnative.android…` refer to Peanuts installs (scripts take `--app`).
 5. Committed and pushed to `main` (`6b5a97f5` import, `5a6015ce` project files, `920f708d` Phase 0/1 records). The temporary `phase1/foundation` branch was fast-forwarded into `main` and deleted at the user's request (work happens on `main` only). Upstream comparison tags and remotes stay local.
 
 ## Next Action (Phase 2)
