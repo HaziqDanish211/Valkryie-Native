@@ -122,6 +122,9 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
   - Without the AHB alias (`DM_VK_AHB_ALIAS=0`) the screen is black: the GPU cannot see guest memory, so the alias is required on this phone.
   - With MaliPeanutGPT's Mali defaults for FC 27 (`DM_VK_TBUF_GW=0`, `DM_VK_CLASSIC_RP=1`), the **hands appear** (188 s, 11.4 fps, no crash). Which of the two does it is not bisected yet; neither is a default yet.
   - Player textures show **rainbow colours**: cause unknown; a screenshot is next.
+  - **Missing forearms:** new opt-in switch `DM_VK_MALI_ROBUST_ACCESS=1`, from MaliPeanutGPT (`vka_dev.c mali_robust`). On Arm's proprietary driver it turns on `robustBufferAccess` where offered; other drivers are unchanged. MaliPeanutGPT turns it on by default there and draws the forearms. Off by default here until a device A/B shows the effect.
+    - Host: `test_env_switches`, `test_advanced_settings`, `test_android_advanced` and `test_auto_defaults` give the same 3 problems as a clean HEAD worktree: the upstream `DM_VK_GAR_MEMO`/`DM_VK_UBM_HASH` row gap, and javac `-Werror` on a `dangling-doc-comments` lint in `AdvancedTable.java`. No new failure.
+    - Device A/B: pending.
   - Crowd flicker: set aside by the user.
 
 ## Outstanding incompatibilities and gaps

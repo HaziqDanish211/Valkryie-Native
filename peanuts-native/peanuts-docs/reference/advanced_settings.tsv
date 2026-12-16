@@ -667,3 +667,4 @@ PN_BUILD_ID	developer	Diagnostics			text			both
 PN_GPU_FLOOR_BEAT	developer	Graphics			text			both						
 PN_GPU_FLOOR_BEAT_MS	developer	Graphics			text			both						
 PN_SHADERWATCH	developer	Graphics			text		off	both						
+DM_VK_MALI_ROBUST_ACCESS	developer	Graphics			text			both
