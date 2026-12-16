@@ -19,7 +19,7 @@ PRELUDE = r'''
 enum { ST_ZERO = 0, ST_FILL = 1, ST_TRACK = 2 };
 #define VLOG(...) ((void)0)
 
-typedef struct { uint8_t kind, bw, bh, bpb; uint8_t bc_dec, dec_bpp, dec_astc; } vka_fmt;   /* VALKRYIE: the BC decode fields (vka.h) */
+typedef struct { uint8_t kind, bw, bh, bpb; } vka_fmt;
 typedef struct { uint64_t size; } nvn_texlayout;
 typedef struct vka_img {
     uint64_t serial;
@@ -33,8 +33,6 @@ typedef struct vka_img {
     uint32_t rw_pend;
     int wt;
     uint32_t *gpu_px;
-    uint8_t tf, tf_key;
-    uint8_t sb_ok;   // PEANUTS: DM_VK_REUP_SAME (vka_tex.c same_skip)
 } vka_img;
 typedef struct { uint64_t serial; } tex_t;
 typedef struct { int32_t xoffset, yoffset, zoffset, width, height, depth; } NVNcopyRegion;
@@ -48,9 +46,6 @@ static uint64_t g_cpuw[MAX_SMAP];
 static int g_ncpuw;
 
 static void redo_forget_locked(vka_img *im);
-static void tf_mark_mode0(uint64_t s) { (void)s; }   // (texture follow: vka_tex.c, outside the functions under test)
-static void tf_img_mode0(vka_img *im) { if (im->par) im = im->par; im->tf = 0; }
-static void tf_img_untracked(vka_img *im) { im->tf = im->tf_key = 0; }
 static smap_ent *map_get(uint64_t s) {
     for (int i = 0; i < g_nsmap; i++) if (g_smap[i].serial == s) return &g_smap[i];
     return NULL;
@@ -106,7 +101,7 @@ static vka_img *make_img(uint64_t serial, uint32_t w, uint32_t h, uint64_t lsize
     im->levels = 1;
     im->layers = 1;
     im->L.size = lsize;
-    im->f = (vka_fmt){0, 1, 1, 4, 0, 0, 0};
+    im->f = (vka_fmt){0, 1, 1, 4};
     im->refs = 1;
     im->track = 1;
     im->mode = ST_TRACK;

@@ -29,7 +29,7 @@ public final class CompanionVersions {
     private final Runnable onClose;
     private final Handler main = new Handler(Looper.getMainLooper());
     private AlertDialog dialog;
-    private Sheet.Body box;
+    private LinearLayout box;
 
     // Loaded off the main thread by load(); read only from render() on the main thread after a main.post
     private boolean loading = true;
@@ -61,7 +61,8 @@ public final class CompanionVersions {
     }
 
     private void show() {
-        box = new Sheet.Body(act);
+        box = new LinearLayout(act);
+        box.setOrientation(LinearLayout.VERTICAL);
         render();
         dialog = PUi.sheet(act, "Versions", box).setNegativeButton("Close", null).create();
         dialog.setOnDismissListener(d -> { if (onClose != null) onClose.run(); });
@@ -118,7 +119,7 @@ public final class CompanionVersions {
             main.post(() -> {
                 gameName = fname; root = fr; packageName = fpkg2; knownBuildId = fbuild; versions = fv; localVersions = flv; activeVersion = factive; activeVerified = fverified; loadError = ferr;
                 loading = false;
-                if (dialog != null) Sheet.title(dialog, PUi.joined("Versions", gameName));
+                if (dialog != null) dialog.setTitle(PUi.joined("Versions", gameName));
                 render();
             });
         }, "peanuts-companion-versions").start();
@@ -156,21 +157,21 @@ public final class CompanionVersions {
         if (loading) {   // the catalog from the network: shown with the app's sliding bar, not said in words
             android.widget.ProgressBar bar = Strip.card(act);
             bar.setIndeterminate(true);
-            box.group(bar);
+            PUi.add(box, bar, 8);
             return;
         }
-        if (loadError != null && versions.isEmpty()) { box.text("The catalog could not be loaded. Check the connection, then open it again."); return; }
-        if (root == null) { box.text("Build the game first. Its companion is installed next to the build."); return; }
-        if (versions.isEmpty()) { box.text("No dual-screen companion for this game yet."); return; }
-        box.group(PUi.small(act, busy ? busyText : PUi.joined(versions.size() + (versions.size() == 1 ? " version" : " versions"), "newest first")));
+        if (loadError != null && versions.isEmpty()) { PUi.add(box, PUi.body(act, "The catalog could not be loaded. Check the connection, then open it again."), 0); return; }
+        if (root == null) { PUi.add(box, PUi.body(act, "Build the game first. Its companion is installed next to the build."), 0); return; }
+        if (versions.isEmpty()) { PUi.add(box, PUi.body(act, "No dual-screen companion for this game yet."), 0); return; }
+        PUi.add(box, PUi.small(act, busy ? busyText : PUi.joined(versions.size() + (versions.size() == 1 ? " version" : " versions"), "newest first")), 0);
         if (activeVersion != null) {
             LinearLayout actions = PUi.row(act);
             android.widget.Button removeBtn = PUi.button(act, "Remove companion", PUi.Kind.QUIET, v -> removeCompanion());
             removeBtn.setEnabled(!busy);
             actions.addView(removeBtn, PUi.wrap());
-            box.group(actions);
+            PUi.add(box, actions, 8);
         }
-        LinearLayout card = box.group(PUi.listCard(act));
+        LinearLayout card = PUi.add(box, PUi.listCard(act), 14);
         for (CompanionPort.Item item : versions) card.addView(row(item));
     }
 
@@ -218,16 +219,18 @@ public final class CompanionVersions {
         boolean isActive = item.version.equals(activeVersion);
         boolean isLocal = localVersions.contains(item.version);
         boolean installable = isLocal || (item.sha256 != null || item.sha256Url != null);
-        Sheet.Body page = new Sheet.Body(act);
-        LinearLayout notes = page.group(PUi.card(act));   // what is new first; the details stay small below it
+        LinearLayout page = new LinearLayout(act);
+        page.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout notes = PUi.add(page, PUi.card(act), 0);   // what is new first; the details stay small below it
         String body = CompanionNotes.body(item.notes);
         if (body.isEmpty()) notes.addView(PUi.small(act, "This release has no notes."));
         else {
             notes.setPadding(PUi.dp(act, 8), PUi.dp(act, 8), PUi.dp(act, 8), PUi.dp(act, 8));   // the text's own focus ring sits inside
             notes.addView(GitHubTextStyle.view(act, body));
         }
-        LinearLayout facts = page.group(new LinearLayout(act));
+        LinearLayout facts = PUi.add(page, new LinearLayout(act), 14);
         facts.setOrientation(LinearLayout.VERTICAL);
+        facts.setPadding(PUi.dp(act, 4), 0, PUi.dp(act, 4), 0);
         String game = CompanionNotes.gameVersion(item.notes);
         if (!game.isEmpty()) fact(facts, "Game version", game);
         if (!item.date.isEmpty()) fact(facts, "Released", day(item.date, "d MMMM yyyy"));
@@ -275,9 +278,9 @@ public final class CompanionVersions {
                 busy = false;
                 refreshLocalState();
                 Haptics.play(act.getWindow().getDecorView(), ferr != null ? Haptics.Word.REJECT : Haptics.Word.CLICK);   // the install or switch ended: refused, or done
-                if (ferr != null) Toasts.makeText(act, "Failed: " + ferr, Toast.LENGTH_LONG).show();
-                else if (fwarning != null) new Sheet(act).setTitle(item.version + " is active").setMessage(fwarning).setPositiveButton("OK", null).show();
-                else Toasts.makeText(act, item.version + " is active. It loads at the game's next start.", Toast.LENGTH_LONG).show();
+                if (ferr != null) Toast.makeText(act, "Failed: " + ferr, Toast.LENGTH_LONG).show();
+                else if (fwarning != null) new AlertDialog.Builder(act).setTitle(item.version + " is active").setMessage(fwarning).setPositiveButton("OK", null).show();
+                else Toast.makeText(act, item.version + " is active. It loads at the game's next start.", Toast.LENGTH_LONG).show();
                 render();
             });
         }, "peanuts-companion-switch").start();
@@ -293,7 +296,7 @@ public final class CompanionVersions {
                 final String ferr = err;
                 main.post(() -> {
                     busy = false;
-                    if (ferr != null) Toasts.makeText(act, "Could not forget it: " + ferr, Toast.LENGTH_LONG).show();
+                    if (ferr != null) Toast.makeText(act, "Could not forget it: " + ferr, Toast.LENGTH_LONG).show();
                     refreshLocalState();
                     render();
                 });
@@ -311,7 +314,7 @@ public final class CompanionVersions {
                 final String ferr = err;
                 main.post(() -> {
                     busy = false;
-                    if (ferr != null) Toasts.makeText(act, "Failed: " + ferr, Toast.LENGTH_LONG).show();
+                    if (ferr != null) Toast.makeText(act, "Failed: " + ferr, Toast.LENGTH_LONG).show();
                     refreshLocalState();
                     render();
                 });

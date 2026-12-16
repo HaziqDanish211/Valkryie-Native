@@ -18,17 +18,12 @@ import java.nio.file.StandardCopyOption;
  * split.tmp -> split with EPERM (BananaNative issue #1; which row did not move is not known). Only files are renamed here (the marker), as job.json is.
  */
 final class Outputs {
-    static final String MARKER = "complete-dlc";
-    private static final String LEGACY_MARKER = "complete";   // only direct NSP/XCI splits included DLC before this marker
+    static final String MARKER = "complete";
 
     private Outputs() {}
 
     /** Whether the folder's outputs were all written and synced (its marker is there) */
-    static boolean complete(File dir) { return complete(dir, false); }
-
-    static boolean complete(File dir, boolean acceptLegacy) {
-        return new File(dir, MARKER).isFile() || (acceptLegacy && new File(dir, LEGACY_MARKER).isFile());
-    }
+    static boolean complete(File dir) { return new File(dir, MARKER).isFile(); }
 
     /** Empties the folder for a new run of its tool (the marker goes first), and makes it */
     static void begin(File dir) throws IOException {
@@ -49,14 +44,9 @@ final class Outputs {
 
     /** Deletes the folder: its marker first (an error when it stays), then the rest */
     static void delete(File dir) throws IOException {
-        removeMarker(dir, MARKER);
-        removeMarker(dir, LEGACY_MARKER);
-        deleteTree(dir);
-    }
-
-    private static void removeMarker(File dir, String name) throws IOException {
-        File m = new File(dir, name);
+        File m = new File(dir, MARKER);
         if (m.exists() && !m.delete()) throw new IOException("cannot delete " + m);
+        deleteTree(dir);
     }
 
     /** Syncs every file under f to the disk */
@@ -132,10 +122,7 @@ final class Outputs {
     }
 
     static void deleteTree(File f) {
-        if (!Files.isSymbolicLink(f.toPath())) {
-            new File(f, MARKER).delete();
-            new File(f, LEGACY_MARKER).delete();
-        }
+        if (!Files.isSymbolicLink(f.toPath())) new File(f, MARKER).delete();
         File[] kids = Files.isSymbolicLink(f.toPath()) ? null : f.listFiles();
         if (kids != null) for (File k : kids) {
             if (k.isDirectory()) deleteTree(k);

@@ -17,7 +17,6 @@
 #include <pthread.h>
 #include <sched.h>
 #include <sys/resource.h>
-#include <sys/stat.h>   // VALKRYIE: game_running
 #include <unistd.h>
 
 // While a game of this app runs (its ":game" process), a worker gives the game the fast cores: it moves itself to the little cores (NXPACK_YIELD_CPUS,
@@ -32,11 +31,7 @@ static int game_running(void) {
         FILE *f = fopen(path, "r"); if (!f) continue;
         size_t n = fread(cmd, 1, sizeof cmd - 1, f); fclose(f); cmd[n] = 0;
         size_t l = strlen(cmd);
-        // VALKRYIE: this app's game, by owner rather than by package name (every process of one app runs as its uid; the name was dev.nxnative.android
-        // and is the applicationId, which a fork changes): /proc/<pid> belongs to the process's uid
-        struct stat st;
-        snprintf(path, sizeof path, "/proc/%s", e->d_name);
-        if (l > 5 && !strcmp(cmd + l - 5, ":game") && !stat(path, &st) && st.st_uid == getuid()) found = 1;
+        if (l > 5 && !strcmp(cmd + l - 5, ":game") && strstr(cmd, "dev.nxnative.android")) found = 1;
     }
     closedir(d);
     return found;

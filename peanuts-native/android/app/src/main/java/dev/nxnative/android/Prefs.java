@@ -80,9 +80,7 @@ final class Prefs {
     static void padFirst(Context c, String key) { of(c).edit().putString("pad_first", key == null ? "" : key).commit(); }
 
     /** Button mapping (PadMap, DM_PAD_MAP): Settings' default ("" = none: the host's default), then each game's own (unset = Settings'; "" = none for this game) */
-    static String padMap(Context c) { return of(c).getString("pad_map", appPadMap()); }
-    /** PEANUTS: the app's own default Button mapping, before the player changes it: PEANUTS_PAD_MAP in a Peanuts build, whatever its -PnxAppId; "" elsewhere */
-    static String appPadMap() { return !BuildConfig.NX_PEANUTS_ID.isEmpty() ? PEANUTS_PAD_MAP : ""; }
+    static String padMap(Context c) { return of(c).getString("pad_map", !BuildConfig.NX_PEANUTS_ID.isEmpty() ? PEANUTS_PAD_MAP : ""); }   // PEANUTS: a Peanuts build, whatever its -PnxAppId
     /** PEANUTS: the Peanuts app's default Button mapping: the face buttons by name (A=A, B=B, X=X, Y=Y), i.e. A/B and X/Y swapped from the positional default; the editor changes it */
     static final String PEANUTS_PAD_MAP = "BUTTON_A=A,BUTTON_B=B,BUTTON_X=X,BUTTON_Y=Y";
     static void padMapDefault(Context c, String spec) { of(c).edit().putString("pad_map", spec == null ? "" : spec).commit(); }
@@ -94,16 +92,10 @@ final class Prefs {
     static void padMap(Context c, String titleId, String spec) { put(c, gameKey("pad_map", titleId), spec); }
 
     /** Game settings › Display (per game): false = Fit (keep aspect, letterboxed; the default), true = Stretch to screen (DM_VK_STRETCH=1: the picture fills the display) */
-    /**
-     * Settings › Screen rotation, by its place in ROTATION_NAMES. Landscape (the default) locks a phone's game window to landscape and follows the sensor between both
-     * landscape sides; the fixed ones keep one side whatever the sensor says (#899: a controller with its cable on one side); Automatic asks for no orientation, so the
-     * window follows the display, portrait too. A choice made before the fixed sides existed is the switch rotation_auto, read until the next choice
-     */
-    static final String[] ROTATION_NAMES = {"Landscape", "Landscape (fixed)", "Reverse landscape (fixed)", "Automatic"};
-    static final int ROTATION_LANDSCAPE = 0, ROTATION_FIXED = 1, ROTATION_REVERSE = 2, ROTATION_AUTO = 3;
-    static int rotation(Context c) { return of(c).getInt("rotation", of(c).getBoolean("rotation_auto", false) ? ROTATION_AUTO : ROTATION_LANDSCAPE); }
-    static void rotation(Context c, int r) { of(c).edit().putInt("rotation", r).remove("rotation_auto").commit(); }
-    static boolean rotationAuto(Context c) { return rotation(c) == ROTATION_AUTO; }
+    /** Settings › Screen rotation: false = Landscape (the default: the game window is locked to landscape on a phone), true = Automatic (no orientation request, the window follows the display, portrait too) */
+    static final String[] ROTATION_NAMES = {"Landscape", "Automatic"};
+    static boolean rotationAuto(Context c) { return of(c).getBoolean("rotation_auto", false); }
+    static void rotationAuto(Context c, boolean on) { of(c).edit().putBoolean("rotation_auto", on).commit(); }
     static final String[] DISPLAY_NAMES = {"Fit (keep aspect)", "Stretch to screen"};
     static boolean stretch(Context c, String titleId) { return of(c).getBoolean(gameKey("stretch", titleId), false); }
     static void stretch(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("stretch", titleId), on).commit(); }
@@ -165,27 +157,15 @@ final class Prefs {
     }
     /**
      * The caps the game's Frame rate cap row enables, as stored values: a limited game's paceOffered, else the fps_target list's (FrameRateCaps.targetCaps) from the rates the
-     * host holds (rates). Game settings, the in-game panel, the stats page and adb (dev.peanuts.ctl) all take it, so they enable the same caps
+     * host said it holds. liveRates: the host's answer while the game runs (Native.fpsCapStatus), -1 for none: the last run's (hostRates), or the profile's alone before a run.
+     * Game settings, the in-game panel, the stats page and adb (dev.peanuts.ctl) all take it, so they enable the same caps
      */
     static int[] offeredCaps(Context c, String titleId, int liveRates) {
         if (limited(titleId)) return paceOffered(c, titleId);
-        return FrameRateCaps.targetCaps(Profile.of(titleId), rates(c, titleId, liveRates));
+        int rates = liveRates >= 0 ? liveRates : ownRate(c, titleId) ? 0 : hostRates(c, titleId);
+        return FrameRateCaps.targetCaps(Profile.of(titleId), rates);
     }
     static int[] offeredCaps(Context c, String titleId) { return offeredCaps(c, titleId, -1); }
-    /** The rates the host holds for a game on the fps_target list (FrameRateCaps.rateBit mask): liveRates, its answer while the game runs (Native.fpsCapStatus), -1 for none;
-     *  else the last run's (hostRates); else, before a first run, what it will hold by the game's pack (startRates). -1: unknown until the first run */
-    static int rates(Context c, String titleId, int liveRates) {
-        int r = liveRates >= 0 ? liveRates : ownRate(c, titleId) ? 0 : hostRates(c, titleId);
-        return r >= 0 ? r : startRates(c, titleId);
-    }
-    /** FrameRateCaps.startRates by the pack of the game's card played last (its main.fixups.tsv, a few header lines), the profile alone without one */
-    static int startRates(Context c, String titleId) {
-        Game last = null;
-        for (Game g : Game.load(c)) if (g.titleId.equalsIgnoreCase(titleId) && (last == null || g.used > last.used)) last = g;
-        java.util.Map<String, String> fixups = null;
-        try { if (last != null) fixups = dev.peanuts.mods.MncfMain.header(new java.io.File(last.packDir, "main.fixups.tsv")); } catch (java.io.IOException e) { fixups = null; }   // not prepared yet
-        return FrameRateCaps.startRates(Profile.of(titleId), fixups);
-    }
     /** The host's rates mask from the game's last run (GameActivity.noteOwnRate, the panel), -1 before one: it adds 40 and 45 for an Unreal game whose t.MaxFPS the rewriter
      *  found, which the profile alone cannot say */
     static int hostRates(Context c, String titleId) { return limited(titleId) ? -1 : of(c).getInt(gameKey("host_rates", titleId), -1); }
@@ -251,7 +231,7 @@ final class Prefs {
     /** The recommended frame rate cap as the launcher stores it (Recommend.cap), null for none */
     static Integer recCap(Context c, String titleId) { return Recommend.cap(rec(c, titleId, Recommend.FPS_CAP), limited(titleId)); }
     /** Game settings › Reset to defaults: every choice of the game's own back to the main screen's default (Extra environment's lines stay) */
-    static final String[] GAME_SETTINGS = {"window", "render_pct", "gfx_quality", "fps_cap", "gpu_driver", "gpu_ts", "pause_return", "ndsr_choice2", "ndsr_sharp", "drs2", "ram_saver", "decouple", "hold60", "full_vegetation", "gsr2_clarity", "dlss_sharp", "dlss_mode", "scene_res", "res_preset", "aspect", "cheats", "console_mode", "res_scale", "lsfg"};   // PEANUTS: console_mode (ScreenMode), res_scale (ResScale); lsfg: frame generation on / off (Lsfg.on)
+    static final String[] GAME_SETTINGS = {"window", "render_pct", "gfx_quality", "fps_cap", "gpu_driver", "gpu_ts", "pause_return", "ndsr_choice2", "ndsr_sharp", "drs2", "ram_saver", "decouple", "hold60", "full_vegetation", "gsr2_clarity", "dlss_sharp", "dlss_mode", "scene_res", "res_preset", "aspect", "cheats", "console_mode", "res_scale"};   // PEANUTS: console_mode (ScreenMode), res_scale (ResScale)
     static void resetGame(Context c, String titleId) {
         SharedPreferences.Editor e = of(c).edit();
         for (String k : GAME_SETTINGS) e.remove(gameKey(k, titleId));
@@ -487,7 +467,18 @@ final class Prefs {
         return ps.isEmpty() ? sceneRes(c, titleId) : ResPresets.scene(ps, resolutionChoice(c, titleId), sceneRes(c, titleId));
     }
 
-    /** The device class: MemTotal 12 GiB or less (ActivityManager's totalMem is MemTotal) */
+    /**
+     * Resolution, Upscaling quality and Graphics quality of a game whose profile has a render_cfg row (Profile.renderCfg): the output in "window" (the Game resolution key, so
+     * an older choice carries over), the render scale in "render_pct" and the graphics quality in "gfx_quality" (1 quality, 0 performance), each per game. Read through
+     * Profile.renderSetting (the lazy migration of an older Game resolution value); a pick writes all three
+     */
+    static Profile.Render render(Context c, Profile p, String titleId) {
+        return p.renderSetting(gameWindow(c, titleId), of(c).getInt(gameKey("render_pct", titleId), -1), of(c).getInt(gameKey("gfx_quality", titleId), -1));
+    }
+    static void render(Context c, String titleId, Profile.Render r) {
+        of(c).edit().putString(gameKey("window", titleId), r.out).putInt(gameKey("render_pct", titleId), r.pct).putInt(gameKey("gfx_quality", titleId), r.quality ? 1 : 0).commit();
+    }
+    /** The device class of the host's render target pool choice (vka_low_ram: MemTotal 12 GiB or less; ActivityManager's totalMem is MemTotal) */
     static boolean lowRam(Context c) {
         android.app.ActivityManager am = (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
         if (am == null) return true;
@@ -608,8 +599,30 @@ final class Prefs {
     static boolean ramSaver(Context c, String titleId) { return of(c).getBoolean(gameKey("ram_saver", titleId), false); }
     static void ramSaver(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("ram_saver", titleId), on).commit(); }
     /** Game settings › Classic render passes (DM_VK_CLASSIC_RP): VkRenderPasses with imageless framebuffers instead of dynamic rendering. Off by default (a GPU loss on Adreno 830 with Turnip, open) */
+    static void clearEnvKey(Context c, String titleId, String envKey) {
+        String ge = gameEnv(c, titleId);
+        if (ge.isEmpty()) return;
+        StringBuilder sb = new StringBuilder();
+        boolean changed = false;
+        for (String ln : ge.split("\n")) {
+            String t = ln.trim();
+            int eq = t.indexOf('=');
+            if (eq > 0 && envKey.equals(t.substring(0, eq).trim())) {
+                changed = true;
+                continue;
+            }
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(ln);
+        }
+        if (changed) gameEnv(c, titleId, sb.toString());
+    }
+
+    static boolean hasClassicPasses(Context c, String titleId) { return of(c).contains(gameKey("vk_classic_rp", titleId)); }
     static boolean classicPasses(Context c, String titleId) { return of(c).getBoolean(gameKey("vk_classic_rp", titleId), false); }
-    static void classicPasses(Context c, String titleId, boolean on) { of(c).edit().putBoolean(gameKey("vk_classic_rp", titleId), on).commit(); }
+    static void classicPasses(Context c, String titleId, boolean on) {
+        clearEnvKey(c, titleId, "DM_VK_CLASSIC_RP");
+        of(c).edit().putBoolean(gameKey("vk_classic_rp", titleId), on).commit();
+    }
 
     /**
      * The game's own environment lines (KEY=VALUE, one a line; its Game settings), given to the host after the launcher's settings and env.txt, so they win for
@@ -619,28 +632,260 @@ final class Prefs {
     static String gpuTs(Context c, String titleId) { return of(c).getString(gameKey("gpu_ts", titleId), null); }
     static void gpuTs(Context c, String titleId, String mode) { put(c, gameKey("gpu_ts", titleId), mode); }
 
+    /** Mali backend policy (Operation Legacy M10B-3): 0 = Compatibility (Basic), 1 = Balanced (FlowState), 2 = Performance (M6G), 3 = Auto (capability-driven). */
+    static final int MALI_BACKEND_BASIC = 0, MALI_BACKEND_FLOWSTATE = 1, MALI_BACKEND_M6G = 2, MALI_BACKEND_AUTO = 3;
+    static final String[] MALI_BACKENDS = {"Compatibility", "Balanced", "Performance", "Auto"};
+    static int defaultMaliBackend(Context c, String titleId) {
+        return MALI_BACKEND_AUTO;
+    }
+    static int maliBackend(Context c, String titleId) {
+        int def = defaultMaliBackend(c, titleId);
+        int v = of(c).getInt(gameKey("mali_backend", titleId), def);
+        return v >= 0 && v < MALI_BACKENDS.length ? v : def;
+    }
+    static void maliBackend(Context c, String titleId, int mode) {
+        int def = defaultMaliBackend(c, titleId);
+        int v = mode >= 0 && mode < MALI_BACKENDS.length ? mode : def;
+        of(c).edit().putInt(gameKey("mali_backend", titleId), v).commit();
+    }
+    static java.util.List<String> maliBackendEnv(int mode) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (mode == MALI_BACKEND_AUTO) {
+            out.add("DM_VK_MALI_POLICY=auto");
+            return out;
+        }
+        out.add("DM_VK_MALI_POLICY=" + (mode == MALI_BACKEND_BASIC ? "compat" : mode == MALI_BACKEND_FLOWSTATE ? "balanced" : "perf"));
+        out.add("DM_VK_MALI_ROBUST_ACCESS=1");
+        out.add("DM_VK_MALI_READBACK_OPT=" + (mode >= MALI_BACKEND_FLOWSTATE ? "1" : "0"));
+        out.add("DM_VK_MALI_UPLOAD_OPT=" + (mode >= MALI_BACKEND_M6G ? "1" : "0"));
+        out.add("DM_VK_MALI_ARCH_OPT=" + (mode >= MALI_BACKEND_M6G ? "1" : "0"));
+        // MB-6 G5-ZERO: default to HOST_COHERENT (0) on Mali staging; Extra environment DM_VK_MALI_HOST_CACHED=1 still overrides.
+        out.add("DM_VK_MALI_HOST_CACHED=0");
+        return out;
+    }
+
+    // M9B-2: Per-game BCn Decoder (0=CPU default, 1=GPU compute, 2=Auto thresholded)
+    static final int BCN_DECODE_CPU = 0, BCN_DECODE_GPU = 1, BCN_DECODE_AUTO = 2;
+    static final String[] BCN_DECODERS = {"CPU", "GPU", "Auto"};
+    static int bcnDecoder(Context c, String titleId) {
+        int v = of(c).getInt(gameKey("bcn_decoder", titleId), BCN_DECODE_CPU);
+        return v >= 0 && v < BCN_DECODERS.length ? v : BCN_DECODE_CPU;
+    }
+    static void bcnDecoder(Context c, String titleId, int mode) {
+        clearEnvKey(c, titleId, "DM_VK_MALI_BC_DECODE");
+        int v = mode >= 0 && mode < BCN_DECODERS.length ? mode : BCN_DECODE_CPU;
+        of(c).edit().putInt(gameKey("bcn_decoder", titleId), v).commit();
+    }
+
+    // M9B-4: Per-game BCn Alias (Experimental) (false=OFF default, true=ON ordered alias sync)
+    static boolean bcnAlias(Context c, String titleId) {
+        return of(c).getBoolean(gameKey("bcn_alias", titleId), false);
+    }
+    static void bcnAlias(Context c, String titleId, boolean on) {
+        clearEnvKey(c, titleId, "DM_VK_MALI_BC_ALIAS");
+        of(c).edit().putBoolean(gameKey("bcn_alias", titleId), on).commit();
+    }
+
+    // M10C-1: Per-game Texture Output (0=Uncompressed default, 1=ASTC 4x4 Experimental)
+    static final int TEX_OUTPUT_UNCOMPRESSED = 0, TEX_OUTPUT_ASTC4X4 = 1;
+    static final String[] TEX_OUTPUTS = {"Uncompressed (Default)", "ASTC 4x4 (Experimental)"};
+    static String envLineValue(Context c, String titleId, String key) {
+        String ge = gameEnv(c, titleId);
+        String found = null;
+        for (String ln : ge.split("\n")) {
+            String t = ln.trim();
+            int eq = t.indexOf('=');
+            if (eq > 0 && key.equals(t.substring(0, eq).trim())) found = t.substring(eq + 1).trim();
+        }
+        return found;
+    }
+    private static boolean maliCompatBool(Context c, String titleId, String prefKey, String envKey, boolean def) {
+        String k = gameKey(prefKey, titleId);
+        if (!of(c).contains(k)) {
+            String v = envLineValue(c, titleId, envKey);
+            if (v != null) return "1".equals(v) || "true".equalsIgnoreCase(v);
+            return def;
+        }
+        return of(c).getBoolean(k, def);
+    }
+    static int texOutput(Context c, String titleId) {
+        String k = gameKey("tex_output", titleId);
+        if (!of(c).contains(k)) {
+            String v = envLineValue(c, titleId, "DM_VK_MALI_TEX_OUTPUT");
+            if ("1".equals(v)) return TEX_OUTPUT_ASTC4X4;
+            return TEX_OUTPUT_UNCOMPRESSED;
+        }
+        int v = of(c).getInt(k, TEX_OUTPUT_UNCOMPRESSED);
+        return v >= 0 && v < TEX_OUTPUTS.length ? v : TEX_OUTPUT_UNCOMPRESSED;
+    }
+    static void texOutput(Context c, String titleId, int mode) {
+        clearEnvKey(c, titleId, "DM_VK_MALI_TEX_OUTPUT");
+        int v = mode >= 0 && mode < TEX_OUTPUTS.length ? mode : TEX_OUTPUT_UNCOMPRESSED;
+        of(c).edit().putInt(gameKey("tex_output", titleId), v).commit();
+    }
+
+    // GU-B: Mali Compatibility Controls (per-game, preserving explicit Extra environment overrides)
+    static boolean tbufGw(Context c, String titleId) {
+        return maliCompatBool(c, titleId, "tbuf_gw", "DM_VK_TBUF_GW", false);
+    }
+    static void tbufGw(Context c, String titleId, boolean on) {
+        clearEnvKey(c, titleId, "DM_VK_TBUF_GW");
+        of(c).edit().putBoolean(gameKey("tbuf_gw", titleId), on).commit();
+    }
+    static boolean maliPassDupNull(Context c, String titleId) {
+        return maliCompatBool(c, titleId, "mali_pass_dup_null", "DM_VK_MALI_PASS_DUP_NULL", false);
+    }
+    static void maliPassDupNull(Context c, String titleId, boolean on) {
+        clearEnvKey(c, titleId, "DM_VK_MALI_PASS_DUP_NULL");
+        of(c).edit().putBoolean(gameKey("mali_pass_dup_null", titleId), on).commit();
+    }
+    static boolean maliClipEmu(Context c, String titleId) {
+        return maliCompatBool(c, titleId, "mali_clip_emu", "DM_VK_MALI_CLIP_EMU", false);
+    }
+    static void maliClipEmu(Context c, String titleId, boolean on) {
+        clearEnvKey(c, titleId, "DM_VK_MALI_CLIP_EMU");
+        of(c).edit().putBoolean(gameKey("mali_clip_emu", titleId), on).commit();
+    }
+
+    // F1F: Per-game Frame Generation (0=OFF default, 2=ZeroFG; legacy 1=LSFG migrated to OFF)
+    static final int FG_OFF = 0, FG_LSFG = 1, FG_ZEROFG = 2;
+    static final String[] FG_ENGINES = {"OFF (Default)", "LSFG", "ZeroFG"};
+    static boolean hasFgEngine(Context c, String titleId) {
+        return of(c).contains(gameKey("fg_engine", titleId));
+    }
+    static int fgEngine(Context c, String titleId) {
+        String k = gameKey("fg_engine", titleId);
+        if (!of(c).contains(k)) return FG_OFF;
+        int v = of(c).getInt(k, FG_OFF);
+        if (v == FG_LSFG) {
+            of(c).edit().putInt(k, FG_OFF).commit();
+            return FG_OFF;
+        }
+        return v == FG_ZEROFG ? FG_ZEROFG : FG_OFF;
+    }
+    static void fgEngine(Context c, String titleId, int engine) {
+        int v = engine == FG_ZEROFG ? FG_ZEROFG : FG_OFF;
+        of(c).edit().putInt(gameKey("fg_engine", titleId), v).commit();
+    }
+
+    static final String[] FG_BASE_FPS_LABELS = {"Auto", "20 FPS", "30 FPS", "40 FPS", "45 FPS", "50 FPS", "60 FPS"};
+    static final int[] FG_BASE_FPS_VALS = {0, 20, 30, 40, 45, 50, 60};
+    static int fgBaseFpsIdx(Context c, String titleId) {
+        int v = of(c).getInt(gameKey("fg_base_fps", titleId), 0);
+        return v >= 0 && v < FG_BASE_FPS_VALS.length ? v : 0;
+    }
+    static void fgBaseFpsIdx(Context c, String titleId, int idx) {
+        int v = idx >= 0 && idx < FG_BASE_FPS_VALS.length ? idx : 0;
+        of(c).edit().putInt(gameKey("fg_base_fps", titleId), v).commit();
+    }
+
+    static final int FG_MODE_FIXED = 0, FG_MODE_AUTO = 1, FG_MODE_CUSTOM = 2;
+    static final String[] FG_MODES = {"Fixed Multiplier", "Auto Target", "Custom Base / Target"};
+    static int fgMode(Context c, String titleId) {
+        int v = of(c).getInt(gameKey("fg_mode", titleId), FG_MODE_FIXED);
+        return v >= 0 && v < FG_MODES.length ? v : FG_MODE_FIXED;
+    }
+    static void fgMode(Context c, String titleId, int mode) {
+        int v = mode >= 0 && mode < FG_MODES.length ? mode : FG_MODE_FIXED;
+        of(c).edit().putInt(gameKey("fg_mode", titleId), v).commit();
+    }
+
+    static final int[] FG_MULTS = {2, 3, 4};
+    static int fgMultIdx(Context c, String titleId) {
+        int v = of(c).getInt(gameKey("fg_mult_idx", titleId), 0);
+        return v >= 0 && v < FG_MULTS.length ? v : 0;
+    }
+    static void fgMultIdx(Context c, String titleId, int idx) {
+        int v = idx >= 0 && idx < FG_MULTS.length ? idx : 0;
+        of(c).edit().putInt(gameKey("fg_mult_idx", titleId), v).commit();
+    }
+
+    static final String[] FG_TARGET_LABELS = {"60 FPS", "90 FPS", "120 FPS", "144 FPS"};
+    static final int[] FG_TARGET_VALS = {60, 90, 120, 144};
+    static int fgTargetIdx(Context c, String titleId) {
+        int v = of(c).getInt(gameKey("fg_target_idx", titleId), 0);
+        return v >= 0 && v < FG_TARGET_VALS.length ? v : 0;
+    }
+    static void fgTargetIdx(Context c, String titleId, int idx) {
+        int v = idx >= 0 && idx < FG_TARGET_VALS.length ? idx : 0;
+        of(c).edit().putInt(gameKey("fg_target_idx", titleId), v).commit();
+    }
+
+    static final String[] ZFG_MODES = {"ReallyZero (Fast)", "Zero Light", "Zero Full"};
+    static int zfgMode(Context c, String titleId) {
+        int v = of(c).getInt(gameKey("zfg_mode", titleId), 0);
+        return v >= 0 && v < ZFG_MODES.length ? v : 0;
+    }
+    static void zfgMode(Context c, String titleId, int mode) {
+        int v = mode >= 0 && mode < ZFG_MODES.length ? mode : 0;
+        of(c).edit().putInt(gameKey("zfg_mode", titleId), v).commit();
+    }
+
+    static boolean fgHud(Context c, String titleId) {
+        return of(c).getBoolean(gameKey("fg_hud", titleId), false);
+    }
+    static void fgHud(Context c, String titleId, boolean on) {
+        of(c).edit().putBoolean(gameKey("fg_hud", titleId), on).commit();
+    }
+
+    static final int SR_OFF = 0, SR_FSR1 = 1, SR_SGSR1 = 2;
+    static final String[] SR_MODES = {"OFF", "FSR 1 (EASU+RCAS)", "SGSR 1 (1-Pass)"};
+    static final int SR_TARGET_SCREEN = 0, SR_TARGET_NATIVE = 1;
+    static final String[] SR_TARGETS = {"Screen Resolution", "Game Native (1.0x)"};
+    static int srMode(Context c, String titleId) {
+        int v = of(c).getInt(gameKey("sr_mode", titleId), SR_OFF);
+        return v >= 0 && v < SR_MODES.length ? v : SR_OFF;
+    }
+    static void srMode(Context c, String titleId, int mode) {
+        int v = mode >= 0 && mode < SR_MODES.length ? mode : SR_OFF;
+        of(c).edit().putInt(gameKey("sr_mode", titleId), v).commit();
+    }
+    static int srTarget(Context c, String titleId) {
+        int v = of(c).getInt(gameKey("sr_target", titleId), SR_TARGET_SCREEN);
+        return v >= 0 && v < SR_TARGETS.length ? v : SR_TARGET_SCREEN;
+    }
+    static void srTarget(Context c, String titleId, int target) {
+        int v = target >= 0 && target < SR_TARGETS.length ? target : SR_TARGET_SCREEN;
+        of(c).edit().putInt(gameKey("sr_target", titleId), v).commit();
+    }
+    static int srSharpPct(Context c, String titleId) {
+        int v = of(c).getInt(gameKey("sr_sharp_pct", titleId), 75);
+        return Math.max(0, Math.min(100, v));
+    }
+    static void srSharpPct(Context c, String titleId, int pct) {
+        int v = Math.max(0, Math.min(100, pct));
+        of(c).edit().putInt(gameKey("sr_sharp_pct", titleId), v).commit();
+    }
+    static float srSharpStops(int pct) {
+        if (pct <= 0) return -1.0f;
+        return (float)(2.0 * (1.0 - (Math.min(100, pct) / 100.0)));
+    }
+    static void srPushCtl(Context c, String titleId) {
+        java.io.File ext = c.getExternalFilesDir(null);
+        if (ext == null) return;
+        int m = srMode(c, titleId);
+        int t = srTarget(c, titleId);
+        float st = srSharpStops(srSharpPct(c, titleId));
+        try (java.io.FileWriter w = new java.io.FileWriter(new java.io.File(ext, "ctl.txt"), true)) {
+            w.write("env DM_VK_SR_MODE=" + m + "\n");
+            w.write("env DM_VK_SR_TARGET=" + t + "\n");
+            if (m == SR_FSR1) w.write("env DM_VK_FSR_SHARP=" + String.format(java.util.Locale.ROOT, "%.2f", st) + "\n");
+        } catch (java.io.IOException ignored) {}
+    }
+
     /** Whether the launcher takes the adb control commands of the intents that start it (AdbControl: add a game, start Prepare, install or pick a GPU driver, export or
-     *  import a pack; peanuts-docs/development/android/TESTING.md): a test build always; a play or release build only while Settings › Help › ADB control (debug) is on, off by default */
+     *  import a pack; android/TESTING.md): a test build always; a play or release build only while Settings › Help › ADB control (debug) is on, off by default */
     // PEANUTS: the Peanuts Native release counts as a release here too. It is built with -PnxApp=peanuts, which made it a "test build" for this gate: its exported
     // MainActivity took the control extras (add a game, start Prepare, import a pack, install a GPU driver from a zip) from any app on the device, in 0.1.0 and 0.1.1
-    static boolean adbControl(Context c) { return AdbControl.allowed(BuildConfig.NX_RELEASE, of(c).getBoolean("adb_control", false)); }
+    static boolean adbControl(Context c) { return AdbControl.allowed(BuildConfig.NX_PLAY || BuildConfig.NX_RELEASE, of(c).getBoolean("adb_control", false)); }
     static void adbControl(Context c, boolean on) { of(c).edit().putBoolean("adb_control", on).commit(); }
 
     /** Keep the screen on while a game is prepared (Settings › System, on by default): Home keeps it on while the job runs and its card shows (Ondevice) */
     static boolean keepScreenPreparing(Context c) { return of(c).getBoolean("keep_screen_preparing", true); }
     static void keepScreenPreparing(Context c, boolean on) { of(c).edit().putBoolean("keep_screen_preparing", on).commit(); }
 
-    // PEANUTS(upstream-candidate): global console language fallback in Settings > System
-    /** Global console language (Settings › System): a console language code (GameLanguage.CODES), null for the phone's language */
-    static String consoleLang(Context c) { return of(c).getString("lang", null); }
-    static void consoleLang(Context c, String code) { put(c, "lang", code); }
-
-    /** Game language (Game settings): per-game override (GameLanguage.CODES), falling back to global console language */
-    static String ownGameLang(Context c, String titleId) { return of(c).getString(gameKey("lang", titleId), null); }
-    static String gameLang(Context c, String titleId) {
-        String own = ownGameLang(c, titleId);
-        return own != null ? own : consoleLang(c);
-    }
+    /** Game language (Game settings): a console language code (GameLanguage.CODES) passed as DM_LANG, null for the phone's language (the default) */
+    static String gameLang(Context c, String titleId) { return of(c).getString(gameKey("lang", titleId), null); }
     static void gameLang(Context c, String titleId, String code) { put(c, gameKey("lang", titleId), code); }
 
     static String gameEnv(Context c, String titleId) { return of(c).getString(gameKey("env", titleId), ""); }
@@ -668,12 +913,12 @@ final class Prefs {
     static void folder(Context c, String key, String path) { of(c).edit().putString("folder_" + key, path).commit(); }
 
     /**
-     * The default save folder of versions up to 0.1.0, on shared storage: <Switch2 root>/saves-test/<id> (saves/<id> was Banana Native's play app's), the root
+     * The default save folder of versions up to 0.1.0, on shared storage: <Switch2 root>/saves/<id> for the play app, saves-test/<id> for the others, the root
      * being the folder that holds the game folder or the .nup. The default is now the app's own saves/<id> (AppStorage.save); a save found here is copied in once
      * (SaveMigrate, GameActivity.saveDir), and this folder is never changed
      */
     static java.io.File oldSaveDefault(java.io.File game, String id) {
-        return new java.io.File(game.getAbsoluteFile().getParentFile(), "saves-test/" + id);
+        return new java.io.File(game.getAbsoluteFile().getParentFile(), (BuildConfig.NX_PLAY ? "saves/" : "saves-test/") + id);
     }
 
     /** The old default save folder whose save was copied into app storage (SaveMigrate), null when none was. Written by the game's process (GameActivity) */
@@ -692,7 +937,7 @@ final class Prefs {
      * tree had changes. The play app adds " · official" when the release key signed the APK, else " · unofficial build" (Signer). The main screen shows it and it
      * is the first line of every game log ("[nxlaunch] build ...").
      */
-    static String buildTag(Context ctx) { return Signer.tag(buildTag(), false, signers(ctx)); }
+    static String buildTag(Context ctx) { return Signer.tag(buildTag(), BuildConfig.NX_PLAY, signers(ctx)); }
 
     private static String[] signers;
 
@@ -717,12 +962,12 @@ final class Prefs {
     /** The build identifier alone (Signer.buildId): "launcher-2@4a15067", "0.1 · 6a6448d". Home shows it under its title (the build tag would not fit a phone's width) */
     static String buildId() {
         if (!BuildConfig.NX_PEANUTS_ID.isEmpty()) return BuildConfig.NX_PEANUTS_ID;   // PEANUTS: "peanuts-native-0.1.1" (release), "peanuts-native-0.1.1-dev" (any other build): build.gradle nxPeanutsId
-        return Signer.buildId(false, BuildConfig.VERSION_NAME, BuildConfig.NX_COMMIT, BuildConfig.NX_DIRTY, BuildConfig.NX_BRANCH);
+        return Signer.buildId(BuildConfig.NX_PLAY, BuildConfig.VERSION_NAME, BuildConfig.NX_COMMIT, BuildConfig.NX_DIRTY, BuildConfig.NX_BRANCH);
     }
 
     private static String buildTag() {
-        if (!BuildConfig.NX_PEANUTS_ID.isEmpty()) return BuildConfig.NX_PEANUTS_ID;   // PEANUTS: the identifier is the whole tag (it names the app)
-        return Signer.buildTag(false, buildId());
+        if (!BuildConfig.NX_PEANUTS_ID.isEmpty()) return BuildConfig.NX_PEANUTS_ID;   // MaliPeanutGPT build identity
+        return Signer.buildTag(BuildConfig.NX_PLAY, buildId());
     }
 
     /** Game settings › Aspect ratio, for a game whose profile has a variant labelled w:h (Profile.aspectVariant; a native 4:3 mod): the label chosen ("4:3"), null = as

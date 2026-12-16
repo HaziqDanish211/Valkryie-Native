@@ -20,7 +20,6 @@
 #include "game_profile.h"
 #endif
 #include "vka_present_fit.h"
-#include "vka_acqwait.h"
 #include "vka_ovl.h"
 #include "vka_panel.h"   // PEANUTS: the panel's measured refresh grid (DM_VK_PACE_PANEL, DM_VK_PRESENT_GRID)
 #include <android/native_window.h>
@@ -30,7 +29,7 @@
 #include <string.h>
 #include <time.h>
 
-__attribute__((weak)) void dm_guest_frame_tick(void) {}   // hle_nvn.c's present calls it; the host's is in hle_os.c
+__attribute__((weak)) void dm_guest_frame_tick(void) {}
 __attribute__((weak)) void peanuts_tick(void);   // PEANUTS: absent in a build without dm/peanuts
 __attribute__((weak)) int peanuts_ovl_corner(int slot, int dflt);   // PEANUTS: the stats block's corner chosen in the launcher (dm/peanuts/peanuts_graph.c); absent in a build without dm/peanuts
 
@@ -98,12 +97,43 @@ void vka_guest_end_wsi(void) {
 enum { NFRAME = 3, MAXIMG = 8, PQ = 8, PRING = 512 };
 static ANativeWindow *g_win; static VkSurfaceKHR g_surf; static VkSwapchainKHR g_swap; static VkFormat g_swap_fmt; static VkExtent2D g_ext;
 static VkImage g_simg[MAXIMG]; static VkSemaphore g_sdone[MAXIMG]; static uint32_t g_nimg;
-static struct { VkCommandBuffer cb; VkFence fence; VkSemaphore acq; vka_img *held; int used; } g_fr[NFRAME];
+static struct { VkCommandBuffer cb; VkFence fence; VkSemaphore acq; vka_img *held; int used; VkQueryPool sr_qp; int sr_has_ts; } g_fr[NFRAME];
+static struct {
+    PFN_vkCreateQueryPool q_create; PFN_vkDestroyQueryPool q_destroy;
+    PFN_vkCmdResetQueryPool q_reset; PFN_vkCmdWriteTimestamp q_ts; PFN_vkGetQueryPoolResults q_res;
+    int q_inited;
+    int algo, in_w, in_h, out_w, out_h, passes;
+    double gpu_ms_ema, cpu_ms_ema, sharp;
+    uint64_t vram_bytes, last_log_ns;
+    _Atomic int pub_algo, pub_in_w, pub_in_h, pub_sr_w, pub_sr_h, pub_out_w, pub_out_h, pub_passes;
+    _Atomic float pub_gpu_ms, pub_cpu_ms;
+} g_sr_diag;
+static void sr_q_init(void) {
+    if (g_sr_diag.q_inited) return;
+    g_sr_diag.q_inited = 1;
+    g_sr_diag.q_create = (PFN_vkCreateQueryPool)vk.vkGetDeviceProcAddr(V.dev, "vkCreateQueryPool");
+    g_sr_diag.q_destroy = (PFN_vkDestroyQueryPool)vk.vkGetDeviceProcAddr(V.dev, "vkDestroyQueryPool");
+    g_sr_diag.q_reset = (PFN_vkCmdResetQueryPool)vk.vkGetDeviceProcAddr(V.dev, "vkCmdResetQueryPool");
+    g_sr_diag.q_ts = (PFN_vkCmdWriteTimestamp)vk.vkGetDeviceProcAddr(V.dev, "vkCmdWriteTimestamp");
+    g_sr_diag.q_res = (PFN_vkGetQueryPoolResults)vk.vkGetDeviceProcAddr(V.dev, "vkGetQueryPoolResults");
+}
+int nxhost_sr_stats(char *out, int cap) {
+    if (!out || cap <= 0) return 0;
+    int a = atomic_load(&g_sr_diag.pub_algo);
+    if (a == 0) return snprintf(out, (size_t)cap, "Render: %dx%d | SR: OFF | Present: %dx%d",
+                                atomic_load(&g_sr_diag.pub_in_w), atomic_load(&g_sr_diag.pub_in_h),
+                                atomic_load(&g_sr_diag.pub_out_w), atomic_load(&g_sr_diag.pub_out_h)) > 0;
+    return snprintf(out, (size_t)cap, "Render: %dx%d | SR: %s ->%dx%d %.2fms (%dP) | Out: %dx%d",
+                    atomic_load(&g_sr_diag.pub_in_w), atomic_load(&g_sr_diag.pub_in_h),
+                    a == 1 ? "FSR1" : "SGSR1",
+                    atomic_load(&g_sr_diag.pub_sr_w), atomic_load(&g_sr_diag.pub_sr_h),
+                    atomic_load(&g_sr_diag.pub_gpu_ms), atomic_load(&g_sr_diag.pub_passes),
+                    atomic_load(&g_sr_diag.pub_out_w), atomic_load(&g_sr_diag.pub_out_h)) > 0;
+}
 static VkCommandPool g_ppool; static unsigned g_fi;
 static uint64_t g_refresh_ns, g_last_desired, g_drawable_ns;
 static uint64_t g_fg_acq_ns, g_fg_gpu_ns;   // PEANUTS(upstream-candidate): present-thread only: swapchain acquire and game GPU-fence waits over one game frame
 static int g_recreate;
-static int g_acq_to;   // acquires that timed out in a row (vka_acqwait.h)
 static struct { uint64_t n; double t; } g_pres[PRING];
 static VkSurfaceTransformFlagBitsKHR g_pre = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;   // the swapchain's preTransform
 static VkImageView g_sview[MAXIMG];   // the swapchain images as colour attachments (pre-rotation, FSR, the overlay)
@@ -206,7 +236,7 @@ static VkFormat raw_unorm_twin(VkFormat f) {
 // The window texture's own format, for the views the present samples it through (rot_copy, fsr_copy) and the screenshot. Textures of one memory and shape share one image
 // (vka_tex.c same_shape): Fire Emblem Fortune's Weave's 3840x2160 RGBA8 sRGB window textures lie over its A2B10G10R10 target and share that image, made in VkFormat 64 with RGBA8 in its format list.
 // The game draws its frame through an RGBA8 view, so the image's own format reads RGBA8 bits as 10:10:10:2 (black as blue, the rest posterised). The present takes the
-// window texture's format when the image's list has it; Present thread only
+// window texture's format when the image's list has it; DM_VK_PRESENT_OWNFMT=0 (live) keeps the image's format (A/B). Present thread only
 static VkFormat g_pfmt;
 int vka_swap_rb(void) {
     const char *e = getenv("DM_VK_SWAP_RB");
@@ -271,7 +301,42 @@ static void rot_copy(VkCommandBuffer cb, unsigned k, uint32_t idx, vka_img *im, 
 static struct { int state; VkFormat fmt; VkPipeline easu, rcas, easu_sc; VkPipelineLayout lay; VkDescriptorSetLayout dsl; VkDescriptorPool pool; VkDescriptorSet set[NFRAME][2]; VkSampler samp;
                 VkImage mid[NFRAME]; VkDeviceMemory mem[NFRAME]; VkImageView view[NFRAME]; uint32_t mw[NFRAME], mh[NFRAME]; } g_fsr;
 static int g_sgsr_failed;   // PEANUTS: SGSR 1's pipeline could not be made (sgsr_ready): DM_VK_PRESENT_SGSR then falls back to FSR 1, the upscale the SGSR 1 choice had before
-static int fsr_wanted(void) { return VKA_ENV("DM_VK_FSR", 0) != 0 || (g_sgsr_failed && VKA_ENV("DM_VK_PRESENT_SGSR", 0) != 0); }   // PEANUTS: the fallback
+static int sr_mode_env(void) {
+    const char *m = getenv("DM_VK_SR_MODE");
+    if (m && *m) return atoi(m);
+    if (VKA_ENV("DM_VK_PRESENT_SGSR", 0) != 0) return 2;
+    if (VKA_ENV("DM_VK_FSR", 0) != 0) return 1;
+    return 0;
+}
+static int fsr_wanted(void) { int m = sr_mode_env(); return m == 1 || (g_sgsr_failed && m == 2); }
+static int sr_target_env(void) { return VKA_ENV("DM_VK_SR_TARGET", 0); }   /* 0=Screen, 1=Game Native (1.0x) */
+static int sr_bypass_native(int cw, int ch, int sr_w, int sr_h) {
+    return sr_w <= cw && sr_h <= ch;
+}
+static struct { VkImage img[NFRAME]; VkDeviceMemory mem[NFRAME]; VkImageView view[NFRAME]; uint32_t w[NFRAME], h[NFRAME]; VkFormat fmt[NFRAME]; } g_sr_nat;
+static void sr_nat_free(unsigned k) {
+    if (g_sr_nat.view[k]) vk.vkDestroyImageView(V.dev, g_sr_nat.view[k], NULL);
+    if (g_sr_nat.img[k]) vk.vkDestroyImage(V.dev, g_sr_nat.img[k], NULL);
+    if (g_sr_nat.mem[k]) vk.vkFreeMemory(V.dev, g_sr_nat.mem[k], NULL);
+    g_sr_nat.view[k] = VK_NULL_HANDLE; g_sr_nat.img[k] = VK_NULL_HANDLE; g_sr_nat.mem[k] = VK_NULL_HANDLE; g_sr_nat.w[k] = g_sr_nat.h[k] = 0;
+}
+static int sr_nat_mid(unsigned k, uint32_t w, uint32_t h, VkFormat fmt) {
+    if (g_sr_nat.img[k] && g_sr_nat.w[k] == w && g_sr_nat.h[k] == h && g_sr_nat.fmt[k] == fmt) return 1;
+    sr_nat_free(k);
+    VkImageCreateInfo ci = {VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO, .imageType = VK_IMAGE_TYPE_2D, .format = fmt, .extent = {w, h, 1}, .mipLevels = 1, .arrayLayers = 1,
+        .samples = VK_SAMPLE_COUNT_1_BIT, .tiling = VK_IMAGE_TILING_OPTIMAL, .usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT};
+    VkResult r = vk.vkCreateImage(V.dev, &ci, NULL, &g_sr_nat.img[k]);
+    VkMemoryRequirements mr = {0}; if (!r) vk.vkGetImageMemoryRequirements(V.dev, g_sr_nat.img[k], &mr);
+    VkMemoryAllocateInfo ai = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, .allocationSize = mr.size, .memoryTypeIndex = vka_mem_type(mr.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, 0)};
+    if (!r && ai.memoryTypeIndex == UINT32_MAX) r = VK_ERROR_OUT_OF_DEVICE_MEMORY;
+    if (!r) r = vk.vkAllocateMemory(V.dev, &ai, NULL, &g_sr_nat.mem[k]);
+    if (!r) r = vk.vkBindImageMemory(V.dev, g_sr_nat.img[k], g_sr_nat.mem[k], 0);
+    VkImageViewCreateInfo vi = {VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO, .image = g_sr_nat.img[k], .viewType = VK_IMAGE_VIEW_TYPE_2D, .format = fmt, .subresourceRange = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1}};
+    if (!r) r = vk.vkCreateImageView(V.dev, &vi, NULL, &g_sr_nat.view[k]);
+    if (r) { sr_nat_free(k); return 0; }
+    g_sr_nat.w[k] = w; g_sr_nat.h[k] = h; g_sr_nat.fmt[k] = fmt;
+    return 1;
+}
 static VkPipeline fsr_pipe_lay(const uint32_t *frag, size_t fsize, VkFormat fmt, VkPipelineLayout lay, const char *what);
 #define fsr_pipe(frag, fsize, fmt) fsr_pipe_lay(frag, fsize, fmt, g_fsr.lay, "FSR")
 // A covering-triangle pipeline (fsr.vert) with one fragment shader that writes its target as it is, for the layout lay (the FSR passes, the CRT look). PEANUTS: lay and what
@@ -537,7 +602,7 @@ static int crt_copy(VkCommandBuffer cb, unsigned k, uint32_t idx, vka_img *im, i
 // DM_VK_PRESENT_SGSR=1 (live; the launcher's Upscaler "SGSR 1") replaces the blit, the rotated copy or FSR when the picture is scaled up: one full-screen pass (a bilinear
 // sample, and on edges four gathers), its own sharpening, no intermediate image. Below the CRT look, above FSR. Qualcomm's shader is BSD-3-Clause (the notice in the source)
 static struct { int state; VkFormat fmt; VkPipeline pipe; VkPipelineLayout lay; VkDescriptorSetLayout dsl; VkDescriptorPool pool; VkDescriptorSet set[NFRAME]; VkSampler samp; } g_sgp;
-static int sgsr_wanted(void) { return VKA_ENV("DM_VK_PRESENT_SGSR", 0) != 0; }
+static int sgsr_wanted(void) { return sr_mode_env() == 2; }
 // The layout, sets and sampler once, the pipeline per swapchain format: 1 = ready. A failure is logged once and leaves the present's own scaling
 static int sgsr_ready(VkFormat fmt) {
     if (g_sgp.state > 0 && g_sgp.fmt == fmt) return 1;
@@ -585,6 +650,94 @@ static int sgsr_copy(VkCommandBuffer cb, unsigned k, uint32_t idx, vka_img *im, 
     float f[14] = {(float)dw, (float)dh, uv[0], uv[1], uv[2], uv[3], 1.0f / tw, 1.0f / th, tw, th, 0, 0, 0, 0};
     memcpy(&pc[6], f, sizeof f);
     onepass_draw(cb, idx, g_sgp.pipe, g_sgp.lay, g_sgp.set[k], pc, sizeof pc, &v);
+    return 1;
+}
+static int sgsr_copy_nat(VkCommandBuffer cb, unsigned k, vka_img *im, int cx, int cy, int cw, int ch, int sr_w, int sr_h) {
+    static const VkComponentMapping swz_rb = {.r = VK_COMPONENT_SWIZZLE_B, .g = VK_COMPONENT_SWIZZLE_G, .b = VK_COMPONENT_SWIZZLE_R, .a = VK_COMPONENT_SWIZZLE_A};
+    VkImageView src = vka_view(im, g_pfmt ? g_pfmt : raw_unorm_twin(im->f.vk), VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1, vka_swap_rb() ? &swz_rb : NULL);
+    if (!src) return 0;
+    vka_barrier(cb);
+    VkDescriptorImageInfo ii = {g_sgp.samp, src, VK_IMAGE_LAYOUT_GENERAL};
+    VkWriteDescriptorSet w = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = g_sgp.set[k], .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &ii};
+    vk.vkUpdateDescriptorSets(V.dev, 1, &w, 0, NULL);
+    int m[6] = {1, 0, 0, 1, 0, 0};
+    VkViewport v = {0, 0, (float)sr_w, (float)sr_h, 0, 1};
+    VkRect2D sc = {{0, 0}, {(uint32_t)sr_w, (uint32_t)sr_h}};
+    float tw = (float)im->w, th = (float)im->h, uv[4] = {cx / tw, cy / th, cw / tw, ch / th};
+    if (vka_present_origin_ll()) { uv[1] = (cy + ch) / th; uv[3] = -uv[3]; }
+    uint32_t pc[20];
+    memcpy(&pc[0], m, sizeof m);
+    float f[14] = {(float)sr_w, (float)sr_h, uv[0], uv[1], uv[2], uv[3], 1.0f / tw, 1.0f / th, tw, th, 0, 0, 0, 0};
+    memcpy(&pc[6], f, sizeof f);
+    vka_img_barrier(cb, g_sr_nat.img[k], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+    VkRenderingAttachmentInfo ca = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO, .imageView = g_sr_nat.view[k], .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE, .storeOp = VK_ATTACHMENT_STORE_OP_STORE};
+    VkRenderingInfo ri = {VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = sc, .layerCount = 1, .colorAttachmentCount = 1, .pColorAttachments = &ca};
+    vk.vkCmdBeginRendering(cb, &ri);
+    rk.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, g_sgp.pipe);
+    rk.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, g_sgp.lay, 0, 1, &g_sgp.set[k], 0, NULL);
+    rk.vkCmdPushConstants(cb, g_sgp.lay, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof pc, pc);
+    rk.vkCmdSetViewport(cb, 0, 1, &v);
+    rk.vkCmdSetScissor(cb, 0, 1, &sc);
+    rk.vkCmdDraw(cb, 3, 1, 0, 0);
+    vk.vkCmdEndRendering(cb);
+    vka_img_barrier(cb, g_sr_nat.img[k], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    return 1;
+}
+static int fsr_copy_nat(VkCommandBuffer cb, unsigned k, vka_img *im, int cx, int cy, int cw, int ch, int sr_w, int sr_h) {
+    VkImageView src = vka_view(im, g_pfmt ? g_pfmt : raw_unorm_twin(im->f.vk), VK_IMAGE_VIEW_TYPE_2D, VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1, NULL);
+    if (!src) return 0;
+    vka_barrier(cb);
+    VkDescriptorImageInfo ii[2] = {{g_fsr.samp, src, VK_IMAGE_LAYOUT_GENERAL}, {g_fsr.samp, g_fsr.view[k], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}};
+    VkWriteDescriptorSet w[2] = {{VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = g_fsr.set[k][0], .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &ii[0]},
+                                 {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = g_fsr.set[k][1], .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &ii[1]}};
+    vk.vkUpdateDescriptorSets(V.dev, 2, w, 0, NULL);
+    float sx = (float)cw / sr_w, sy = (float)ch / sr_h, rw = 1.0f / im->w, rh = 1.0f / im->h;
+    float easu[16] = {sx, sy, 0.5f * sx - 0.5f + cx, 0.5f * sy - 0.5f + cy, rw, rh, rw, -rh, -rw, 2 * rh, rw, 2 * rh, 0, 4 * rh, 0, 0};
+    if (vka_present_origin_ll()) { easu[1] = -sy; easu[3] = cy + ch - 0.5f * sy - 0.5f; }
+    uint32_t pc[16]; for (int i = 0; i < 16; i++) pc[i] = fsr_bits(easu[i]);
+    VkViewport v = {0, 0, (float)sr_w, (float)sr_h, 0, 1}; VkRect2D sc = {{0, 0}, {(uint32_t)sr_w, (uint32_t)sr_h}};
+    if (VKA_ENVF("DM_VK_FSR_SHARP", 0.25) < 0 && g_fsr.easu_sc) {
+        vka_img_barrier(cb, g_sr_nat.img[k], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        VkRenderingAttachmentInfo cd = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO, .imageView = g_sr_nat.view[k], .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE, .storeOp = VK_ATTACHMENT_STORE_OP_STORE};
+        VkRenderingInfo rd = {VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = sc, .layerCount = 1, .colorAttachmentCount = 1, .pColorAttachments = &cd};
+        vk.vkCmdBeginRendering(cb, &rd);
+        rk.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, g_fsr.easu_sc);
+        rk.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, g_fsr.lay, 0, 1, &g_fsr.set[k][0], 0, NULL);
+        rk.vkCmdPushConstants(cb, g_fsr.lay, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof pc, pc);
+        rk.vkCmdSetViewport(cb, 0, 1, &v); rk.vkCmdSetScissor(cb, 0, 1, &sc);
+        rk.vkCmdDraw(cb, 3, 1, 0, 0);
+        vk.vkCmdEndRendering(cb);
+        vka_img_barrier(cb, g_sr_nat.img[k], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        return 1;
+    }
+    vka_img_barrier(cb, g_fsr.mid[k], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+    VkRenderingAttachmentInfo ca = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO, .imageView = g_fsr.view[k], .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE, .storeOp = VK_ATTACHMENT_STORE_OP_STORE};
+    VkRenderingInfo ri = {VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = sc, .layerCount = 1, .colorAttachmentCount = 1, .pColorAttachments = &ca};
+    vk.vkCmdBeginRendering(cb, &ri);
+    rk.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, g_fsr.easu);
+    rk.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, g_fsr.lay, 0, 1, &g_fsr.set[k][0], 0, NULL);
+    rk.vkCmdPushConstants(cb, g_fsr.lay, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof pc, pc);
+    rk.vkCmdSetViewport(cb, 0, 1, &v); rk.vkCmdSetScissor(cb, 0, 1, &sc);
+    rk.vkCmdDraw(cb, 3, 1, 0, 0);
+    vk.vkCmdEndRendering(cb);
+    vka_img_barrier(cb, g_fsr.mid[k], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+    double st = VKA_ENVF("DM_VK_FSR_SHARP", 0.25); float con = st < 0 ? 0.0f : (float)pow(2.0, -st);
+    uint32_t rpc[16] = {fsr_bits(con), 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0};
+    vka_img_barrier(cb, g_sr_nat.img[k], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+    VkRenderingAttachmentInfo cb2 = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO, .imageView = g_sr_nat.view[k], .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+        .loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE, .storeOp = VK_ATTACHMENT_STORE_OP_STORE};
+    VkRenderingInfo ri2 = {VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = sc, .layerCount = 1, .colorAttachmentCount = 1, .pColorAttachments = &cb2};
+    vk.vkCmdBeginRendering(cb, &ri2);
+    rk.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, g_fsr.rcas);
+    rk.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, g_fsr.lay, 0, 1, &g_fsr.set[k][1], 0, NULL);
+    rk.vkCmdPushConstants(cb, g_fsr.lay, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof rpc, rpc);
+    rk.vkCmdSetViewport(cb, 0, 1, &v); rk.vkCmdSetScissor(cb, 0, 1, &sc);
+    rk.vkCmdDraw(cb, 3, 1, 0, 0);
+    vk.vkCmdEndRendering(cb);
+    vka_img_barrier(cb, g_sr_nat.img[k], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     return 1;
 }
 // PEANUTS end
@@ -806,7 +959,7 @@ static int swap_create(void) {
     g_swap = sw; g_swap_fmt = pick.format; g_ext = ext; g_pre = pre; g_sview_fsr = fsr_wanted();
     g_nimg = MAXIMG; vk.vkGetSwapchainImagesKHR(V.dev, sw, &g_nimg, g_simg);
     VkSemaphoreCreateInfo sci = {VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
-    if (rot_rotates(pre) || vka_swap_rb()) rot_ready(pick.format);
+    rot_ready(pick.format);
     for (uint32_t i = 0; i < g_nimg; i++) {
         vk.vkCreateSemaphore(V.dev, &sci, NULL, &g_sdone[i]);
         {   // the rotated copy, the FSR passes and the overlay (ovl_draw) draw into the swapchain image
@@ -841,7 +994,7 @@ static void window_take(void) {   // g_pmu held
 }
 
 // ---------- The present queue ----------
-typedef struct { tex_t t; double period; int crop[4], has_crop; uint64_t ticket, fence; vka_img *src; double hold; vka_img *pin; } pq_item;   // pin: PEANUTS(upstream-candidate), vka_present_fill;   // src, hold: a generated frame (vka_framegen.c)
+typedef struct { tex_t t; double period; int crop[4], has_crop; uint64_t ticket, fence; vka_img *src; double hold; } pq_item;   // src, hold: a generated frame (vka_framegen.c)
 static pq_item g_pq[PQ];
 static uint64_t g_pq_in, g_pq_read, g_pq_done, g_pq_fill;   // tickets: reserved, taken by the present thread, shown; filled (a ticket is reserved by the game's present, filled when the replay reaches it: vka_worker.c)
 
@@ -849,13 +1002,29 @@ static uint64_t g_pq_in, g_pq_read, g_pq_done, g_pq_fill;   // tickets: reserved
 // limiter and the vsync event read the period through g_panel_ns (vka_panel_tick below), and the statistics line reads the counters: atomics, no lock
 static vkpanel g_panel; static vkgrid g_grid;
 static _Atomic uint64_t g_panel_ns, g_panel_seed;
-static _Atomic uint32_t g_grid_timed, g_grid_late, g_grid_presents;
-static void pres_note(uint64_t n, double t) { if (!n) return; g_pres[n % PRING].n = n; g_pres[n % PRING].t = t; }
+static _Atomic uint32_t g_grid_timed, g_grid_late, g_grid_presents, g_grid_consec_late, g_grid_consec_late_max;
+static void pres_note(uint64_t n, double t) { if (!n || (n & 0x80000000ull)) return; g_pres[n % PRING].n = n; g_pres[n % PRING].t = t; }
+static int g_fg_on;   // frame generation on (present thread): its generated frames follow the panel's refresh (vka_framegen.c), so the refresh is read on while it runs
+static uint64_t g_fg_last_act; static uint32_t g_fg_r1, g_fg_r2, g_fg_r3, g_fg_r4, g_fg_rn;
 static void timing_poll(void) {
     if (!V.display_timing || !g_swap || !vk.vkGetPastPresentationTimingGOOGLE) return;
     VkPastPresentationTimingGOOGLE pt[16]; uint32_t n = 16;
     if (vk.vkGetPastPresentationTimingGOOGLE(V.dev, g_swap, &n, pt) < 0) return;
-    for (uint32_t i = 0; i < n; i++) pres_note(pt[i].presentID, pt[i].actualPresentTime / 1e9);
+    for (uint32_t i = 0; i < n; i++) {
+        pres_note(pt[i].presentID, pt[i].actualPresentTime / 1e9);
+        if (g_fg_on && pt[i].actualPresentTime) {
+            if (g_fg_last_act && pt[i].actualPresentTime > g_fg_last_act && g_panel.period) {
+                uint64_t r = (pt[i].actualPresentTime - g_fg_last_act + g_panel.period / 2) / g_panel.period;
+                if (r <= 1) g_fg_r1++; else if (r == 2) g_fg_r2++; else if (r == 3) g_fg_r3++; else g_fg_r4++;
+                if (++g_fg_rn == 300) {
+                    VLOG("[mali-diag] fg_pace: actual refreshes 1/2/3/4+ = %u/%u/%u/%u (panel %.2f Hz)",
+                         g_fg_r1, g_fg_r2, g_fg_r3, g_fg_r4, 1e9 / (double)g_panel.period);
+                    g_fg_r1 = g_fg_r2 = g_fg_r3 = g_fg_r4 = g_fg_rn = 0;
+                }
+            }
+            g_fg_last_act = pt[i].actualPresentTime;
+        }
+    }
     // PEANUTS: raw driver feedback, correlated by present ID with the request below and SurfaceFlinger frame history. Disabled outside diagnosis.
     if (VKA_ENV("DM_VK_PRESENT_TRACE", 0)) for (uint32_t i = 0; i < n; i++)
         VLOG("present trace shown id=%u desired=%llu actual=%llu earliest=%llu margin=%llu poll=%llu",
@@ -905,19 +1074,17 @@ static void frame_rate(double period) {
     g_fps_set = fps; g_refresh_n = 1;   // the panel may switch within a few frames
 }
 void vka_present_rates(int *fps, double *hz) { if (fps) *fps = g_fps_set; if (hz) *hz = g_refresh_ns ? 1e9 / (double)g_refresh_ns : 0; }   // the pace line (vka_perf.c)
-static int g_fg_on;   // frame generation on (present thread): its generated frames follow the panel's refresh (vka_framegen.c), so the refresh is read on while it runs
 static void refresh_poll(void) {
     if (!V.display_timing || !vk.vkGetRefreshCycleDurationGOOGLE) return;
     // After a window frame rate change every 30 presents until 300; with frame generation on also every 240 after that (the panel may change on its own: LTPO, thermal)
     static unsigned slow;
     if (g_refresh_n ? ++g_refresh_n % 30 : !g_fg_on || ++slow % 240) return;
     VkRefreshCycleDurationGOOGLE rc;
-    // A reading of the same panel mode as the last is the same refresh (the driver's estimate drifts by 0.01-0.02 Hz: 60.22 / 60.23 / 60.24 Hz): taken without a line, and the
-    // chain of desired present times goes on; before 2026-11-03 each drift logged a line and restarted the chain (one frame paced from "now" instead of its slot).
-    // PEANUTS: the same mode is within 3 % (vka_panel.h vkpanel_same_mode), not 1 %: an AYN Thor's driver alternates between 120.00 Hz and its panel's 117.9-118.4 Hz
+    // A reading within 1 % of the last is the same refresh (the driver's estimate drifts by 0.01-0.02 Hz: 60.22 / 60.23 / 60.24 Hz): taken without a line, and the chain of
+    // desired present times goes on; before 2026-11-03 each drift logged a line and restarted the chain (one frame paced from "now" instead of its slot)
     if (!vk.vkGetRefreshCycleDurationGOOGLE(V.dev, g_swap, &rc) && rc.refreshDuration && rc.refreshDuration != g_refresh_ns) {
-        uint64_t a = rc.refreshDuration, b = g_refresh_ns;
-        if (vkpanel_same_mode(b, a)) g_refresh_ns = a;   // PEANUTS: vkpanel_same_mode (was d * 100 < b)
+        uint64_t a = rc.refreshDuration, b = g_refresh_ns, d = a > b ? a - b : b - a;
+        if (b && d * 100 < b) g_refresh_ns = a;
         else { VLOG("display refresh %.2f Hz", 1e9 / rc.refreshDuration); g_refresh_ns = rc.refreshDuration; g_last_desired = 0; }
     }
     if (g_refresh_n > 300) g_refresh_n = 0;   // settled
@@ -925,7 +1092,7 @@ static void refresh_poll(void) {
 static VkFormat present_fmt(const pq_item *it, const vka_img *im) {
     if (!im) return VK_FORMAT_UNDEFINED;
     VkFormat own = raw_unorm_twin(im->f.vk); vka_fmt wf;
-    if (it->src || !vka_fmt_of(it->t.d.format, &wf)) return own;
+    if (it->src || !VKA_ENV("DM_VK_PRESENT_OWNFMT", 1) || !vka_fmt_of(it->t.d.format, &wf)) return own;
     VkFormat w = raw_unorm_twin(wf.vk);
     if (w == own || !(vkfl_has(&im->fl, im->f.vk, w) || vkfl_has(&im->fl, im->f.vk, wf.vk))) return own;
     static int told; if (!told++) VLOG("present: window texture serial %llu (NVN format %#x, VkFormat %d) shares an image of VkFormat %d: presented through a view in its own format",
@@ -937,7 +1104,6 @@ static int present_one(const pq_item *it) {
     { static int rw = -1; int w = rot_wanted(); if (rw >= 0 && w != rw) { VLOG("DM_VK_PRETRANSFORM=%d: new swapchain", w); g_recreate = 1; } rw = w; }
     if (!g_swap || g_recreate) { if (g_swap) { swap_destroy(0); } if (!swap_create()) return 0; }
     vka_img *im = it->src ? vka_tex_ref(it->src) : vka_tex_acquire(it->t.serial);
-    if (!im && !it->src && it->pin) im = vka_tex_ref(it->pin);   // PEANUTS(upstream-candidate): it->pin (DM_VK_PRESENT_BY_STORAGE) only when the serial has no image here either
     g_pfmt = present_fmt(it, im); int ownfmt = im && g_pfmt != raw_unorm_twin(im->f.vk);   // a view in the window texture's format: sampled, never blitted (a blit reads the image's format)
     unsigned k = g_fi++ % NFRAME;
     if (!g_fr[k].cb) {
@@ -945,11 +1111,25 @@ static int present_one(const pq_item *it) {
         VkCommandBufferAllocateInfo ai = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, .commandPool = g_ppool, .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY, .commandBufferCount = 1};
         VkFenceCreateInfo fi = {VK_STRUCTURE_TYPE_FENCE_CREATE_INFO, .flags = VK_FENCE_CREATE_SIGNALED_BIT}; VkSemaphoreCreateInfo sci = {VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO};
         vk.vkAllocateCommandBuffers(V.dev, &ai, &g_fr[k].cb); vk.vkCreateFence(V.dev, &fi, NULL, &g_fr[k].fence); vk.vkCreateSemaphore(V.dev, &sci, NULL, &g_fr[k].acq);
+        sr_q_init();
+        if (g_sr_diag.q_create && V.props.limits.timestampComputeAndGraphics) {
+            VkQueryPoolCreateInfo qpi = {VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO, .queryType = VK_QUERY_TYPE_TIMESTAMP, .queryCount = 2};
+            g_sr_diag.q_create(V.dev, &qpi, NULL, &g_fr[k].sr_qp);
+        }
     }
     // The frame's last copy done, bounded: after a GPU hang (vka_dev.c) nothing more is presented
     VkResult rb_fw = VK_SUCCESS;   // PEANUTS: the wait's result is kept for the texture readback below (it was a variable of the loop)
     for (; !vka_hung() && (rb_fw = vk.vkWaitForFences(V.dev, 1, &g_fr[k].fence, VK_TRUE, 100000000ull)) == VK_TIMEOUT;) {}
     if (vka_hung()) { VRED_ONCE("GPU hang: nothing more is presented"); vka_tex_drop(im); return 0; }
+    if (g_fr[k].sr_has_ts && g_fr[k].sr_qp && g_sr_diag.q_res) {
+        uint64_t ts[2] = {0, 0};
+        if (g_sr_diag.q_res(V.dev, g_fr[k].sr_qp, 0, 2, sizeof ts, ts, sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS && ts[1] > ts[0]) {
+            double ms = (double)(ts[1] - ts[0]) * V.props.limits.timestampPeriod / 1e6;
+            g_sr_diag.gpu_ms_ema = g_sr_diag.gpu_ms_ema > 0.0 ? (g_sr_diag.gpu_ms_ema * 0.85 + ms * 0.15) : ms;
+            atomic_store(&g_sr_diag.pub_gpu_ms, (float)g_sr_diag.gpu_ms_ema);
+        }
+        g_fr[k].sr_has_ts = 0;
+    }
     // PEANUTS: texture readback for the companion runtime (vka_readback.inc): rb is 0 unless a companion's request is queued or its copy in flight, and then this
     // present hands over the copies that rode on frame k's fence (just waited for: rb_fw says how that ended), records the queued ones below and notes their fence
     int rb = atomic_load_explicit(&vka_rb_on, memory_order_relaxed);
@@ -963,11 +1143,6 @@ static int present_one(const pq_item *it) {
     g_fg_acq_ns += acq_dt;   // PEANUTS(upstream-candidate): per-game-frame swapchain acquire wait
     if (r == VK_ERROR_OUT_OF_DATE_KHR) { g_recreate = 1; vka_tex_drop(im); return 0; }
     if (r == VK_SUBOPTIMAL_KHR) suboptimal();   // presented this once; the next present recreates when the size or the rotation changed
-    if (vka_acq_timeout(&g_acq_to, r == VK_TIMEOUT)) {   // the presentation engine gives no image back: a new swapchain at the next present (vka_acqwait.h)
-        static _Atomic int n; if (atomic_fetch_add(&n, 1) < 8) VRED("vkAcquireNextImageKHR timed out %d times in a row: a new swapchain", VKA_ACQ_TIMEOUTS);
-        g_recreate = 1;
-    }
-    if (r == VK_ERROR_DEVICE_LOST) vka_device_lost("vkAcquireNextImageKHR");
     if (r && r != VK_SUBOPTIMAL_KHR) { static _Atomic int n; if (atomic_fetch_add(&n, 1) < 8) VRED("vkAcquireNextImageKHR %d", r); vka_tex_drop(im); return 0; }
     vk.vkResetFences(V.dev, 1, &g_fr[k].fence);
     VkCommandBuffer cb = g_fr[k].cb; vk.vkResetCommandBuffer(cb, 0);
@@ -996,9 +1171,15 @@ static int present_one(const pq_item *it) {
     int blit = im && im->inited && im->aspect == VK_IMAGE_ASPECT_COLOR_BIT && im->f.kind == 0 && im->samples == 1 && (fp.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_SRC_BIT);
     // FSR in place of the blit or the rotated copy for a picture scaled up; switched on live, the swapchain has no attachment views yet: blitted once, and the next swapchain has them.
     // A view that failed on a swapchain made for FSR is not asked for again: each present would make a new swapchain (a queue idle) and fail the same way
-    int fsr = blit > 0 && fsr_wanted() && (dw > cw || dh > ch) && (im->usage & VK_IMAGE_USAGE_SAMPLED_BIT)
+    int sr_nat_mode = (sr_target_env() == 1 && im) ? 1 : 0;
+    static int g_sr_guest_w = 1280, g_sr_guest_h = 720;
+    if (im && !it->src && (int)im->w >= 1280) { g_sr_guest_w = (int)im->w; g_sr_guest_h = (int)im->h; }
+    int sr_w = sr_nat_mode ? g_sr_guest_w : dw;
+    int sr_h = sr_nat_mode ? g_sr_guest_h : dh;
+    int sr_bypass = sr_bypass_native(cw, ch, sr_w, sr_h);
+    int fsr = !sr_bypass && blit > 0 && fsr_wanted() && (sr_w > cw || sr_h > ch) && (im->usage & VK_IMAGE_USAGE_SAMPLED_BIT)
               && (fp.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT);
-    if (!fsr && fsr_wanted() && im) { static int told; if (!told++) VLOG("FSR wanted but not used: blit %d, picture %dx%d -> %dx%d, usage %#x, linear filter %d", blit, cw, ch, dw, dh,
+    if (!fsr && !sr_bypass && fsr_wanted() && im) { static int told; if (!told++) VLOG("FSR wanted but not used: blit %d, picture %dx%d -> %dx%d, usage %#x, linear filter %d", blit, cw, ch, sr_w, sr_h,
                                                                    (unsigned)im->usage, (fp.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) != 0); }
     if (fsr && !g_sview[idx]) {
         if (!g_sview_fsr) g_recreate = 1;
@@ -1011,16 +1192,32 @@ static int present_one(const pq_item *it) {
     if (crt_mode() && im && !crt) { static int told; if (!told++) VLOG("CRT wanted but not used: usage %#x, linear filter %d, attachment view %d", (unsigned)im->usage,
                                                                         (fp.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) != 0, g_sview[idx] != VK_NULL_HANDLE); }
     // PEANUTS begin: SGSR 1 for a picture scaled up (sgsr_copy), on the same conditions as FSR; a texture it cannot sample keeps the present's own path
-    int sgsr = !crt && sgsr_wanted() && im && im->inited && im->aspect == VK_IMAGE_ASPECT_COLOR_BIT && im->f.kind == 0 && im->samples == 1 && (im->usage & VK_IMAGE_USAGE_SAMPLED_BIT)
-               && (dw > cw || dh > ch) && (fp.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) && g_sview[idx];
-    if (!crt && sgsr_wanted() && im && !sgsr && (dw > cw || dh > ch) && !g_sgsr_failed) { static int told; if (!told++) VLOG("SGSR 1 wanted but not used: picture %dx%d -> %dx%d, usage %#x, linear filter %d, attachment view %d", cw, ch, dw, dh,
+    int sgsr = !sr_bypass && !crt && sgsr_wanted() && im && im->inited && im->aspect == VK_IMAGE_ASPECT_COLOR_BIT && im->f.kind == 0 && im->samples == 1 && (im->usage & VK_IMAGE_USAGE_SAMPLED_BIT)
+               && (sr_w > cw || sr_h > ch) && (fp.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) && g_sview[idx];
+    if (!sr_bypass && !crt && sgsr_wanted() && im && !sgsr && (sr_w > cw || sr_h > ch) && !g_sgsr_failed) { static int told; if (!told++) VLOG("SGSR 1 wanted but not used: picture %dx%d -> %dx%d, usage %#x, linear filter %d, attachment view %d", cw, ch, sr_w, sr_h,
                                                                                 (unsigned)im->usage, (fp.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT) != 0, g_sview[idx] != VK_NULL_HANDLE); }
+    int sr_used = 0, sr_passes = 0, sr_blit_nat = 0; uint64_t sr_vram = 0; double sr_sharp = 0.0;
+    uint64_t sr_cpu_t0 = now_ns();
+    int sr_ts = !crt && ((sgsr && g_sview[idx]) || (fsr && g_sview[idx])) && g_fr[k].sr_qp && g_sr_diag.q_reset && g_sr_diag.q_ts;
+    if (sr_ts) { g_sr_diag.q_reset(cb, g_fr[k].sr_qp, 0, 2); g_sr_diag.q_ts(cb, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, g_fr[k].sr_qp, 0); }
     if (crt && crt_ready(g_swap_fmt) && crt_copy(cb, k, idx, im, cx, cy, cw, ch, dx, dy, dw, dh)) {
         blit = -1;
-    } else if (sgsr && sgsr_ready(g_swap_fmt) && sgsr_copy(cb, k, idx, im, cx, cy, cw, ch, dx, dy, dw, dh)) {   // PEANUTS end
-        blit = -1;
-    } else if (fsr && fsr_ready(g_swap_fmt) && fsr_mid(k, (uint32_t)dw, (uint32_t)dh) && fsr_copy(cb, k, idx, im, cx, cy, cw, ch, dx, dy, dw, dh)) {
-        blit = -1;
+    } else if (sgsr && sr_nat_mode && sgsr_ready(g_swap_fmt) && rot_ready(g_swap_fmt) && sr_nat_mid(k, (uint32_t)sr_w, (uint32_t)sr_h, g_swap_fmt) && sgsr_copy_nat(cb, k, im, cx, cy, cw, ch, sr_w, sr_h)) {
+        sr_blit_nat = 1; sr_used = 2; sr_passes = 1; sr_vram = (uint64_t)NFRAME * (uint64_t)sr_w * (uint64_t)sr_h * 4ull;
+    } else if (sgsr && !sr_nat_mode && sgsr_ready(g_swap_fmt) && sgsr_copy(cb, k, idx, im, cx, cy, cw, ch, dx, dy, dw, dh)) {   // PEANUTS end
+        blit = -1; sr_used = 2; sr_passes = 1;
+    } else if (fsr && sr_nat_mode && fsr_ready(g_swap_fmt) && rot_ready(g_swap_fmt) && fsr_mid(k, (uint32_t)sr_w, (uint32_t)sr_h) && sr_nat_mid(k, (uint32_t)sr_w, (uint32_t)sr_h, g_swap_fmt) && fsr_copy_nat(cb, k, im, cx, cy, cw, ch, sr_w, sr_h)) {
+        sr_blit_nat = 1; sr_used = 1;
+        sr_sharp = VKA_ENVF("DM_VK_FSR_SHARP", 0.25);
+        int single_pass = (sr_sharp < 0.0 && g_fsr.easu_sc);
+        sr_passes = single_pass ? 1 : 2;
+        sr_vram = (uint64_t)NFRAME * (uint64_t)sr_w * (uint64_t)sr_h * 4ull * (single_pass ? 1ull : 2ull);
+    } else if (fsr && !sr_nat_mode && fsr_ready(g_swap_fmt) && fsr_mid(k, (uint32_t)dw, (uint32_t)dh) && fsr_copy(cb, k, idx, im, cx, cy, cw, ch, dx, dy, dw, dh)) {
+        blit = -1; sr_used = 1;
+        sr_sharp = VKA_ENVF("DM_VK_FSR_SHARP", 0.25);
+        int single_pass = (sr_sharp < 0.0 && g_fsr.easu_sc && (g_pre == VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR || !g_pre));
+        sr_passes = single_pass ? 1 : 2;
+        sr_vram = single_pass ? 0 : (uint64_t)NFRAME * (uint64_t)dw * (uint64_t)dh * 4ull;
     } else if (rot_rotates(g_pre) || vka_swap_rb() || (ownfmt && g_sview[idx])) {
         int ok = im && im->inited && im->aspect == VK_IMAGE_ASPECT_COLOR_BIT && im->f.kind == 0 && im->samples == 1 && (im->usage & VK_IMAGE_USAGE_SAMPLED_BIT) && g_sview[idx];
         if (ok) vka_barrier(cb);   // the replay's writes to the window texture (earlier submissions, in submission order)
@@ -1028,6 +1225,53 @@ static int present_one(const pq_item *it) {
         rot_copy(cb, k, idx, im, ok, cx, cy, cw, ch, dx, dy, dw, dh, !!(fp.optimalTilingFeatures & VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT));
         blit = -1;
     } else vka_img_barrier(cb, g_simg[idx], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    if (sr_blit_nat) {
+        blit = -1;
+        vka_img_barrier(cb, g_simg[idx], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        VkRenderingAttachmentInfo ca = {VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO, .imageView = g_sview[idx], .imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+            .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR, .storeOp = VK_ATTACHMENT_STORE_OP_STORE, .clearValue = {.color = {{0, 0, 0, 1}}}};
+        VkRenderingInfo ri = {VK_STRUCTURE_TYPE_RENDERING_INFO, .renderArea = {{0, 0}, g_ext}, .layerCount = 1, .colorAttachmentCount = 1, .pColorAttachments = &ca};
+        vk.vkCmdBeginRendering(cb, &ri);
+        VkDescriptorImageInfo ii = {g_rot.samp[1], g_sr_nat.view[k], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        VkWriteDescriptorSet w = {VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET, .dstSet = g_rot.set[k], .descriptorCount = 1, .descriptorType = VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, .pImageInfo = &ii};
+        vk.vkUpdateDescriptorSets(V.dev, 1, &w, 0, NULL);
+        float W = (float)g_ext.width, H = (float)g_ext.height;
+        VkViewport v = {0, 0, 0, 0, 0, 1}; float a, b, c, d, e, f;
+        switch (g_pre) {
+        case VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR:  v.x = W - (float)(dy + dh); v.y = (float)dx; v.width = (float)dh; v.height = (float)dw; a = 0; b = 1; e = 0; c = -1; d = 0; f = 1; break;
+        case VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR: v.x = (float)dy; v.y = H - (float)(dx + dw); v.width = (float)dh; v.height = (float)dw; a = 0; b = -1; e = 1; c = 1; d = 0; f = 0; break;
+        case VK_SURFACE_TRANSFORM_ROTATE_180_BIT_KHR: v.x = W - (float)(dx + dw); v.y = H - (float)(dy + dh); v.width = (float)dw; v.height = (float)dh; a = -1; b = 0; e = 1; c = 0; d = -1; f = 1; break;
+        default:                                      v.x = (float)dx; v.y = (float)dy; v.width = (float)dw; v.height = (float)dh; a = 1; b = 0; e = 0; c = 0; d = 1; f = 0; break;
+        }
+        float pc[6] = {a, b, c, d, e, f};
+        VkRect2D sc = {{0, 0}, g_ext};
+        rk.vkCmdBindPipeline(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, g_rot.pipe);
+        rk.vkCmdBindDescriptorSets(cb, VK_PIPELINE_BIND_POINT_GRAPHICS, g_rot.lay, 0, 1, &g_rot.set[k], 0, NULL);
+        rk.vkCmdPushConstants(cb, g_rot.lay, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof pc, pc);
+        rk.vkCmdSetViewport(cb, 0, 1, &v); rk.vkCmdSetScissor(cb, 0, 1, &sc);
+        rk.vkCmdDraw(cb, 3, 1, 0, 0);
+        vk.vkCmdEndRendering(cb);
+        vka_img_barrier(cb, g_simg[idx], VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+    }
+    if (sr_ts && sr_used) { g_sr_diag.q_ts(cb, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, g_fr[k].sr_qp, 1); g_fr[k].sr_has_ts = 1; }
+    if (sr_used) {
+        double c_ms = (double)(now_ns() - sr_cpu_t0) / 1e6;
+        g_sr_diag.cpu_ms_ema = g_sr_diag.cpu_ms_ema > 0.0 ? (g_sr_diag.cpu_ms_ema * 0.85 + c_ms * 0.15) : c_ms;
+        atomic_store(&g_sr_diag.pub_cpu_ms, (float)g_sr_diag.cpu_ms_ema);
+    }
+    atomic_store(&g_sr_diag.pub_algo, sr_used);
+    atomic_store(&g_sr_diag.pub_in_w, cw); atomic_store(&g_sr_diag.pub_in_h, ch);
+    atomic_store(&g_sr_diag.pub_sr_w, sr_w); atomic_store(&g_sr_diag.pub_sr_h, sr_h);
+    atomic_store(&g_sr_diag.pub_out_w, dw); atomic_store(&g_sr_diag.pub_out_h, dh);
+    atomic_store(&g_sr_diag.pub_passes, sr_passes);
+    uint64_t sr_now = now_ns();
+    if (sr_used != g_sr_diag.algo || cw != g_sr_diag.in_w || ch != g_sr_diag.in_h || dw != g_sr_diag.out_w || dh != g_sr_diag.out_h || (sr_used && sr_now - g_sr_diag.last_log_ns >= 15000000000ull)) {
+        g_sr_diag.algo = sr_used; g_sr_diag.in_w = cw; g_sr_diag.in_h = ch; g_sr_diag.out_w = dw; g_sr_diag.out_h = dh;
+        g_sr_diag.passes = sr_passes; g_sr_diag.vram_bytes = sr_vram; g_sr_diag.sharp = sr_sharp; g_sr_diag.last_log_ns = sr_now;
+        VLOG("[mali-diag] sr: algo=%s in=%dx%d sr=%dx%d out=%dx%d sr_gpu=%.2fms sr_cpu=%.2fms sharp=%.2f vram=%lluKB passes=%d copies=0 bypass=%d",
+             sr_used == 1 ? "FSR1" : sr_used == 2 ? "SGSR1" : "OFF", cw, ch, sr_w, sr_h, dw, dh,
+             g_sr_diag.gpu_ms_ema, g_sr_diag.cpu_ms_ema, sr_sharp, (unsigned long long)(sr_vram / 1024ull), sr_passes, sr_bypass);
+    }
     if (blit < 0) {}
     else if (!blit || dw < ew || dh < eh) {   // the bars: dx or dy is 0 for a picture against an edge
         VkClearColorValue black = {{0, 0, 0, 1}}; VkImageSubresourceRange rg = {VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1};
@@ -1058,18 +1302,23 @@ static int present_one(const pq_item *it) {
         int nxhost_fps_limit_get(void) __attribute__((weak));
         int lim = &nxhost_fps_limit_get ? nxhost_fps_limit_get() : 0;
         if (lim > 0 && vote_period < 1.0 / lim) vote_period = 1.0 / lim;
-        vote_period = vkpanel_cap_vote(vote_period, lim, g_refresh_ns);   // a cap the panel has no mode for: 120 Hz (vka_panel.h)
     }
     frame_rate(vote_period); refresh_poll();
     // PEANUTS end
     // The frame done on the GPU before the queue lock is taken: a submission that waits for a timeline value still pending can block inside vkQueueSubmit until it is
     // signalled (Turnip on KGSL emulates timeline semaphores: 25-35 ms a frame with the lock held, so every replay submission behind it waited; Ocarina of Time's note).
     // The copy cannot start before the frame ends anyway; only a value already handed to the queue is waited for here (a later one is handled under the lock below)
-    // PEANUTS (PR #164): with host-signalled timelines a game may be faster without the CPU wait: Android otherwise stalls in queueBuffer under the queue
-    // lock. The submit below still waits for it->fence. DM_VK_PRESENT_TL_NO_PREWAIT=1 (a profile option, recommended for a measured driver: the game's game.tsv)
-    // makes that the default; frame generation and an explicit DM_VK_PRESENT_PREWAIT still decide over it
+    // PEANUTS (PR #164): Trails on the tested Turnip T30 build is faster without the CPU wait when the host signals the timeline:
+    // Android otherwise stalls in queueBuffer under the queue lock. The submit below still waits for it->fence.
     static int prewait = -1;
-    if (prewait < 0) prewait = !(V.tl_host && VKA_ENV("DM_VK_PRESENT_TL_NO_PREWAIT", 0));
+    if (prewait < 0) {
+        prewait = 1;
+#ifdef DM_GAME_ID
+        if (V.tl_host && V.driver_id == VK_DRIVER_ID_MESA_TURNIP && V.props.driverVersion == 0x06802063 &&
+            strstr(V.props.deviceName, "Adreno (TM) 650") && !strcmp(DM_GAME_ID, "01007A2027548000"))
+            prewait = 0;
+#endif
+    }
     int pw_env = VKA_ENV("DM_VK_PRESENT_PREWAIT", -1), pw = pw_env >= 0 ? pw_env : (prewait || g_fg_on);   // PEANUTS: the default is read live (frame generation can start after the first present); an explicit 0 / 1 wins
     if (it->fence && !vka_hung() && pw && it->fence <= __atomic_load_n(&V.tl_queued, __ATOMIC_ACQUIRE)) {
         uint64_t gt0 = now_ns();
@@ -1117,14 +1366,26 @@ static int present_one(const pq_item *it) {
         // as in vka_fg_frame: a game on the host's 120 Hz tick held to 60 fps declares 8.3 ms, went out untimed and landed 1 and 3 refreshes apart. The lines below
         // remain for frame generation, for periods that are no whole number of refreshes, and until the grid is measured
         uint64_t grid = 0;
-        if (!g_fg_on && it->ticket && g_panel.period && VKA_ENV("DM_VK_PRESENT_GRID", 1)) {
+        if ((it->ticket || (g_fg_on && VKA_ENV("DM_VK_FG_GRID", 1))) && g_panel.period && VKA_ENV("DM_VK_PRESENT_GRID", 1)) {
             int nxhost_fps_limit_get(void) __attribute__((weak));
-            int lim = &nxhost_fps_limit_get ? nxhost_fps_limit_get() : 0, late = 0; uint64_t per = period;
+            int lim = !g_fg_on && &nxhost_fps_limit_get ? nxhost_fps_limit_get() : 0, late = 0; uint64_t per = period;
             if (lim > 0 && per < 1000000000ull / (uint64_t)lim) per = 1000000000ull / (uint64_t)lim;
             // PEANUTS(upstream-candidate): honor the compositor queue deadline, not merely a future desired-present timestamp.
             uint64_t lead = VKA_ENV("DM_VK_PRESENT_DEADLINE", 1) ? atomic_load_explicit(&g_presentation_deadline, memory_order_relaxed) : 0;
+            if (g_fg_on && (it->ticket & 0x80000000ull)) lead += 4000000ull;   /* F1E: 4ms GPU headroom for ZeroFG compute before gen frame's deadline */
             grid = vkgrid_next_deadline(&g_grid, g_panel.last, g_panel.period, per, now_ns(), lead, &late);
-            if (grid) { want = grid - g_panel.period / 2; g_last_desired = 0; atomic_fetch_add_explicit(&g_grid_timed, 1, memory_order_relaxed); if (late) atomic_fetch_add_explicit(&g_grid_late, 1, memory_order_relaxed); }
+            if (grid) {
+                want = grid - g_panel.period / 2; g_last_desired = 0;
+                atomic_fetch_add_explicit(&g_grid_timed, 1, memory_order_relaxed);
+                if (late) {
+                    atomic_fetch_add_explicit(&g_grid_late, 1, memory_order_relaxed);
+                    uint32_t c = atomic_fetch_add_explicit(&g_grid_consec_late, 1, memory_order_relaxed) + 1;
+                    uint32_t mx = atomic_load_explicit(&g_grid_consec_late_max, memory_order_relaxed);
+                    while (c > mx && !atomic_compare_exchange_weak_explicit(&g_grid_consec_late_max, &mx, c, memory_order_relaxed, memory_order_relaxed)) {}
+                } else {
+                    atomic_store_explicit(&g_grid_consec_late, 0, memory_order_relaxed);
+                }
+            }
         } else g_grid.last = 0;
         if (it->ticket) atomic_fetch_add_explicit(&g_grid_presents, 1, memory_order_relaxed);
         if (grid) { }   // PEANUTS: timed above
@@ -1184,17 +1445,24 @@ static void *present_main(void *arg) {
         // PEANUTS: DM_LSFG_GEN_PREWAIT (live, default 1): a generated frame's copy carries the game frame's fence, so present_one gives it the CPU pre-wait (DM_VK_PRESENT_PREWAIT)
         // and its submission waits for that timeline value as the game frame's does. With fence 0 the copy went to the queue at once, and with host-signalled timelines the
         // driver could hold it back while Android already showed the image (black bands on the AYN Thor, gone with DM_VK_TL_HOST=0). 0: fence 0, as before
+        int show_real = vka_fg_should_present_real();
+        if (ng == 0) show_real = 1;
         int gen_pw = ng ? VKA_ENV("DM_LSFG_GEN_PREWAIT", 1) : 0;   // PEANUTS
-        for (int g = 0; g < ng; g++) { pq_item gi = it; gi.src = gen[g]; gi.has_crop = 0; gi.ticket = 0; gi.fence = gen_pw ? it.fence : 0; gi.hold = hold; vka_fps_note(present_one(&gi), 1); }   // PEANUTS: gi.fence (DM_LSFG_GEN_PREWAIT)
-        it.hold = ng ? hold : game_period;
-        int shown = present_one(&it);
-        vka_tex_drop(it.pin);   // PEANUTS(upstream-candidate): the game's present's hold (vka_present_fill)
+        for (int g = 0; g < ng; g++) { pq_item gi = it; gi.src = gen[g]; gi.has_crop = 0; gi.ticket = it.ticket ? (0x80000000ull | it.ticket) : 0; gi.fence = gen_pw ? it.fence : 0; gi.hold = hold; vka_fps_note(present_one(&gi), 1); }   // PEANUTS: gi.fence (DM_LSFG_GEN_PREWAIT)
+        int shown = 0;
+        if (show_real) {
+            it.hold = ng ? hold : game_period;
+            shown = present_one(&it);
+        }
         prev_acq_ns = g_fg_acq_ns; prev_gpu_ns = g_fg_gpu_ns;   // PEANUTS(upstream-candidate)
-        // The game's present already counted this frame (hle_nvn.c dump_frame calls dm_guest_frame_tick, the `[nvn] frame` count): a second tick here ran the
-        // DM_KEYS / DM_REC frame count and the DM_DETCLOCK clock at twice that count on Android (GitHub issue #2462)
-        if (shown && peanuts_tick) peanuts_tick();   // PEANUTS: the companion's per-frame tick (dm/peanuts)
-        if (!shown || !V.display_timing) pres_note(it.ticket, shown ? now_ns() / 1e9 : -1);
-        vka_fps_note(shown, 0);
+        if (shown || !show_real) { dm_guest_frame_tick(); if (peanuts_tick) peanuts_tick(); }   // PEANUTS: the companion's per-frame tick (dm/peanuts)
+        if (!show_real) {
+            if (!V.display_timing) pres_note(it.ticket, now_ns() / 1e9);
+            void vka_fps_note_rendered(void); vka_fps_note_rendered();
+        } else {
+            if (!shown || !V.display_timing) pres_note(it.ticket, shown ? now_ns() / 1e9 : -1);
+            vka_fps_note(shown, 0);
+        }
         pthread_mutex_lock(&g_pmu);
         if (it.ticket > g_pq_done) g_pq_done = it.ticket;
         pthread_cond_broadcast(&g_pcv);
@@ -1210,9 +1478,7 @@ void vka_present_init(void) {
 
 // The present in two steps: the ticket when the game presents (vka_present_reserve, the game's thread: its order and the bound on frames in flight), the frame when the replay
 // has handed every submission before it to the queue (vka_present_fill, the replay's thread). Without the replay worker both run at once (mtl_present)
-void vka_floor_present(uint64_t dt_ns);   // PEANUTS: actual game-frame present interval for host-DCVS floor_auto
 uint64_t vka_present_reserve(void) {
-    { static _Atomic uint64_t plast; uint64_t pn = now_ns(), p0 = atomic_exchange_explicit(&plast, pn, memory_order_relaxed); if (p0 && pn > p0) vka_floor_present(pn - p0); }   // PEANUTS: actual game-frame present interval for host-DCVS floor_auto
     pthread_mutex_lock(&g_pmu);
     if (!g_thread_up) { uint64_t tk = ++g_pq_in; g_pq_read = g_pq_done = g_pq_fill = tk; pres_note(tk, -1); pthread_mutex_unlock(&g_pmu); return tk; }
     while (g_pq_in - g_pq_read >= PQ) pthread_cond_wait(&g_pcv, &g_pmu);
@@ -1220,16 +1486,16 @@ uint64_t vka_present_reserve(void) {
     pthread_mutex_unlock(&g_pmu);
     return tk;
 }
-void vka_present_fill(uint64_t tk, const tex_t *t, double period_s, const int crop[4], vka_img *pin) {   // PEANUTS(upstream-candidate): pin, taken on the game's thread before it can finalize the texture
+void vka_present_fill(uint64_t tk, const tex_t *t, double period_s, const int crop[4]) {
     vka_perf_frame(period_s);
     pthread_mutex_lock(&g_pmu);
-    if (!g_thread_up || tk <= g_pq_fill) { pthread_mutex_unlock(&g_pmu); vka_tex_drop(pin); return; }   // PEANUTS(upstream-candidate): vka_tex_drop(pin)
+    if (!g_thread_up || tk <= g_pq_fill) { pthread_mutex_unlock(&g_pmu); return; }
     pq_item *it = &g_pq[(tk - 1) % PQ];
     it->t = *t; it->period = period_s; it->has_crop = crop != NULL; if (crop) memcpy(it->crop, crop, sizeof it->crop);
     // The last submission handed to the queue, not the last fence reserved: a submission another thread is still recording (its fence taken at the top of mtl_sub_commit) would
     // be queued after this copy, which then waits for it forever (a wait-before-signal on one queue). On the Adreno 840 phone that froze the queue while the first level loaded
     // (fence N+2 never reached at N, android-perf c1ff15fa, three runs), and the compositor waiting on the frame restarted the system server
-    it->ticket = tk; it->fence = vka_fence_queued(); it->src = NULL; it->hold = 0; it->pin = pin;   // PEANUTS(upstream-candidate): it->pin
+    it->ticket = tk; it->fence = vka_fence_queued(); it->src = NULL; it->hold = 0;
     uint64_t res = vka_fence_last();
     if (res > it->fence && !vka_worker_on()) { static _Atomic uint64_t n; uint64_t k = atomic_fetch_add(&n, 1) + 1;
         if (k <= 3 || !(k & (k - 1))) VLOG("present ticket %llu came while fence %llu was still being recorded (%llu queued): the present waits for %llu (%llu such presents)",
@@ -1238,7 +1504,7 @@ void vka_present_fill(uint64_t tk, const tex_t *t, double period_s, const int cr
     pthread_cond_broadcast(&g_pcv);
     pthread_mutex_unlock(&g_pmu);
 }
-uint64_t vka_present_inline(const tex_t *t, double period_s, const int crop[4]) { uint64_t tk = vka_present_reserve(); vka_present_fill(tk, t, period_s, crop, VKA_ENV("DM_VK_PRESENT_BY_STORAGE", 1) ? vka_tex_acquire_tex(t) : NULL); return tk; }   // PEANUTS(upstream-candidate): the pin
+uint64_t vka_present_inline(const tex_t *t, double period_s, const int crop[4]) { uint64_t tk = vka_present_reserve(); vka_present_fill(tk, t, period_s, crop); return tk; }
 void mtl_present_wait(uint64_t tk) { pthread_mutex_lock(&g_pmu); while (g_pq_done < tk) pthread_cond_wait(&g_pcv, &g_pmu); pthread_mutex_unlock(&g_pmu); }
 void mtl_present_flush(void) { pthread_mutex_lock(&g_pmu); uint64_t h = g_pq_in; pthread_mutex_unlock(&g_pmu); mtl_present_wait(h); }
 // The acquire sync of a window image (hle_nvn.c WindowAcquireTexture): the fence of the commits that drew it when it was last presented, not every commit so far. By the time
@@ -1294,6 +1560,10 @@ void vka_panel_line(unsigned long long frame, const double *iv_ms, unsigned n, u
          frame, ref, 1000.0 / ref, p ? "measured" : seed ? "the driver's figure, not measured yet" : "not known, 60 Hz assumed", tick_ns / 1e6, src, h[1], h[2], h[3], h[4], none, gone,
          atomic_exchange_explicit(&g_grid_timed, 0, memory_order_relaxed), atomic_exchange_explicit(&g_grid_presents, 0, memory_order_relaxed), atomic_exchange_explicit(&g_grid_late, 0, memory_order_relaxed),
          VKA_ENV("DM_VK_PRESENT_GRID", 1) ? "" : " (DM_VK_PRESENT_GRID=0)", comp);
+}
+void vka_panel_late_consec(unsigned *mx) {
+    unsigned v = atomic_exchange_explicit(&g_grid_consec_late_max, 0, memory_order_relaxed);
+    if (mx) *mx = v;
 }
 // PEANUTS end
 int mtl_snap_on(void) { return 0; }

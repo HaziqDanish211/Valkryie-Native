@@ -72,8 +72,10 @@ public final class DriverActivity extends Activity {
         ABOUT.put("crueter/GameHub-8Elite-Drivers", "Qualcomm's drivers from GameHub, for Adreno 8xx (Snapdragon 8 Elite).");
         ABOUT.put("StevenMXZ/Adreno-Tools-Drivers", "Turnip builds and Qualcomm's own drivers, most of them for Adreno 8xx.");
         ABOUT.put("Balemuni/Balemunis-Aurora", "Turnip builds for Adreno, including an edition tuned for Snapdragon 8 Gen 2.");
-        ABOUT.put("JimVulkan/mali-panvk", "Mesa PanVK builds for supported Mali and Immortalis GPUs with Arm's kbase kernel driver.");
-        ABOUT.put("faux123/panvk-faux123-driver-rp4pro", "PanVK builds for Mali-G57, G77, G610 and G710; from v1.1.4 games also draw right on the Immortalis-G925 (older builds leave stray marks there). From v1.1.5 with placed memory maps on G57 and G77.");
+        ABOUT.put("JimVulkan/mali-panvk", "Third-party experimental Mesa PanVK builds for supported Mali and Immortalis GPUs with Arm's kbase kernel driver.");
+        ABOUT.put("faux123/panvk-faux123-driver-rp4pro", "Third-party experimental PanVK builds for Mali-G57, G77, G610 and G710.");
+        ABOUT.put("FristOneRR/FristOneRR-Panvk-Driver", "Third-party experimental Mesa PanVK (kbase) for Mali Bifrost (G52/G71/G72/G76) and Valhall v9 Job Manager (G57/G68/G77/G78). Not for CSF/Immortalis (G610/G710/G720/G925).");
+        ABOUT.put("adesyaefull/panvk-kbase-android-g925-release", "Third-party experimental Mesa 27 PanVK (kbase CSF, PAN_ARCH=13) targeting Mali-G925 / Immortalis (Android 15+ / API 35+).");
     }
 
     static final class Asset {
@@ -210,7 +212,9 @@ public final class DriverActivity extends Activity {
         String[][] all = new String[0][];
         try { all = DriverPort.sources(); } catch (ReflectiveOperationException | RuntimeException e) { Log.w(TAG, "driver sources: " + e); }
         View focus = null;
+        boolean isMali = DriverMatch.MALI.equals(family);
         for (String[] s : all) {
+            if (isMali && !isMaliDriverRepo(s[0])) continue;   // GU-E: hide Snapdragon/Adreno/Turnip recommendations on Mali
             String about = ABOUT.get(s[0]);
             LinearLayout r = row(s[1], (about != null ? about + "\n" : "") + "github.com/" + s[0], v -> openSource(s));
             r.addView(chevron());
@@ -240,6 +244,10 @@ public final class DriverActivity extends Activity {
             PUi.add(content, PUi.status(this, fileResult, fileFailed ? R.color.bn_danger : R.color.bn_leaf), 12);
         }
         if (focus != null) { View f = focus; f.post(f::requestFocus); focusSource = null; }
+    }
+
+    private static boolean isMaliDriverRepo(String repo) {
+        return repo != null && (repo.contains("panvk") || repo.contains("Panvk") || repo.contains("mali"));
     }
 
     private static DriverPort.Driver pickedDriver(List<DriverPort.Driver> drivers, String folder) {
@@ -443,7 +451,7 @@ public final class DriverActivity extends Activity {
         top.addView(col, PUi.weight());
         Button b = PUi.button(this, installed ? "Install again" : "Install", other || installed ? PUi.Kind.TONAL : PUi.Kind.PRIMARY, v -> {
             if (!other) { download(a); return; }
-            new Sheet(this).setTitle("Install " + a.name + "?").setMessage("It is made for " + gpus + ". This phone's GPU is " + DriverPort.gpu()
+            new AlertDialog.Builder(this).setTitle("Install " + a.name + "?").setMessage("It is made for " + gpus + ". This phone's GPU is " + DriverPort.gpu()
                     + ", so games may not start with it. You can pick System again at any time.").setPositiveButton("Install", (d, w) -> download(a)).setNegativeButton("Cancel", null).show();
         });
         b.setEnabled(!installing);

@@ -568,10 +568,10 @@ final class SetupPage {
             File root = Environment.getExternalStorageDirectory(), download = new File(root, Environment.DIRECTORY_DOWNLOADS), games = new File(root, "Games");
             List<String> dirs = FolderKinds.GAMES.list(a);
             if (download.isDirectory() && FolderList.holding(dirs, download.getPath()) == null)
-                chips.addView(chip(a, "folder", "Use Download", null, Chip.ADD, v -> LibraryFolders.picked(a, FolderKinds.GAMES, download.getPath(), null)));
+                chips.addView(chip(a, "folder", "Use Download", null, Chip.ADD, v -> LibraryFolders.picked(a, FolderKinds.GAMES, download.getPath(), false)));
             if (FolderList.holding(dirs, games.getPath()) == null)
                 chips.addView(chip(a, "add", games.isDirectory() ? "Use the Games folder" : "Make a Games folder", null, Chip.ADD, v -> {
-                    if (games.isDirectory() || games.mkdirs()) LibraryFolders.picked(a, FolderKinds.GAMES, games.getPath(), null);
+                    if (games.isDirectory() || games.mkdirs()) LibraryFolders.picked(a, FolderKinds.GAMES, games.getPath(), false);
                     else LibrarySettings.error(a, "The Games folder could not be made. Add a folder instead.");
                 }));
         }

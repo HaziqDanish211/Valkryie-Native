@@ -3,6 +3,7 @@ package dev.nxnative.android;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.io.IOException;
@@ -52,16 +53,19 @@ final class FixOffer {
         AdvancedTable.Row r = f == null ? null : FixFinder.row(AdvancedSettings.table(c), f, id);
         if (r == null || !FixFinder.auto(state(c), f.name, id)) return;
         String target = FixFinder.target(f, id);
-        dev.peanuts.ui.Sheet.Body box = new dev.peanuts.ui.Sheet.Body(c);
-        TextView line = box.group(Ui.small(c, FixFinder.offerText(r, f)));
+        LinearLayout box = new LinearLayout(c);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = Ui.dp(c, 20);
+        box.setPadding(pad, Ui.dp(c, 4), pad, 0);
+        TextView line = Ui.add(box, Ui.small(c, FixFinder.offerText(r, f)), 0);
         Button[] btn = new Button[1];
         boolean[] set = new boolean[1];
-        btn[0] = box.under(Ui.button(c, FixFinder.button(r), Ui.Kind.TONAL, x -> {
+        btn[0] = Ui.add(box, Ui.button(c, FixFinder.button(r), Ui.Kind.TONAL, x -> {
             set[0] = !set[0];
             AdvancedSettings.set(c, f.name, target, set[0] ? f.value : null);
             line.setText(set[0] ? FixFinder.doneText(r, f, rec.get("name")) : FixFinder.offerText(r, f));
             btn[0].setText(set[0] ? "Undo" : FixFinder.button(r));
-        }));
+        }), 8);
         b.setView(box);
     }
 }

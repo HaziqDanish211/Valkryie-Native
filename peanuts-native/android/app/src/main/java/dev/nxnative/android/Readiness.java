@@ -148,12 +148,6 @@ final class Readiness {
                 out.add(new Check(r.title, Status.PASS, "Guest-address memory is available through a tested exported-memory alias (memory.fdAlias=1).", null));
                 continue;
             }
-            // VALKRYIE: the AHardwareBuffer dmabuf alias (vka_readiness.c ahb_alias_probe, from Valhall Native) stands in for placed maps when it is GPU-coherent
-            if ("1".equals(facts.get("memory.ahbAlias")) && "1".equals(facts.get("memory.ahbGpuCoherent")) && compare("1", r.min) >= 0 &&
-                    (r.fact.equals("ext.VK_EXT_map_memory_placed") || r.fact.equals("feature.memoryMapPlaced") || r.fact.equals("ext.VK_KHR_map_memory2"))) {
-                out.add(new Check(r.title, Status.PASS, "Guest-address memory is available through a GPU-coherent AHardwareBuffer dmabuf alias (memory.ahbAlias=1, memory.ahbGpuCoherent=1).", null));
-                continue;
-            }
             // PEANUTS begin: advertised placed maps that fail a real guest-buffer remap are unusable (#47).
             if (r.fact.equals("feature.memoryMapPlaced") && "0".equals(facts.get("memory.placedUsable"))) {
                 out.add(new Check(r.title, Status.FAIL, "The driver reports placed memory maps, but its guest-buffer remap test failed. " + facts.get("memory.placedProbe"), "driver", r.fact));
@@ -193,10 +187,7 @@ final class Readiness {
         List<String> out = new ArrayList<>();
         for (String kv : env) {
             int eq = kv.indexOf('=');
-            String k = eq > 0 ? kv.substring(0, eq).trim() : "";
-            // PEANUTS: online play's keys are the launcher's alone (OnlineEnv): the check sets these lines in the game's process before start, so a user's line
-            // naming one would stand there although start() refuses it (GameActivity.guard)
-            if (eq > 0 && !skip.contains(k) && !dev.peanuts.online.OnlineEnv.launcherOnly(k)) out.add(kv);
+            if (eq > 0 && !skip.contains(kv.substring(0, eq).trim())) out.add(kv);
         }
         return out.toArray(new String[0]);
     }
@@ -238,7 +229,7 @@ final class Readiness {
     /** The [RED] line for an unknown DM_ name of a user line (from: env.txt, the game's settings, env-<id>.txt) */
     static String unknownLine(String name, String from, java.util.Set<String> known) {
         String near = closest(name, known);
-        return "[RED] " + name + " (" + from + ") is not a switch of this build: nothing reads it" + (near != null ? "; did you mean " + near + "?" : "") + " (peanuts-docs/reference/env_switches.tsv lists the switches)";
+        return "[RED] " + name + " (" + from + ") is not a switch of this build: nothing reads it" + (near != null ? "; did you mean " + near + "?" : "") + " (docs/env_switches.tsv lists the switches)";
     }
 
     static String[] driverEnv(List<String> env) {

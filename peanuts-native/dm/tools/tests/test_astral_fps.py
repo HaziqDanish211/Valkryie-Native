@@ -2,6 +2,7 @@
 
 Optional dependency: unicorn. On macOS its JIT needs execution outside the sandbox.
 """
+import importlib.util
 import math
 from pathlib import Path
 import struct
@@ -16,10 +17,8 @@ try:
 except ImportError:
     uc = arm = None
 
-import nso_match
-
-# the frame step of the profile's patches.tsv rows (the clock, the moved helpers of frame_step_helpers.tsv, the hooks)
-frame_step = nso_match.read_patch_table(str(Path(__file__).resolve().parents[2] / 'games/01007300020FA000/patches.tsv'))['FRAME_STEP']['4b159f0f7a360669738390ee8657b4f0']
+spec = importlib.util.spec_from_file_location('astral_patches', Path(__file__).resolve().parents[2] / 'games/01007300020FA000/patches.py')
+patch = importlib.util.module_from_spec(spec); spec.loader.exec_module(patch)
 
 
 @unittest.skipIf(uc is None, 'optional ARM64 execution dependency: unicorn')
@@ -33,7 +32,7 @@ class Timing(unittest.TestCase):
         self.cursor = self.area - self.base
         self.ctx = types.SimpleNamespace(here=lambda: self.cursor, emit=self.emit, site=lambda off, orig: None,
                                          put=self.put, state=self.state-self.base)
-        frame_step(self.ctx)
+        patch.frame_step(self.ctx)
         self.u.mem_write(self.base+0xdb89a0, struct.pack('<Q', self.obj))
         self.u.mem_write(self.base+0x8a9570, bytes.fromhex('e003271ec0035fd6'))  # no speed override
         self.u.reg_write(arm.UC_ARM64_REG_SP, self.stack+0x8000)

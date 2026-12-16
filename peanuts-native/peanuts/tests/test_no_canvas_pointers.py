@@ -17,10 +17,9 @@ def ours():
             yield from sorted(java.rglob('*.java'))
     yield from sorted((APP / 'peanuts/res').rglob('*.xml'))
     yield from sorted((APP / 'jvmtest/java/dev/peanuts').rglob('*.java'))
-    for d in ('scripts', 'tests'):
+    for d in ('scripts', 'tests', 'docs'):
         yield from sorted(p for p in (REPO / 'peanuts' / d).rglob('*') if p.suffix in ('.py', '.md', '.sh'))
-    yield from sorted((REPO / 'peanuts-docs').rglob('*.md'))
-    yield from (REPO / n for n in ('PEANUTS.md', 'AGENTS.md', 'CONTRIBUTING.md'))
+    yield REPO / 'PEANUTS.md'
 
 
 class Pointers(unittest.TestCase):

@@ -61,8 +61,6 @@ The launcher draws the Miis (`android/app/src/main/java/dev/peanuts/mii/`) with 
 
 Animal Crossing: New Horizons' 60 fps choice (Game settings, Frame rate cap) uses ["ACNH 60 FPS + SpeedFix"](https://github.com/tmouh/acnh-60fps) v1.4.5 by tmouh, under the Creative Commons Attribution-NonCommercial 4.0 International licence ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)): its main code patch for 3.0.3, converted to the rewriter's cut rows, and its four changed game files, converted to rows of changed bytes that the app applies to the player's own files (no game file is shipped). The mod's content is unchanged; `dm/games/01006F8002326000/speedfix60/NOTICE.md` says what was converted and how. The NonCommercial term applies to that data. Thanks to tmouh. <!-- PEANUTS -->
 
-ASTRAL CHAIN's frame step on 1.0.1 (Game settings, Frame rate cap) uses the timer and camera helpers of [AstralChain-Dynamic-FPS](https://github.com/yogesh1239/AstralChain-Dynamic-FPS) v1.1.1 by yogesh1239 (MIT): their instruction words, which the rewriter moves into its patch area. `dm/games/01007300020FA000/frame_step_helpers.tsv` holds them with the MIT licence and its copyright notice. Thanks to them. <!-- PEANUTS -->
-
 The Legend of Zelda: Ocarina of Time's cheat file (`dm/games/0400486024DEC000/cheats/E0F3CCFAF50065AE.txt`) takes its list of game-data keys (which records hold the
 rupees, the ammunition and the tokens) from [NX2navi-Trainer](https://github.com/Miragui/NX2navi-Trainer) by Miragui (MIT); no code of it is used: the pointer chain,
 the record layout and the key function were found again in the game's code (the game note's "Cheats"). Thanks to them.
@@ -146,3 +144,18 @@ It lives under `dm/host/android/` so the Mac and iPhone builds do not include it
 from Recompia revision `75dae2f2ccdada74e6b8ba12ea7de30560a84221`, whose file carries `SPDX-License-Identifier: GPL-3.0-or-later`.
 The Android adaptation keeps the game's original aspect field and corrects its completed projection. The GPL implementation lives under
 `dm/host/android/` so the Mac and iPhone host builds do not include it; the MIT files retain their own license.
+
+---
+
+## MaliPeanutGPT — Additional Third-Party Components & License Clarification
+
+**Root `LICENSE` (MIT) vs. `GPL-3.0-or-later` Android Distribution:**
+The repository's root [`LICENSE`](../LICENSE) is `MIT` (inherited from `nxnative`), and individual MIT-licensed files retain their MIT terms. However, the compiled Android APK (`libnxhost.so`, `libdmsh_xlate.so`, `libunoodle.so`, `vka_memu.c`, and linked GPL components) is a combined work distributed **as a whole under `GPL-3.0-or-later`**, requiring full corresponding source availability for every distributed APK.
+
+- **ZeroFG** (`dm/peanuts/third_party/zerofg/`, integrated via `dm/gfx/vk_android/vka_zerofg.cpp`): Mali Frame Generation engine by [hy300leosquizz-ctrl](https://github.com/hy300leosquizz-ctrl/ZeroFG), dual-licensed `Apache-2.0 OR GPL-2.0-or-later` (see [`LICENSE`](../dm/peanuts/third_party/zerofg/LICENSE) and [`LICENSE-GPL-2.0`](../dm/peanuts/third_party/zerofg/LICENSE-GPL-2.0)); distributed under `GPL-2.0-or-later` / `GPL-3.0-or-later` compatibility in the Android build.
+- **`bc_decoder`** (`dm/peanuts/third_party/bc_decoder/`, integrated via `dm/gfx/vk_android/vka_bc_dec.cpp`): Software BC1–BC7 texture decoder (`SPDX-License-Identifier: MPL-2.0`; `Copyright © 2022 Skyline Team and Contributors`, `Copyright 2019 The SwiftShader Authors`). Compatible with `GPL-3.0-or-later` under MPL-2.0 §3.3.
+- **ASTC Software Decoder** (`dm/peanuts/third_party/astc/video_core/textures/astc.cpp`, `.h`): `SPDX-License-Identifier: GPL-3.0-or-later` (`Copyright 2026 Eden Emulator Project`) and `SPDX-License-Identifier: Apache-2.0` (`Copyright 2016 The University of North Carolina at Chapel Hill`, FasTC).
+- **Single-Header Utilities** (`dm/peanuts/third_party/`):
+  - `ankerl::unordered_dense` v4.8.1 (`MIT`, `Copyright (c) 2022 Martin Leitner-Ankerl`).
+  - `nlohmann/json` v3.12.0 (`MIT`, `Copyright (c) 2013-2025 Niels Lohmann`).
+  - `stb` (`stb_image.h` v2.28, `stb_image_resize.h`, `stb_image_write.h`, public domain / MIT).

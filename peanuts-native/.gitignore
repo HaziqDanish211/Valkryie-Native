@@ -1,3 +1,7 @@
+# Build outputs (Xcode derived data, produced by the scripts under dm/ios)
+.iosdd/
+.iosdd_mac/
+.iosdd_*/
 .DS_Store
 __pycache__/
 # Made from each shader build's Mac outputs (c1_guard.py, cb_extent.py; the NSP script makes them), not committed
@@ -16,3 +20,30 @@ HANDOFF*.md
 ONDEVICE*.md
 STUTTER-TEST*.md
 *.internal.md
+
+# MaliPeanutGPT local builds, artifacts, captures, logs, and private files
+/.mali-dev/
+/build/
+/build_*/
+/out/
+/.gradle-local/
+/.android-local/
+*.apk
+*.aab
+*.apks
+*.nup
+*.nsp
+*.xci
+*.nca
+*.nvncap
+*.keystore
+*.jks
+*.p12
+*.pem
+prod.keys
+title.keys
+env.txt
+env-*.txt
+ctl.txt
+last-exit.txt
+nxnative-logcat*.txt

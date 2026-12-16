@@ -32,7 +32,6 @@ int nxhost_main(int argc, char **argv);
 #include "vk_android.h"
 #pragma weak nxhost_env_changed
 void nxhost_env_changed(void);
-#pragma weak nxhost_input_env_changed
 #pragma weak nxhost_set_window
 #pragma weak nxhost_vk_selftest
 #pragma weak nxhost_prewarm_progress   // PEANUTS: optional startup shader progress
@@ -44,8 +43,6 @@ void nxhost_prewarm_skip(void);
 #pragma weak nxhost_input_axes
 #pragma weak nxhost_input_motion
 #pragma weak nxhost_input_touch
-#pragma weak nxhost_input_touch2
-#pragma weak nxhost_touch_tune
 #pragma weak nxhost_touch_layout
 #pragma weak nxhost_touch_controls_enable
 #pragma weak nxhost_touch_controls_set
@@ -66,14 +63,19 @@ void nxhost_motion_sens(float factor);
 #pragma weak peanuts_ovl_block   // PEANUTS: dm/peanuts/peanuts_graph.c, in libnxhost: the overlay graph's bars painted by the host every game frame
 void peanuts_ovl_block(int slot, void *px, int w, int h, int stride);   // PEANUTS: its prototype
 #pragma weak nxhost_framegen_set
+#pragma weak nxhost_framegen_set2
+void nxhost_framegen_set2(int engine, int multiplier, int target_rate, int flow_pct, int zfg_mode);
+#pragma weak nxhost_framegen_set3
+void nxhost_framegen_set3(int engine, int fg_mode, int multiplier, int target_rate, int flow_pct, int zfg_mode);
 #pragma weak nxhost_framegen_status
+#pragma weak nxhost_sr_stats
+int nxhost_sr_stats(char *out, int cap);
 #pragma weak nxhost_framegen_enabled   // PEANUTS: requested state for the running display policy
 #pragma weak nxhost_picture_place
 #pragma weak nxhost_fps_cap_set
 #pragma weak nxhost_fps_cap_status
 #pragma weak nxhost_input_device_player
 #pragma weak nxhost_input_device_first
-#pragma weak nxhost_input_device_setup
 #pragma weak nxhost_rumble_callback
 #pragma weak nxhost_rumble_route
 #pragma weak nxhost_fps_limit_set
@@ -87,7 +89,6 @@ void nxhost_fps_hold60_set(int on);   // hle_fpslock.c: a steps framework held a
 #pragma weak nxhost_ctrl_callback
 #pragma weak nxhost_ctrl_state
 #pragma weak nxhost_ctrl_button
-#pragma weak nxhost_exec_program_callback
 
 // ---- Log: the host's stdout and stderr go straight into the log file (nothing is lost when the process dies), and a thread copies new lines to logcat ----
 // At the end of the file the thread sleeps until the file is written (inotify IN_MODIFY), not on a 20 ms timer: the timer woke it 50 times a second for the whole game,
@@ -298,37 +299,6 @@ static void ctrl_changed(void *ctx, int open) {
     if (e) { fprintf(stderr, "[RED] [nxlaunch] controller applet: cannot start its thread: %s: cancel\n", strerror(e)); if (open && nxhost_ctrl_button) nxhost_ctrl_button(0); return; }
     pthread_join(t, NULL);
 }
-// ---- oe::ExecuteProgram (hle_oe.c nxhost_exec_program_callback): another program of the application in a new process ----
-// Called on a plain host thread after the host stopped audio and graphics: GameActivity.executeProgram(index, parameter) starts the relay that waits for this
-// process to end and then starts the program. Accepted, the run's exit record says "stopped" (no unexpected-exit notice) and the log is flushed before the host
-// exits; refused or failed, 0, and the game carries on
-static jclass g_ep_class; static jmethodID g_ep_exec;
-static int exec_program_cb(void *ctx, int index, const void *param, size_t size) {
-    (void)ctx;
-    JNIEnv *env = NULL;
-    JavaVMAttachArgs a = {JNI_VERSION_1_6, "nxexecprog", NULL};
-    if (!g_vm || (*g_vm)->AttachCurrentThread(g_vm, &env, &a) != JNI_OK) { fprintf(stderr, "[RED] [nxlaunch] ExecuteProgram: cannot attach to the VM\n"); return 0; }
-    jbyteArray arr = NULL;
-    if (param && size > 0 && (arr = (*env)->NewByteArray(env, (jsize)size))) (*env)->SetByteArrayRegion(env, arr, 0, (jsize)size, (const jbyte *)param);
-    int ok = (*env)->CallStaticBooleanMethod(env, g_ep_class, g_ep_exec, (jint)index, arr) == JNI_TRUE;
-    if ((*env)->ExceptionCheck(env)) { (*env)->ExceptionDescribe(env); (*env)->ExceptionClear(env); ok = 0; }
-    if (arr) (*env)->DeleteLocalRef(env, arr);
-    (*g_vm)->DetachCurrentThread(g_vm);
-    if (!ok) return 0;
-    if (!atomic_exchange(&g_exit_written, 1)) exit_append("state=stopped\n", 14);
-    fflush(stdout); fflush(stderr);
-    struct timespec ts = {0, 50000000};   // the log thread copies the last lines to logcat
-    nanosleep(&ts, NULL);
-    return 1;
-}
-static void exec_program_setup(JNIEnv *env) {
-    if (!nxhost_exec_program_callback) return;
-    jclass k = (*env)->FindClass(env, "dev/nxnative/android/GameActivity");
-    jmethodID m = k ? (*env)->GetStaticMethodID(env, k, "executeProgram", "(I[B)Z") : NULL;
-    if (!m || (!g_vm && (*env)->GetJavaVM(env, &g_vm) != JNI_OK)) { (*env)->ExceptionClear(env); fprintf(stderr, "[RED] [nxlaunch] ExecuteProgram: no GameActivity.executeProgram: the game stays in this program\n"); return; }
-    g_ep_class = (*env)->NewGlobalRef(env, k); g_ep_exec = m;
-    nxhost_exec_program_callback(exec_program_cb, NULL);
-}
 static void ctrl_setup(JNIEnv *env) {
     if (!nxhost_ctrl_callback) { fprintf(stderr, "[nxlaunch] controller applet: not in this host (it answers at once)\n"); return; }
     jclass k = (*env)->FindClass(env, "dev/nxnative/android/CtrlScreen");
@@ -352,7 +322,6 @@ static int g_win_ready;
 // PEANUTS begin: a start line into the run log with every device address as <lan> (a Peanuts Local join starts with DM_COOP=join:<address>:<port>; run logs
 // are what players attach to issues). The same rule as the host's own log lines (pn_local_ipv4_at)
 static void log_env(const char *k, const char *v) {
-    if (!strncmp(k, "PN_NEXTENDO_", 12)) v = "(hidden)";   // nothing of the Nextendo account reaches a run log: its ID, game token and country (dm/peanuts/net)
     flockfile(stderr);
     fprintf(stderr, "[nxlaunch] env %s=", k);
     for (const char *p = v; *p;) {
@@ -361,24 +330,6 @@ static void log_env(const char *k, const char *v) {
     }
     fputc('\n', stderr);
     funlockfile(stderr);
-}
-// PEANUTS end
-// PEANUTS begin: online play's keys (PN_ONLINE*, PN_NEXTENDO_*) are the launcher's alone (dev.peanuts.online.OnlineEnv, GameActivity.guard): any the process holds before start's own
-// lines are set (the readiness check sets the game's environment first, Native.readiness) are dropped, so none from a file or setting reaches the host
-extern char **environ;
-static int online_key(const char *kv) { return !strncmp(kv, "PN_ONLINE", 9) || !strncmp(kv, "PN_NEXTENDO_", 12); }
-static void drop_online_env(void) {
-    for (int found = 1; found;) {   // unsetenv changes environ: look again from the start after each one
-        found = 0;
-        for (char **e = environ; e && *e; e++) {
-            if (!online_key(*e)) continue;
-            const char *eq = strchr(*e, '='); char *k = strndup(*e, eq ? (size_t)(eq - *e) : strlen(*e));
-            if (!k) return;
-            fprintf(stderr, "[RED] [nxlaunch] env %s was in the process before start: dropped (online play's keys are the launcher's)\n", k);
-            int r = unsetenv(k); free(k); if (r) return;   // never with a PN_ name, but no loop if it were
-            found = 1; break;
-        }
-    }
 }
 // PEANUTS end
 
@@ -393,7 +344,6 @@ JNIEXPORT jint JNICALL Java_dev_nxnative_android_Native_start(JNIEnv *env, jclas
         if (!strncmp(kv, "NX_BUILD_TAG=", 13)) fprintf(stderr, "[nxlaunch] build %s\n", kv + 13);
         free(kv);
     }
-    drop_online_env();   // PEANUTS: only start's own lines carry online play's keys
     for (jsize i = 0, n = (*env)->GetArrayLength(env, envs); i < n; i++) {
         char *kv = jstr(env, (jstring)(*env)->GetObjectArrayElement(env, envs, i)); char *eq = strchr(kv, '=');
         if (eq) { *eq = 0; setenv(kv, eq + 1, 1); log_env(kv, eq + 1); }   // PEANUTS: log_env, no device address in the run log
@@ -405,7 +355,6 @@ JNIEXPORT jint JNICALL Java_dev_nxnative_android_Native_start(JNIEnv *env, jclas
     pthread_mutex_unlock(&g_win_mu);
     exit_record_install(getenv("NX_EXIT_RECORD"));   // before the host thread: the host's crash handler (crash.c) takes this one as the handler before its own
     { const char *tc = getenv("DM_TEST_CRASH"); pthread_t ct; if (tc && !strcmp(tc, "native") && !pthread_create(&ct, NULL, test_crash_thread, NULL)) pthread_detach(ct); }
-    if (nxhost_input_env_changed) nxhost_input_env_changed();   // the touch log switch is read from here on
     if (nxhost_env_changed) nxhost_env_changed();   // the replay's cached switches read the environment again (some were read before it, with the window)
     char *wd = jstr(env, cwd); if (chdir(wd)) fprintf(stderr, "[nxlaunch] chdir %s: %s\n", wd, strerror(errno)); free(wd);
     g_run.argc = (*env)->GetArrayLength(env, args);
@@ -416,7 +365,6 @@ JNIEXPORT jint JNICALL Java_dev_nxnative_android_Native_start(JNIEnv *env, jclas
     text_input_setup(env);
     user_select_setup(env);
     ctrl_setup(env);
-    exec_program_setup(env);
     pthread_attr_t a; pthread_attr_init(&a); pthread_attr_setstacksize(&a, HOST_STACK);
     pthread_t t; int r = pthread_create(&t, &a, host_thread, NULL); pthread_attr_destroy(&a);
     if (r) { fprintf(stderr, "[nxlaunch] cannot start the host thread: %s\n", strerror(r)); return -3; }
@@ -426,16 +374,6 @@ JNIEXPORT jint JNICALL Java_dev_nxnative_android_Native_start(JNIEnv *env, jclas
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_note(JNIEnv *env, jclass cls, jstring line) {   // a launcher line into the same log
     (void)cls; char *s = jstr(env, line); fprintf(stderr, "[nxlaunch] %s\n", s); free(s);
 }
-// PEANUTS begin: a Nextendo game token renewed during the run (dm/peanuts/net/pn_account.c nxhost_nextendo_token; Android's host only). Never logged here
-#pragma weak nxhost_nextendo_token
-void nxhost_nextendo_token(const char *token);
-JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_nextendoToken(JNIEnv *env, jclass cls, jstring token) {
-    (void)cls; if (!token || !nxhost_nextendo_token) return;
-    const char *s = (*env)->GetStringUTFChars(env, token, NULL); if (!s) return;
-    nxhost_nextendo_token(s);
-    (*env)->ReleaseStringUTFChars(env, token, s);
-}
-// PEANUTS end
 
 // ---- Surface, input and lifecycle, forwarded when the host has the entry points ----
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_setSurface(JNIEnv *env, jclass cls, jobject surface) {
@@ -453,10 +391,6 @@ JNIEXPORT jint JNICALL Java_dev_nxnative_android_Native_deviceAdded(JNIEnv *env,
     char *n = name ? jstr(env, name) : NULL; int p = nxhost_input_device_added(device, n, labelled); free(n); return p;
 }
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_deviceRemoved(JNIEnv *env, jclass cls, jint device) { (void)env; (void)cls; if (nxhost_input_device_removed) nxhost_input_device_removed(device); }
-JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_deviceSetup(JNIEnv *env, jclass cls, jint device, jstring map, jfloat dzl, jfloat dzr, jfloat rl, jfloat rr) {
-    (void)cls; if (!nxhost_input_device_setup) return;
-    char *m = map ? jstr(env, map) : NULL; nxhost_input_device_setup(device, m, dzl, dzr, rl, rr); free(m);
-}
 JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_key(JNIEnv *env, jclass cls, jint device, jint keycode, jboolean down) {
     (void)env; (void)cls; return nxhost_input_key ? nxhost_input_key(device, keycode, down) : JNI_FALSE;
 }
@@ -469,16 +403,6 @@ JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_axes(JNIEnv *env, jc
 }
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touch(JNIEnv *env, jclass cls, jint action, jint pointer, jfloat x, jfloat y) {
     (void)env; (void)cls; if (nxhost_input_touch) nxhost_input_touch(action, pointer, x, y);
-}
-// With the contact's size (getTouchMajor / the view's height); an older host takes the touch without it
-JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touch2(JNIEnv *env, jclass cls, jint action, jint pointer, jfloat x, jfloat y, jfloat size) {
-    (void)env; (void)cls;
-    if (nxhost_input_touch2) nxhost_input_touch2(action, pointer, x, y, size);
-    else if (nxhost_input_touch) nxhost_input_touch(action, pointer, x, y);
-}
-// How the on-screen controls feel (input_android.h); an older host keeps its own
-JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touchTune(JNIEnv *env, jclass cls, jint pair, jint diagonal, jboolean dpadSlide, jint method, jint contact) {
-    (void)env; (void)cls; if (nxhost_touch_tune) nxhost_touch_tune(pair, diagonal, dpadSlide, method, contact);
 }
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_touchLayout(JNIEnv *env, jclass cls, jfloat vw, jfloat vh, jfloat px, jfloat py, jfloat pw, jfloat ph) {
     (void)env; (void)cls; if (nxhost_touch_layout) nxhost_touch_layout(vw, vh, px, py, pw, ph);
@@ -524,7 +448,7 @@ JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_audioRouteChanged(JNIEnv
 // The overlay's frame rate (nxhost_fps): fills out (base fps, output fps, frame time ms, frame generation state, images per game frame, GPU ms a frame or -1); false = stale or not in this host
 JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_fps(JNIEnv *env, jclass cls, jfloatArray out) {
     (void)cls; if (!nxhost_fps || !out) return JNI_FALSE;
-    float v[6] = {0, 0, 0, 0, 0, -1}; int n = (*env)->GetArrayLength(env, out); if (n > 6) n = 6;
+    float v[7] = {0, 0, 0, 0, 0, -1, -1}; int n = (*env)->GetArrayLength(env, out); if (n > 7) n = 7;
     int r = nxhost_fps(v, n);
     (*env)->SetFloatArrayRegion(env, out, 0, n, v);
     return r ? JNI_TRUE : JNI_FALSE;
@@ -546,12 +470,23 @@ JNIEXPORT jint JNICALL Java_dev_nxnative_android_Native_overlayState(JNIEnv *env
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_frameGenSet(JNIEnv *env, jclass cls, jboolean on, jint mult, jint target, jint flow) {
     (void)env; (void)cls; if (nxhost_framegen_set) nxhost_framegen_set(on, mult, target, flow);
 }
+JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_frameGenSet2(JNIEnv *env, jclass cls, jint engine, jint mult, jint target, jint flow, jint zfgMode) {
+    (void)env; (void)cls; if (nxhost_framegen_set2) nxhost_framegen_set2(engine, mult, target, flow, zfgMode);
+}
+JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_frameGenSet3(JNIEnv *env, jclass cls, jint engine, jint fgMode, jint mult, jint target, jint flow, jint zfgMode) {
+    (void)env; (void)cls; if (nxhost_framegen_set3) nxhost_framegen_set3(engine, fgMode, mult, target, flow, zfgMode);
+}
 JNIEXPORT jstring JNICALL Java_dev_nxnative_android_Native_frameGenStatus(JNIEnv *env, jclass cls) {
     (void)cls; char buf[300], out[320];
     if (!nxhost_framegen_status) return (*env)->NewStringUTF(env, "-2 not in this host");
     int st = nxhost_framegen_status(buf, sizeof buf);
     snprintf(out, sizeof out, "%d %s", st, buf);
     return (*env)->NewStringUTF(env, out);
+}
+JNIEXPORT jstring JNICALL Java_dev_nxnative_android_Native_srStats(JNIEnv *env, jclass cls) {
+    (void)cls; char buf[256] = {0};
+    if (!nxhost_sr_stats || !nxhost_sr_stats(buf, sizeof buf)) return (*env)->NewStringUTF(env, "SR: OFF");
+    return (*env)->NewStringUTF(env, buf);
 }
 
 // PEANUTS: an unavailable requested-FG interface leaves display selection unrestricted.
@@ -740,6 +675,63 @@ JNIEXPORT jint JNICALL Java_dev_nxnative_android_Native_unpinThreads(JNIEnv *env
     closedir(d);
     return freed;
 }
+// M8B-0C: Runtime CPU topology discovery (allowed mask + per-CPU max kHz) and optional affinity mask
+JNIEXPORT jlongArray JNICALL Java_dev_nxnative_android_Native_cpuTopology(JNIEnv *env, jclass cls) {
+    (void)cls;
+    int n = (int)sysconf(_SC_NPROCESSORS_CONF);
+    if (n <= 0) n = 1;
+    if (n > 64) n = 64;
+    cpu_set_t allowed; CPU_ZERO(&allowed);
+    uint64_t allow_mask = 0;
+    if (!sched_getaffinity(0, sizeof allowed, &allowed)) {
+        for (int c = 0; c < n; c++) if (CPU_ISSET(c, &allowed)) allow_mask |= (1ULL << c);
+    } else {
+        allow_mask = (n == 64) ? ~0ULL : ((1ULL << n) - 1ULL);
+    }
+    jlongArray arr = (*env)->NewLongArray(env, n + 1);
+    if (!arr) return NULL;
+    jlong buf[65];
+    buf[0] = (jlong)allow_mask;
+    for (int c = 0; c < n; c++) buf[c + 1] = (jlong)cpu_max_khz(c);
+    (*env)->SetLongArrayRegion(env, arr, 0, n + 1, buf);
+    return arr;
+}
+JNIEXPORT jint JNICALL Java_dev_nxnative_android_Native_applyAffinityMask(JNIEnv *env, jclass cls, jlong mask) {
+    (void)env; (void)cls;
+    int n = (int)sysconf(_SC_NPROCESSORS_CONF);
+    if (n <= 0) n = 1;
+    if (n > 64) n = 64;
+    cpu_set_t allowed; CPU_ZERO(&allowed);
+    uint64_t allow_mask = 0;
+    if (!sched_getaffinity(0, sizeof allowed, &allowed)) {
+        for (int c = 0; c < n; c++) if (CPU_ISSET(c, &allowed)) allow_mask |= (1ULL << c);
+    } else {
+        allow_mask = (n == 64) ? ~0ULL : ((1ULL << n) - 1ULL);
+    }
+    uint64_t eff = (mask <= 0) ? allow_mask : (((uint64_t)mask) & allow_mask);
+    if (!eff) eff = allow_mask;
+    cpu_set_t target; CPU_ZERO(&target);
+    for (int c = 0; c < n; c++) if ((eff >> c) & 1ULL) CPU_SET(c, &target);
+    DIR *d = opendir("/proc/self/task");
+    if (!d) return -errno;
+    int placed = 0, first_err = 0;
+    struct dirent *e;
+    while ((e = readdir(d))) {
+        int tid = atoi(e->d_name); if (tid <= 0) continue;
+        char path[64], name[32] = ""; snprintf(path, sizeof path, "/proc/self/task/%d/comm", tid);
+        FILE *f = fopen(path, "r"); if (!f) continue;
+        if (!fgets(name, sizeof name, f)) name[0] = 0; fclose(f);
+        name[strcspn(name, "\n")] = 0;
+        if (strcmp(name, "vk-replay") && strcmp(name, "vk-enc") && strncmp(name, "0x", 2)) continue;
+        cpu_set_t cur;
+        if (!sched_getaffinity(tid, sizeof cur, &cur) && CPU_EQUAL(&cur, &target)) continue;
+        if (sched_setaffinity(tid, sizeof target, &target) == 0) placed++;
+        else if (!first_err) first_err = errno;
+    }
+    closedir(d);
+    if (placed == 0 && first_err != 0) return -first_err;
+    return placed;
+}
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_fpsLimitSet(JNIEnv *env, jclass cls, jint fps) { (void)env; (void)cls; if (nxhost_fps_limit_set) nxhost_fps_limit_set(fps); }
 // Full game speed at low frame rates, live from the in-game panel (Native.decoupleSet)
 JNIEXPORT void JNICALL Java_dev_nxnative_android_Native_decoupleSet(JNIEnv *env, jclass cls, jboolean on) { (void)env; (void)cls; if (nxhost_fps_decouple_set) nxhost_fps_decouple_set(on ? 1 : 0); }
@@ -774,6 +766,20 @@ void nxhost_graphics_mode_set(int scale, int opmode);   // hle_oe.c: -1 = the ga
 JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_graphicsModeSet(JNIEnv *env, jclass cls, jint scale, jint opmode) {
     (void)env; (void)cls; if (!nxhost_graphics_mode_set) return JNI_FALSE;
     nxhost_graphics_mode_set(scale, opmode); return JNI_TRUE;
+}
+// The same with the graphics size of a game whose size gate draws below its scales (Native.graphicsStateSet): scale, mode and size together, one round of notifications
+#pragma weak nxhost_graphics_set
+void nxhost_graphics_set(int scale, int opmode, int w, int h);   // hle_oe.c: 0x0 = the game's own size
+JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_graphicsStateSet(JNIEnv *env, jclass cls, jint scale, jint opmode, jint w, jint h) {
+    (void)env; (void)cls; if (!nxhost_graphics_set) return JNI_FALSE;
+    nxhost_graphics_set(scale, opmode, w, h); return JNI_TRUE;
+}
+// Resolution and Upscaling quality of a game with a render_cfg row, live from the in-game panel (Native.renderSet): the host keeps the setting pending and posts notification 31
+#pragma weak nxhost_render_set
+void nxhost_render_set(int outh, int pct, int quality);   // hle_render.c: -1 keeps one
+JNIEXPORT jboolean JNICALL Java_dev_nxnative_android_Native_renderSet(JNIEnv *env, jclass cls, jint outh, jint pct, jint quality) {
+    (void)env; (void)cls; if (!nxhost_render_set) return JNI_FALSE;
+    nxhost_render_set(outh, pct, quality); return JNI_TRUE;
 }
 // Dynamic resolution, live from the in-game panel (Native.drsSet)
 #pragma weak nxhost_drs_set

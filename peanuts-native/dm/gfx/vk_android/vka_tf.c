@@ -66,7 +66,7 @@ static vka_shader *make_variant(vka_shader *s, const vka_tf_layout *lay, char *e
     int ok = o != NULL; free(w); free(o);
     if (ok && (v = calloc(1, sizeof *v))) {
         *v = *s; memset(v->mods, 0, sizeof v->mods); memset(v->frz, 0, sizeof v->frz); v->vin = v->fout = NULL; v->img = NULL; v->tex = NULL; v->gslink = NULL;
-        v->gs_claim = VK_NULL_HANDLE; v->memu_d = NULL; v->key = s->key ^ VKA_TF_KEY_XOR;
+        v->gs_claim = VK_NULL_HANDLE; v->memu_d = NULL; v->clip = NULL; atomic_store_explicit(&v->clip_insp, 0, memory_order_relaxed); v->clip_info = NULL; v->key = s->key ^ VKA_TF_KEY_XOR;
     } else if (ok) snprintf(err, errn, "no memory");
     return v;
 }
@@ -250,6 +250,7 @@ static void tf_copy_barrier(VkCommandBuffer cb) {   // PEANUTS: every later read
                        VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT | VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_TRANSFORM_FEEDBACK_WRITE_BIT_EXT);
 }
 // PEANUTS end
+int vka_tf_pending(void) { return g_npend > 0; }
 void vka_tf_flush(VkCommandBuffer cb) {
     if (!g_npend) return;
     // PEANUTS: order transform feedback writes before transfer reads (pass-end barrier no longer drains ALL_COMMANDS)
@@ -294,4 +295,3 @@ void vka_tf_state(const p_tf_state *s, VkCommandBuffer cb) {
     if (g_tf_bar_owed) { g_tf_bar_owed = 0; tf_copy_barrier(cb); }   // PEANUTS(upstream-candidate)
 }
 #endif
-int vka_tf_pending(void) { return g_npend > 0; }   // VALKRYIE (MaliPeanutGPT MB-6 G5B): any transform feedback captures await flush (vka_draw.c, Mali staging)

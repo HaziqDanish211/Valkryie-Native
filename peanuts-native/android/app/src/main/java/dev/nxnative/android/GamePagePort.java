@@ -85,15 +85,8 @@ public final class GamePagePort {
 
     /** Whether the game is one of upstream's list (its page has upstream's rows) */
     private static boolean listed(MainActivity a, Game g) {
-        for (Game x : Game.load(a)) if (x.gameDir.equals(g.gameDir) && !GameList.otherProgram(x.titleId, g.titleId, g.gameDir)) return true;   // not another game of a collection's .nup
+        for (Game x : Game.load(a)) if (x.gameDir.equals(g.gameDir)) return true;
         return false;
-    }
-
-    /** The games of upstream's list as {title ID, name, game folder, pack folder}, in its order, for a page outside MainActivity (dev.peanuts.mods.ModShareActivity) */
-    public static java.util.List<String[]> games(Context c) {
-        java.util.List<String[]> out = new java.util.ArrayList<>();
-        for (Game g : Game.load(c)) out.add(new String[] {g.titleId, g.name, g.gameDir, g.packDir});
-        return out;
     }
 
     private static Game byTitle(Context c, String titleId) {
@@ -101,20 +94,12 @@ public final class GamePagePort {
         return null;
     }
 
-    /** The save folder the game's next start uses (Folders.save) and whether it was picked in Folders ("true" / "false"): the control interface's status file */
-    public static String[] saveFolder(Context c, String titleId, String gameDir) {
-        return new String[] {Folders.save(c, titleId, gameDir).getPath(), String.valueOf(Prefs.folder(c, "save_" + titleId) != null)};
-    }
-
     /**
      * A game's page at its Build area (dev.peanuts.ui.GameSheet.open: a cover's tap on a game without a build, Update shaders, a stopped build's Open the game
      * page): the game in upstream's list, else a page made for the game the library found (its .nup, dump folder or base file as the game's folder until the
      * build lists it). Nothing when the library does not know the game
      */
-    public static void openBuild(android.app.Activity act, String titleId) { open(act, titleId, dev.peanuts.ui.GameAreas.BUILD); }
-
-    /** A game's page by its title ID, at an area (null: on its tiles): Settings › About › Games' Open game page opens a ready game on its tiles */
-    public static void open(android.app.Activity act, String titleId, String area) {
+    public static void openBuild(android.app.Activity act, String titleId) {
         if (!(act instanceof MainActivity) || titleId == null) return;
         MainActivity a = (MainActivity) act;
         Game g = byTitle(a, titleId);
@@ -123,7 +108,7 @@ public final class GamePagePort {
             if (t == null) return;
             g = new Game(titleId.toUpperCase(java.util.Locale.ROOT), t[0], t[1], "");
         }
-        dev.peanuts.ui.GamePage.openAt(area);
+        dev.peanuts.ui.GamePage.openAt(dev.peanuts.ui.GameAreas.BUILD);
         dev.peanuts.ui.BottomScreen.page(a);   // off Home: the second screen explains the page, as from a held cover
         a.gameSettings(g);
     }

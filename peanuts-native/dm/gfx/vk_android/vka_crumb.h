@@ -1,8 +1,3 @@
-/* VALKRYIE: ported from MaliPeanutGPT (https://github.com/Elphari97/MaliPeanutGPT), file introduced in commit
- * 8ee1d468d0b2efd1e51bcbdb0af672500765d495 by Lydang (2026-12-07), taken at source tag community-preview-2-src-8f398251.
- * Licence: GPL-3.0-or-later, as MaliPeanutGPT distributes its project as a whole (README, "Credits & Licenses"); the nxnative MIT notice
- * its root LICENSE carries is preserved in peanuts-native/NOTICE. Record: docs/integration/FOUNDATIONS.md, docs/integration/BREADCRUMBS.md.
- * Local changes are marked "VALKRYIE:". */
 #ifndef VKA_CRUMB_H
 #define VKA_CRUMB_H
 

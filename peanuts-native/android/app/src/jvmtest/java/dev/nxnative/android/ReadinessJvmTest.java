@@ -65,14 +65,6 @@ public final class ReadinessJvmTest {
         List<Readiness.Check> aliasMaps = Readiness.evaluate(Readiness.merge(all + "memory.placedUsable=0\nmemory.fdAlias=1\n", 14.66, 36), rows);
         check(!Readiness.any(aliasMaps, Readiness.Status.FAIL), "tested exported alias rescues failed placed maps");
         // PEANUTS end
-        // VALKRYIE begin: the AHardwareBuffer alias (from Valhall Native) counts only when the GPU sees the CPU's writes through it and the CPU the GPU's
-        String noPlaced = all.replace("ext.VK_EXT_map_memory_placed=1\nfeature.memoryMapPlaced=1\n", "");
-        check(Readiness.any(Readiness.evaluate(Readiness.merge(noPlaced, 14.66, 36), rows), Readiness.Status.FAIL), "no placed maps and no alias fail");
-        List<Readiness.Check> ahbMaps = Readiness.evaluate(Readiness.merge(noPlaced + "memory.fdAlias=0\nmemory.ahbAlias=1\nmemory.ahbGpuCoherent=1\n", 14.66, 36), rows);
-        check(!Readiness.any(ahbMaps, Readiness.Status.FAIL) && ahbMaps.stream().anyMatch(c -> c.status == Readiness.Status.PASS && c.message.contains("AHardwareBuffer")), "a GPU-coherent AHardwareBuffer alias stands in for placed maps: " + ahbMaps);
-        List<Readiness.Check> ahbIncoherent = Readiness.evaluate(Readiness.merge(noPlaced + "memory.fdAlias=0\nmemory.ahbAlias=1\nmemory.ahbGpuCoherent=0\n", 14.66, 36), rows);
-        check(Readiness.any(ahbIncoherent, Readiness.Status.FAIL), "an AHardwareBuffer alias the GPU does not see coherently does not");
-        // VALKRYIE end
         check(Readiness.summary("0123456789ABCDEF", f, l).startsWith("[readiness] 0123456789ABCDEF: PASS; Test GPU, Vulkan 1.4.295; driver Test driver (v1 = one), driver ID 8"), "summary " + Readiness.summary("0123456789ABCDEF", f, l));
 
         // Missing: a required row fails, a degraded one warns, a degraded row of a failed fact is left out, a host need fails once per title
@@ -112,9 +104,6 @@ public final class ReadinessJvmTest {
         java.util.Set<String> paths = new java.util.HashSet<>(List.of("DM_SAVE", "DM_ROMFS", "HOME"));
         String[] ge = Readiness.gameEnv(List.of("DM_VK_DRIVER=/d/turnip", "DM_SAVE=/x", "FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=1", "TU_DEBUG=startup", "HOME=/h", "DM_VK_DRIVER=system"), paths);
         check(String.join(",", ge).equals("DM_VK_DRIVER=/d/turnip,FD_DEV_FEATURES=enable_tp_ubwc_flag_hint=1,TU_DEBUG=startup,DM_VK_DRIVER=system"), "gameEnv: " + String.join(",", ge));
-        // PEANUTS: online play's keys never reach the check's environment, which is set in the game's process before start (OnlineEnv, GameActivity.guard)
-        ge = Readiness.gameEnv(List.of("PN_ONLINE=1", "PN_NEXTENDO_SERVER=192.0.2.1", " PN_NEXTENDO_PIN=h=00", "PN_NET_TRACE=1", "DM_VK_DRIVER=system"), paths);
-        check(String.join(",", ge).equals("PN_NET_TRACE=1,DM_VK_DRIVER=system"), "gameEnv without online play's keys: " + String.join(",", ge));
         java.util.Set<String> known = new java.util.HashSet<>(List.of("DM_VK_PSO_ASYNC", "DM_VK_DRIVER", "DM_LANG", "DM_OVERLAY"));
         check(Readiness.unknownSwitches(List.of("DM_VK_PS0_ASYNC=1", "DM_LANG=fr", "FD_DEV_FEATURES=x", "DM_VK_PS0_ASYNC=2", "DM_NOPE=1"), known).equals(List.of("DM_VK_PS0_ASYNC", "DM_NOPE")),
                 "unknownSwitches: only DM_ names, once each");
