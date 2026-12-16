@@ -8,7 +8,8 @@ package dev.peanuts.ui;
 final class AboutData {
     private AboutData() {}
 
-    static final String REPO = "https://github.com/Elphari97/MaliPeanutGPT";
+    static final String REPO = "https://github.com/HaziqDanish211/Valkryie-Native";   // VALKRYIE: Valkryie Native's repository (MaliPeanutGPT: Elphari97/MaliPeanutGPT); its tree is under peanuts-native/
+    static final String MALI_REPO = "https://github.com/Elphari97/MaliPeanutGPT";
     static final String UPSTREAM_REPO = "https://github.com/igawa6/peanuts-native";
     static final String CONTRIBUTORS = UPSTREAM_REPO + "/graphs/contributors";
 
@@ -24,23 +25,24 @@ final class AboutData {
 
     /** Built on: name, what it is, its license, its page */
     static final String[][] BUILT_ON = {
+            {"MaliPeanutGPT", "Lydang", "GPL-3.0-or-later", MALI_REPO},
             {"Peanuts Native", "igawa6", "GPL-3.0-or-later", UPSTREAM_REPO},
             {"Banana Native", "moceure", "GPL-3.0-or-later", "https://git.eden-emu.dev/moceure/BananaNative"},
             {"nxnative", "seedds", "MIT", "https://github.com/seedds/nxnative"},
             {"Eden Duo", "The companions' runtime", "Its notice", "https://github.com/igawa6/eden-duo"},
-            {"All notices", "This app's license notice", "Read", REPO + "/blob/main/android/NOTICE.md"},
+            {"All notices", "This app's license notice", "Read", REPO + "/blob/main/peanuts-native/android/NOTICE.md"},
     };
 
     /** In the app: name, what it does here, its license, its notice */
     static final String[][] THIRD_PARTY = {
             {"ZeroFG", "Mali Frame Generation engine", "GPL-2.0-or-later", "https://github.com/hy300leosquizz-ctrl/ZeroFG"},
-            {"bc_decoder", "Software BCn texture decoder (Skyline / SwiftShader)", "MPL-2.0", REPO + "/blob/main/dm/third_party/README.md"},
-            {"Frame generation", "From Eden and lsfg-vk", "GPL-3.0-or-later", REPO + "/blob/main/android/NOTICE.md"},
-            {"FidelityFX FSR 1", "The FSR upscaler", "MIT", REPO + "/blob/main/dm/third_party/README.md"},
-            {"libadrenotools", "Loads a custom GPU driver", "BSD-2", REPO + "/blob/main/dm/third_party/README.md"},
-            {"Zstandard", "Unpacks the shader library", "BSD", REPO + "/blob/main/dm/third_party/README.md"},
-            {"Noto Sans", "The font games fall back to", "OFL-1.1", REPO + "/blob/main/dm/third_party/README.md"},
-            {"Ryujinx", "Shader translation, the default Miis", "MIT", REPO + "/blob/main/dm/third_party/README.md"},
+            {"bc_decoder", "Software BCn texture decoder (Skyline / SwiftShader)", "MPL-2.0", REPO + "/blob/main/peanuts-native/dm/third_party/README.md"},
+            {"Frame generation", "From Eden and lsfg-vk", "GPL-3.0-or-later", REPO + "/blob/main/peanuts-native/android/NOTICE.md"},
+            {"FidelityFX FSR 1", "The FSR upscaler", "MIT", REPO + "/blob/main/peanuts-native/dm/third_party/README.md"},
+            {"libadrenotools", "Loads a custom GPU driver", "BSD-2", REPO + "/blob/main/peanuts-native/dm/third_party/README.md"},
+            {"Zstandard", "Unpacks the shader library", "BSD", REPO + "/blob/main/peanuts-native/dm/third_party/README.md"},
+            {"Noto Sans", "The font games fall back to", "OFL-1.1", REPO + "/blob/main/peanuts-native/dm/third_party/README.md"},
+            {"Ryujinx", "Shader translation, the default Miis", "MIT", REPO + "/blob/main/peanuts-native/dm/third_party/README.md"},
             {"nx2android", "Some fixes, adapted", "MIT", "https://github.com/shirai91/nx2android"},
             {"vee", "The Miis' colours and face layout", "MIT", "https://github.com/j0lol/vee"},
             {"bcdec", "Unpacks the Mii parts' textures", "MIT", "https://github.com/iOrange/bcdec"},

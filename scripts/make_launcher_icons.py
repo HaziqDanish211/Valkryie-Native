@@ -8,7 +8,9 @@ Writes into peanuts-native/android/app/src/peanuts/res/:
   logo's longest side at 56 % (inside the 66 dp safe zone; the background colour is ic_launcher_background in
   values/mali_branding.xml);
 - drawable-nodpi/ic_valkryie_launcher_mono.png: the same shape in white, for the themed (monochrome) icon;
-- mipmap-*/ic_launcher.png and ic_launcher_round.png: legacy square and round icons on white.
+- mipmap-*/ic_launcher.png and ic_launcher_round.png: legacy square and round icons on white;
+- drawable-nodpi/ic_valkryie_inapp.png: the badge in the app's header and About page (256 px, logo at 80 %; Ui.badge and PUi.badge draw
+  it on white with rounded corners).
 """
 import sys
 from pathlib import Path
@@ -47,4 +49,5 @@ for dpi, px in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xx
     rnd = canvas(big, 0.62, bg=(255, 255, 255, 255))
     rnd.putalpha(mask)
     rnd.resize((px, px), Image.LANCZOS).save(RES / f'mipmap-{dpi}/ic_launcher_round.png', optimize=True)
+canvas(256, 0.80).save(RES / 'drawable-nodpi/ic_valkryie_inapp.png', optimize=True)
 print('icons written under', RES)

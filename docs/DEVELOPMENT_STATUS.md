@@ -188,13 +188,13 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
    - ooz licence;
    - kits;
    - the Valhall driver binary, which stays excluded.
-4. Branding: label "Valkryie Native" and the Valkryie launcher icon (the user's logo, `docs/branding/valkryie-logo.png`) are in. The build tag (`NX_BUILD_TAG=MaliPeanutGPT-0.1.11-dev`) and in-app artwork are still MaliPeanutGPT's. The application ID is now `dev.valkryie.android[.<suffix>]` (ADR 0002); upstream docs and adb scripts that name `dev.nxnative.android…` refer to Peanuts installs (scripts take `--app`).
+4. Branding: label "Valkryie Native", the launcher icon and the in-app badge (the user's logo, `docs/branding/valkryie-logo.png`), the name and build name ("Valkryie-Native-0.1.11-dev") in the header and About, and a blue app theme from the logo (Classic day and night) are in. The "Peanuts cracked" artwork on About is still Peanuts'. The application ID is now `dev.valkryie.android[.<suffix>]` (ADR 0002); upstream docs and adb scripts that name `dev.nxnative.android…` refer to Peanuts installs (scripts take `--app`).
 5. Committed and pushed to `main` (`6b5a97f5` import, `5a6015ce` project files, `920f708d` Phase 0/1 records). The temporary `phase1/foundation` branch was fast-forwarded into `main` and deleted at the user's request (work happens on `main` only). Upstream comparison tags and remotes stay local.
 
 ## Next Action (Phase 2)
 
 1. FC 27 on the new base: frame rate against MaliPeanutGPT's own APK on the same phone (`upload_opt`/`arch_opt` differ).
 2. If it matches MaliPeanutGPT: other games the user owns, on the new base.
-3. Branding (build tag, in-app artwork), then the remaining component plan items that do not depend on Valhall (MaliPeanutGPT already carries ZeroFG and its Mali diagnostics).
+3. Remaining artwork (About's "Peanuts cracked"), then the remaining component plan items that do not depend on Valhall (MaliPeanutGPT already carries ZeroFG and its Mali diagnostics).
 
 Each change lands as one attributed commit with notices updated.

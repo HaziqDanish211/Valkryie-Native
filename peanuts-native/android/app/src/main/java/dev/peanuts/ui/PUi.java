@@ -517,14 +517,14 @@ public final class PUi {
         return r;
     }
 
-    /** MaliPeanutGPT badge with 14dp rounded corners (Home's header / About) */
+    /** Valkryie Native badge with 14dp rounded corners (Home's header / About) */
     public static ImageView badge(Context c, int sizeDp) {
         ImageView v = new ImageView(c);
-        v.setImageDrawable(c.getDrawable(R.drawable.ic_malipeanutgpt_inapp));
+        v.setImageDrawable(c.getDrawable(R.drawable.ic_valkryie_inapp));
         float r = dp(c, 14);
         GradientDrawable g = new GradientDrawable();
         g.setShape(GradientDrawable.RECTANGLE);
-        g.setColor(0xFF060004);
+        g.setColor(0xFFFFFFFF);   // VALKRYIE: white behind the Valkryie logo, as on the launcher icon (MaliPeanutGPT: 0xFF060004)
         g.setCornerRadius(r);
         v.setBackground(g);
         v.setOutlineProvider(new android.view.ViewOutlineProvider() {

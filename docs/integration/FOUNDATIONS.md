@@ -121,6 +121,7 @@ Derived from the research report §7. Every row that lands needs:
 | 2026-12-16 | `e0d6455d` | **Base replaced: `peanuts-native/` = MaliPeanutGPT** (user decision, [ADR 0003](../decisions/0003-malipeanutgpt-base.md)) | B, malipeanutgpt `8f398251`, Lydang (on Peanuts 0.1.11 `663e598b`) | Byte-identical subtree, history merged as second parent; every earlier row's code left with the old tree (Valhall's AHB alias and BC decode removed; Valkryie's B ports replaced by MaliPeanutGPT's originals) |
 | 2026-12-16 | `0a5202dd` | Application ID `dev.valkryie.android` re-applied (ADR 0002) | — | `build.gradle` keeps MaliPeanutGPT's `nxFullPackageId`, default prefix `dev.valkryie.android`, label "Valkryie Native"; `pack_worker.c` by uid; `log_digest.py` |
 | 2026-12-16 | `9730801f` | Valkryie launcher icon (Valkryie local change) | — (the user's logo) | `src/peanuts/res`: adaptive foreground and monochrome PNGs, white `ic_launcher_background`, legacy mipmaps; MaliPeanutGPT's `ic_mali_launcher_foreground.png` removed; made by `scripts/make_launcher_icons.py` |
+| 2026-12-16 | UICOMMIT | Valkryie in-app branding and blue theme (Valkryie local change) | — | `Ui`/`PUi.badge`: `ic_valkryie_inapp` on white; `MainActivity`, `AboutPage`: "Valkryie Native"; `build.gradle` `nxPeanutsId` "Valkryie-Native-…"; `AboutData.REPO` this repository (+ MaliPeanutGPT credited); `bn_*` and `pn_classic_*` day/night colours blue; `BananaBackgroundView` peanuts tinted; MaliPeanutGPT's `ic_malipeanutgpt_inapp`/`_badge` PNGs removed |
 
 ## Syncing upstream
 

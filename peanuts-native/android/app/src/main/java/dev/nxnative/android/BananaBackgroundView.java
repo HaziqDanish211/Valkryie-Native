@@ -41,6 +41,7 @@ public final class BananaBackgroundView extends View implements Choreographer.Fr
         baseAlpha = night ? 40 : 72;   // low contrast: text and buttons stay readable
         paint.setAlpha(baseAlpha);
         shard.setColor(getContext().getColor(R.color.bn_banana_deep));
+        paint.setColorFilter(new android.graphics.PorterDuffColorFilter(getContext().getColor(R.color.bn_banana_deep), android.graphics.PorterDuff.Mode.SRC_IN));   // VALKRYIE: the peanuts in the theme's blue, not their own brown
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 

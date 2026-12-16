@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- VALKRYIE: the screen, cards, buttons and text in the blues of the Valkryie Native logo (Banana Native's cream/brown and banana yellow before);
+         the leaf, danger marks keep their colours. Copied into peanuts/res/values*/peanuts_classic_colors.xml (peanuts/tests/test_themes.py) -->
     <!-- The icon's background (deep green) behind the banana -->
     <color name="ic_launcher_background">#FF1E5B3A</color>
 
     <!-- The launcher's palette (Ui.java, themes.xml): ripe banana, cream, peel brown and the icon's leaf green. values-night has the dark set -->
-    <color name="bn_bg">#FFFFF6E0</color>            <!-- the screen: cream -->
-    <color name="bn_card">#FFFFFDF6</color>          <!-- cards and dialogs -->
-    <color name="bn_card_stroke">#FFF1DFAE</color>
-    <color name="bn_tint">#FFFFF0C2</color>          <!-- tonal buttons, icon tiles, chips -->
-    <color name="bn_banana">#FFFFD43B</color>        <!-- primary buttons -->
-    <color name="bn_banana_deep">#FFF2B705</color>
-    <color name="bn_on_banana">#FF3B2611</color>     <!-- text on banana yellow (both modes) -->
-    <color name="bn_text">#FF3B2A1A</color>
-    <color name="bn_text_2">#FF7A6347</color>
-    <color name="bn_accent">#FF9A6400</color>        <!-- check boxes, switches, dialog buttons: a deep gold that reads on cream -->
+    <color name="bn_bg">#FFEAF2FF</color>            <!-- the screen: pale blue -->
+    <color name="bn_card">#FFF8FBFF</color>          <!-- cards and dialogs -->
+    <color name="bn_card_stroke">#FFC6D9F5</color>
+    <color name="bn_tint">#FFDCE9FF</color>          <!-- tonal buttons, icon tiles, chips -->
+    <color name="bn_banana">#FF4FA8FF</color>        <!-- primary buttons: the logo's blue -->
+    <color name="bn_banana_deep">#FF1A5CFF</color>
+    <color name="bn_on_banana">#FF06142B</color>     <!-- text on banana yellow (both modes) -->
+    <color name="bn_text">#FF0E1B33</color>
+    <color name="bn_text_2">#FF45597A</color>
+    <color name="bn_accent">#FF1A5CFF</color>        <!-- check boxes, switches, dialog buttons: a deep blue that reads on the pale blue -->
     <color name="bn_leaf">#FF1E5B3A</color>
     <color name="bn_on_leaf">#FFFFF6E0</color>
     <color name="bn_danger">#FFB83A12</color>
