@@ -345,20 +345,14 @@ public final class MainActivity extends Activity {
         overlayRow = new Ui.Setting(this, "👀", "Overlay", v -> overlayItems())
                 .toggle(this, Prefs.overlay(this), (b, on) -> { Prefs.overlay(this, on); refreshSettings(); });
         play.addView(overlayRow.view);
-        Ui.Setting touch = new Ui.Setting(this, "🎮", "On-screen controls", null).chevron(this);
-        touch.view.setOnClickListener(v -> new PadFocus.Builder(this).setTitle("On-screen controls")
-                .setSingleChoiceItems(TouchControls.MODE_NAMES, TouchControls.mode(this), (d, w) -> { TouchControls.mode(this, w); touch.value(touchLabel(w)); d.dismiss(); })
-                .setNegativeButton("Cancel", null).show());
-        touch.value(touchLabel(TouchControls.mode(this)));
-        ctl.addView(touch.view);
+        ctl.addView(new Ui.Setting(this, "🎮", "On-screen controller", v -> TouchPage.open(this)).chevron(this)   // VALKRYIE (Peanuts 0.2.2.1): its own page: layout, when it shows, look and feel
+                .value("Layout, when it shows, size, opacity and vibration").view);
         Ui.Setting rot = new Ui.Setting(this, "🔄", "Screen rotation", null).chevron(this);
         rot.view.setOnClickListener(v -> new PadFocus.Builder(this).setTitle("Screen rotation")
                 .setSingleChoiceItems(Prefs.ROTATION_NAMES, Prefs.rotationAuto(this) ? 1 : 0, (d, w) -> { Prefs.rotationAuto(this, w == 1); rot.value(rotationLabel(w == 1)); d.dismiss(); })
                 .setNegativeButton("Cancel", null).show());
         rot.value(rotationLabel(Prefs.rotationAuto(this)));
         play.addView(rot.view);
-        ctl.addView(new Ui.Setting(this, "🔘", "Show / hide button", null).toggle(this, TouchControls.toggleButton(this), (b, on) -> TouchControls.toggleButton(this, on))
-                .value("The small button at the top centre that hides the on-screen controls").view);
         // How a controller opens the in-game panel (PadPanel); the panel opens by touch with a swipe in from the right edge or Back
         Ui.Setting padPanel = new Ui.Setting(this, "🎛️", "Controller: in-game panel", null).chevron(this);
         padPanel.view.setOnClickListener(v -> new PadFocus.Builder(this).setTitle("Open the in-game panel with a controller")
@@ -1708,7 +1702,6 @@ public final class MainActivity extends Activity {
     private static String padPanelLabel(int v) {
         return PadPanel.OPEN_NAMES[v] + ". By touch: swipe in from the left edge, or the right edge for the quick menu, or Back";   // PEANUTS: the in-game menus (InGamePanel)
     }
-    private static String touchLabel(int m) { return m == TouchControls.MODE_AUTO ? "Auto: hidden while a controller is connected" : TouchControls.MODE_NAMES[m]; }
     private static String rotationLabel(boolean auto) { return auto ? "Automatic: the game follows the phone's rotation, portrait too" : "Landscape: the game window stays horizontal on a phone"; }
     /** A default's choice in Settings (no "Default" entry: this is the default) */
     private void pick(String title, String[] items, int cur, java.util.function.IntConsumer set) {

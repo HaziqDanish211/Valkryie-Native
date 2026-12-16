@@ -233,12 +233,32 @@ bool nxhost_input_axes(int device, const int *axes, const float *values, int n) 
 bool nxhost_input_axis(int device, int axis, float value) { return nxhost_input_axes(device, &axis, &value, 1); }
 void nxhost_input_deadzone(float dz) { pthread_mutex_lock(&g_mu); g_dz = dz < 0 ? 0 : dz > 0.9f ? 0.9f : dz; pthread_mutex_unlock(&g_mu); }
 
-void nxhost_input_touch(int action, int id, float x, float y) {
+// VALKRYIE: from Peanuts Native 0.2.2.1 (b208b0cc): a touch with its contact size, and the controls' feel (the launcher's On-screen controller page).
+// The launcher sends the feel before the game's log exists (Native.start), so it is logged with the next touch, as upstream does
+static int g_feel_said;   // under g_mu
+void nxhost_input_touch2(int action, int id, float x, float y, float size) {
     pthread_mutex_lock(&g_mu); touch_once();
     if (g_held) { pthread_mutex_unlock(&g_mu); return; }
-    int r = nxin_touch_event(&g_touch, action, id, x, y);
+    if (!g_feel_said) {
+        static const char *const how[3] = {"finger point", "contact area", "both"};
+        const nxin_touch *t = &g_touch;
+        LOG("input: on-screen controls feel: two buttons at once %d %%, D-pad diagonals %d %%, D-pad slide %s, %s, contact size %d %%",
+            t->pair, t->diagonal, t->dpad_slide ? "on" : "off", how[t->method], t->contact);
+        g_feel_said = 1;
+    }
+    int r = nxin_touch_event2(&g_touch, action, id, x, y, size);
     if (r & 1) publish_touch_pad();
     if (r & 2) publish_fingers();
+    pthread_mutex_unlock(&g_mu);
+}
+void nxhost_input_touch(int action, int id, float x, float y) { nxhost_input_touch2(action, id, x, y, 0); }
+void nxhost_touch_tune(int pair, int diagonal, bool dpad_slide, int method, int contact) {
+    pthread_mutex_lock(&g_mu); touch_once();
+    const nxin_touch *t = &g_touch;
+    int was[5] = {t->pair, t->diagonal, t->dpad_slide, t->method, t->contact};
+    nxin_touch_tune(&g_touch, pair, diagonal, dpad_slide, method, contact);
+    int now[5] = {t->pair, t->diagonal, t->dpad_slide, t->method, t->contact};
+    if (memcmp(was, now, sizeof was)) g_feel_said = 0;
     pthread_mutex_unlock(&g_mu);
 }
 void nxhost_touch_layout(float vw, float vh, float px, float py, float pw, float ph) {

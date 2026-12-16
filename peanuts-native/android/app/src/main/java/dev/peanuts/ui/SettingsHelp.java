@@ -60,8 +60,7 @@ public final class SettingsHelp {
         put(m, "Overlay", "Shows the frame rate and other values over the game. Tap the row to pick what it shows.", "On");
         // Controls
         put(m, "Button mapping", "Which button of your controller presses which Switch button. A game can have its own.", null);
-        put(m, "On-screen controls", "When the touch controls show over the game.", "Auto");
-        put(m, "Show / hide button", "The small button at the top centre of the game that hides the on-screen controls.", "On");
+        put(m, "On-screen controller", "The touch controls over the game: their layout, when they show, their size and opacity, and vibration.", null);   // VALKRYIE (Peanuts 0.2.2.1)
         put(m, "Controller: in-game panel", "How a controller opens the in-game menus: pressed, the game menu; held, the quick menu. By touch, swipe in from the left edge for the game menu or from the right edge for the quick menu.", "Home, or hold − and +");
         put(m, "Quick menu button", "A button of your own that opens the quick menu in a game at once. Home (on the AYN Thor: Back) still opens the game menu, and held the quick menu.", "Not set");
         put(m, "Rumble", "Lets games rumble the controller, or the phone when no controller is connected.", "On");

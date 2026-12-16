@@ -148,5 +148,15 @@
         <provider android:name="dev.peanuts.ui.ThemeStart$Game" android:authorities="${applicationId}.theme.game" android:exported="false" android:initOrder="100" android:process=":game" />
         <provider android:name="dev.peanuts.ui.ThemeStart$Readiness" android:authorities="${applicationId}.theme.readiness" android:exported="false" android:initOrder="100" android:process=":readiness" />
         <!-- PEANUTS end -->
+        <!-- VALKRYIE (from Peanuts Native 0.2.2.1): Settings › Controls › On-screen controller, its Colors and Skin pages, and its layout editor without a game -->
+        <activity android:name=".TouchPage" android:label="On-screen controller" android:exported="false" android:theme="@style/Theme.Banana" />
+        <activity android:name=".TouchColors" android:label="Colors" android:exported="false" android:theme="@style/Theme.Banana" />
+        <activity android:name=".TouchSkins" android:label="Skin" android:exported="false" android:theme="@style/Theme.Banana" />
+        <activity
+            android:name=".TouchEditor"
+            android:label="Edit layout"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen" />
     </application>
 </manifest>

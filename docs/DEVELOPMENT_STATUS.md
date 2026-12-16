@@ -179,6 +179,35 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
 - [x] Host tests on the new base: `dm/tools/tests` (venv with `.github/requirements/lint.txt`, JDK 17) on a pristine MaliPeanutGPT worktree (`e0d6455d`): 1951 tests, 108 failing. With the application ID (`0a5202dd`): 1952 tests (plus `test_pack_worker_game`), **the same 108**, none new. The 108 are MaliPeanutGPT's own (Mac/iOS packer tests, docs gallery, switch tables, settings pages and others).
 
 
+### UI from Peanuts Native 0.2.2.1 on the MaliPeanutGPT base (2026-12-16)
+
+The user asked for the newer Peanuts look of the on-screen controller and the in-game stats overlay, without touching MaliPeanutGPT's graphics. Ported from Peanuts
+Native 0.2.2.1 (`b208b0cc`, kept in this repository's history at `b67b29e5`); the graphics, the core and the in-game menu stay MaliPeanutGPT's.
+
+- [x] On-screen controller: `dev.peanuts.touch` (layouts, presets, skins and `.pnc` import/export, colours, auto-hide), `TouchControls`, `TouchPage`, `TouchColors`,
+  `TouchSkins`, `TouchEditor`, `ControlsPainter`, `StickFloat`, `EditorBackdrop`, `Skins`, `dev.peanuts.ui.Sheet`; the four activities in the manifest; Settings ›
+  Controls › "On-screen controller" opens `TouchPage` (MaliPeanutGPT's mode dialog and "Show / hide button" row are replaced by it).
+- [x] Touch feel in the host: `input_map.c/.h` from 0.2.2.1 (only additions to MaliPeanutGPT's API), `nxhost_input_touch2` and `nxhost_touch_tune` in
+  `input_android.c`, their JNI (`jni_android.c`, `nxlaunch.c`, `Native.java`). The per-controller setup and join-screen changes of 0.2.2.1 are not taken.
+- [x] Stats overlay: `dev.peanuts.overlay` (Hud table and pill, `RowSpan`, icons) with MaliPeanutGPT's power and Mali rows carried over (`Hud.powerInfo`:
+  average and peak watts, Wh and mJ per frame, Mali backend, resolution scale, CPU affinity). MaliPeanutGPT's `Overlay.java` and `PowerMonitor` are kept.
+  Its "Compact (Watt)" preset is not carried over.
+- Not taken: the in-game menu's Peanuts / Players / online tabs (they need the Nextendo online account service), `Toasts` and the Glass theme parts (three
+  `Toasts` calls became `android.widget.Toast`), `Bridge.graphSolid` (MaliPeanutGPT's host has no such call).
+- Verification:
+  - APK `BUILD SUCCESSFUL`; `libnxhost.so` and `libnxlaunch.so` export the new touch symbols.
+  - `dm/host/tests` `t_android_input` (0.2.2.1's version, +192 lines of touch tests) ok.
+  - On the SM-A076B: FC 27 runs and draws its title screen with the new controls and the new overlay (FPS graph, 1% low, frame and GPU times, power with
+    MaliPeanutGPT's average, energy and Mali rows, battery, game and phone RAM). The game log has `input: on-screen controls feel: two buttons at once 50 %,
+    D-pad diagonals 80 %, D-pad slide on, finger point, contact size 100 %`, so the launcher's feel reaches the host.
+  - Not yet checked: the On-screen controller settings page, its editor, colours and skins on the phone.
+  - Host tests against a clean HEAD worktree (same venv): the first run showed 5 new failures (settings table rows for "On-screen controller", a " · " in
+    Hud strings, and MaliPeanutGPT's HUD tests written for its old Hud). Fixed: `SettingsSections`/`SettingsHelp`/`SettingsSectionsJvmTest` for the new
+    row, commas in the Hud rows, `test_android_hud.py` updated (source list, `PILL_FULL`) and 0.2.2.1's `FrameStatsJvmTest.java`. Final run: `peanuts/tests`
+    1401 and `dm/tools/tests` 1952 tests, no failure that the clean HEAD does not have (the remaining ones are MaliPeanutGPT's own). That run had JDK 17 on
+    PATH, so some JVM tests that fail without it passed; that is the environment, not this change.
+  - The user played on this build and reports no problem (user report, 2026-12-16).
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.
@@ -193,8 +222,9 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
 
 ## Next Action (Phase 2)
 
-1. FC 27 on the new base: frame rate against MaliPeanutGPT's own APK on the same phone (`upload_opt`/`arch_opt` differ).
-2. If it matches MaliPeanutGPT: other games the user owns, on the new base.
-3. Remaining artwork (About's "Peanuts cracked"), then the remaining component plan items that do not depend on Valhall (MaliPeanutGPT already carries ZeroFG and its Mali diagnostics).
+1. The user checks Settings › Controls › On-screen controller (layout editor, colours, skins) on the phone.
+2. FC 27 on the new base: frame rate against MaliPeanutGPT's own APK on the same phone (`upload_opt`/`arch_opt` differ).
+3. If it matches MaliPeanutGPT: other games the user owns, on the new base.
+4. Remaining artwork (About's "Peanuts cracked"), then the remaining component plan items that do not depend on Valhall (MaliPeanutGPT already carries ZeroFG and its Mali diagnostics).
 
 Each change lands as one attributed commit with notices updated.
