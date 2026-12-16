@@ -72,7 +72,7 @@ Last updated: 2026-12-16
    - kits;
    - the Valhall driver binary, which stays excluded.
 4. `applicationId`/branding is still upstream's `dev.nxnative.android[.<suffix>]`. Changing it is a Phase 2 decision (it changes update compatibility with Peanuts installs).
-5. Nothing is committed except the upstream import commit. The Valkryie project files (README change, CLAUDE.md, docs, prompts, scripts, LICENSE, NOTICE) are still uncommitted, awaiting the user's go-ahead. Nothing is pushed.
+5. Committed on `phase1/foundation` (`6b5a97f5` import, `5a6015ce` project files, `920f708d` Phase 0/1 records) and pushed to `origin/phase1/foundation` on 2026-12-16. Not merged into `main`; upstream comparison tags (`peanuts-*`, `valhall-*`, `malipeanutgpt-*`) are local only.
 
 ## Next Action (Phase 2)
 
