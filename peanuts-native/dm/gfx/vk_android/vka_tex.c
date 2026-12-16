@@ -176,7 +176,7 @@ static int fmt_of_slow(int nf, vka_fmt *o) {
         if (bc_dec && !atomic_exchange(&logged_bc, 1)) {
             if (use_astc)
                 VLOG("BC1-BC7 GPU texture formats unsupported: transcoding BC1/2/3/7 -> ASTC 4x4 (VK_EXT_astc_decode_mode UNORM8=%d; DM_VK_BC_ASTC=0 for RGBA8, DM_VK_ASTC_UNORM8=0 off) and decoding BC4/5/6H on CPU",
-                     V.astc_decode_mode && VKA_ENV("DM_VK_ASTC_UNORM8", (V.driver_id == VK_DRIVER_ID_ARM_PROPRIETARY || V.driver_id == VK_DRIVER_ID_MESA_PANVK) ? 1 : 0));
+                     V.astc_decode_mode && VKA_ENV("DM_VK_ASTC_UNORM8", 1) != 0);   // VALKRYIE: no driver in the default (see image_view_locked)
             else
                 VLOG("BC1-BC7 GPU texture formats unsupported: decoding BC textures to RGBA8/R8/R8G8/RGBA16F on CPU (DM_VK_BC_DECODE=0: off)");
         }
@@ -3040,10 +3040,11 @@ static VkImageView image_view_locked(vka_img *im, VkFormat fmt, VkImageViewType 
     VkImageViewUsageCreateInfo vu = {VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO, .usage = vkfl_view_usage(im->usage, feats(fmt))};
     VkImageViewASTCDecodeModeEXT adm = {VK_STRUCTURE_TYPE_IMAGE_VIEW_ASTC_DECODE_MODE_EXT, .decodeMode = VK_FORMAT_R8G8B8A8_UNORM};
     const void *pnext = vu.usage != im->usage ? (const void *)&vu : NULL;
-    // VALKRYIE: Valhall decodes every ASTC 4x4 UNORM view to RGBA8 on Mali; here only the BC textures transcoded to ASTC by default (dec_astc), so a game's own ASTC
-    // textures keep the look they were checked with (DM_VK_ASTC_UNORM8=1: every ASTC 4x4 UNORM view, =0: none)
+    // VALKRYIE: Valhall decodes every ASTC 4x4 UNORM view to RGBA8 on Arm's driver and PanVK; here, by default, the views of BC textures transcoded to ASTC
+    // (dec_astc: 8-bit UNORM data to begin with) on any driver, so a game's own ASTC textures keep the look they were checked with and the default reads no
+    // driver (DM_VK_ASTC_UNORM8=1: every ASTC 4x4 UNORM view, =0: none)
     int astc_u8 = VKA_ENV("DM_VK_ASTC_UNORM8", -1);
-    if (astc_u8 < 0) astc_u8 = im->f.dec_astc && (V.driver_id == VK_DRIVER_ID_ARM_PROPRIETARY || V.driver_id == VK_DRIVER_ID_MESA_PANVK);
+    if (astc_u8 < 0) astc_u8 = im->f.dec_astc;
     if (V.astc_decode_mode && fmt == VK_FORMAT_ASTC_4x4_UNORM_BLOCK && astc_u8) {
         adm.pNext = pnext;
         pnext = &adm;

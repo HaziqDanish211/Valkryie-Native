@@ -106,7 +106,10 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
     - BC decode is byte-exact for all 11 formats, whole and banded; a deliberately broken band offset fails the test.
     - BC1 4-colour → ASTC is within 2/255.
     - Measured, not asserted: BC1 3-colour, BC2, BC3 and BC7 transcodes are approximate on random blocks (`DM_VK_BC_ASTC=0` decodes them exactly).
-  - Full suites (`dm/tools/tests` vs HEAD, `peanuts/tests`): still running when this was committed; results in the follow-up commit.
+  - Full suites: `peanuts/tests` 1925 OK. `dm/tools/tests` against the pre-BC HEAD showed **3 new failures**, fixed in the follow-up commit:
+    - `test_vka_write_region` and `test_vka_upload_batch` compile extracts of `vka_tex.c`; their stubs gained the BC fields and decoder stubs.
+    - `test_auto_defaults`: the `DM_VK_ASTC_UNORM8` default no longer reads the driver; it covers transcoded BC on any driver.
+    - After the fix those three tests, `test_env_switches` and `test_vka_bc_decode` pass.
 - [ ] **Device check of the BC decode** (FC 27: BC log line, no "has no Vulkan format", players visible; A/B with `DM_VK_BC_ASTC=0`).
 
 ## Outstanding incompatibilities and gaps

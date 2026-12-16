@@ -19,7 +19,7 @@ PRELUDE = r'''
 enum { ST_ZERO = 0, ST_FILL = 1, ST_TRACK = 2 };
 #define VLOG(...) ((void)0)
 
-typedef struct { uint8_t kind, bw, bh, bpb; } vka_fmt;
+typedef struct { uint8_t kind, bw, bh, bpb; uint8_t bc_dec, dec_bpp, dec_astc; } vka_fmt;   /* VALKRYIE: the BC decode fields (vka.h) */
 typedef struct { uint64_t size; } nvn_texlayout;
 typedef struct vka_img {
     uint64_t serial;
@@ -106,7 +106,7 @@ static vka_img *make_img(uint64_t serial, uint32_t w, uint32_t h, uint64_t lsize
     im->levels = 1;
     im->layers = 1;
     im->L.size = lsize;
-    im->f = (vka_fmt){0, 1, 1, 4};
+    im->f = (vka_fmt){0, 1, 1, 4, 0, 0, 0};
     im->refs = 1;
     im->track = 1;
     im->mode = ST_TRACK;

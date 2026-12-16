@@ -51,7 +51,7 @@ Valhall's path is the smaller, self-contained one, and it is the one already see
   - render-target view keeping (`rt_used`, `vka_rt_view`);
   - the hang notes (`vka_hang_note_bc`);
   - the pool-drop change (`nkids`, `redirty_ids`).
-- **`DM_VK_ASTC_UNORM8` default narrowed.** In Valhall it decodes *every* ASTC 4×4 UNORM view to RGBA8 on Arm/PanVK. Here, by default, only the views of BC textures transcoded to ASTC do. A game's own ASTC textures keep the FP16 decode they were checked with (the upstream default-gate rule). `=1` restores Valhall's behaviour; `=0` turns it off.
+- **`DM_VK_ASTC_UNORM8` default narrowed.** In Valhall it decodes *every* ASTC 4×4 UNORM view to RGBA8 on Arm/PanVK. Here, by default, only the views of BC textures transcoded to ASTC do, on any driver, so the default reads no driver (the `[auto]` rule, `test_auto_defaults`). A game's own ASTC textures keep the FP16 decode they were checked with (the upstream default-gate rule). `=1` restores Valhall's behaviour; `=0` turns it off.
 
 ## Fidelity (host test `dm/tools/tests/test_vka_bc_decode.py`)
 

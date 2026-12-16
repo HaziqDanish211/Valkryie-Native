@@ -16,6 +16,10 @@ PRELUDE = r"""
 #include <stdio.h>
 
 typedef int nvn_texdesc;
+#include <stdlib.h>
+/* VALKRYIE: up_part_exec (the BC decode, vka_bc_decode.h) sits in the extracted range; these parts have no BC format, so the decoders must not run */
+static void vka_bc_decode_rows(uint8_t a, const uint8_t *b, size_t c, uint8_t *d, uint32_t e, uint32_t f, uint32_t g, uint32_t h) { (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; (void)h; abort(); }
+static void vka_bc_transcode_astc_rows(uint8_t a, const uint8_t *b, size_t c, uint8_t *d, uint32_t e, uint32_t f, uint32_t g, uint32_t h) { (void)a; (void)b; (void)c; (void)d; (void)e; (void)f; (void)g; (void)h; abort(); }
 #define VKA_ENV(key, fallback) 1
 #define vka_fp_host(name) ((void)0)
 
