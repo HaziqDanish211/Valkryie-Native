@@ -98,7 +98,7 @@ class Branding(unittest.TestCase):
     def test_in_app_names(self):
         for f in (JAVA / 'dev/nxnative/android/Ui.java', JAVA / 'dev/peanuts/ui/PUi.java'):
             self.assertIn('R.drawable.ic_valkryie_inapp', read(f), f.name)
-        self.assertIn('ValkryieDashboard.title(a)', read(JAVA / 'dev/nxnative/android/ValkryieHome.java'))   # Home's hero
+        self.assertIn('new android.text.SpannableStringBuilder("Valkryie Native")', read(JAVA / 'dev/nxnative/android/ValkryieHome.java'))   # Home's hero
         self.assertIn('new android.text.SpannableStringBuilder("Valkryie Native")', read(JAVA / 'dev/nxnative/android/ValkryieDashboard.java'))
         about = read(JAVA / 'dev/peanuts/ui/AboutPage.java')
         self.assertIn('"Valkryie Native"', about)
@@ -232,11 +232,15 @@ class Dashboard(unittest.TestCase):
     def test_on_home_and_landscape(self):
         m = read(JAVA / 'dev/nxnative/android/MainActivity.java')
         self.assertIn('ValkryieHome.build(this, content, games);', m)   # Home is the mockup's dashboard
-        self.assertIn('ValkryieLibrary.storageBar(this', m)   # the Library page keeps the library's own list, with the storage line
+        self.assertIn('ValkryieLibrary.build(this, content, games);', m)   # the Library page of the mockup: cover grid, filters, sort, storage
+        lib = read(JAVA / 'dev/nxnative/android/ValkryieLibrary.java')
+        self.assertIn('a.getCacheDir()', lib)   # Clear Cache touches the cache folder only
+        self.assertNotIn('Playable', lib)   # a state is the app's own (Ready, Not built, Building, Not supported)
         self.assertIn('else if (libraryPage) { libraryPage = false; build(); }', m)   # Back: Library → Home
         self.assertIn('launch(g);', m[m.index('void playFromHome(Game g)'):])   # Home's Play is the game page's own start
         home = read(JAVA / 'dev/nxnative/android/ValkryieHome.java')
-        for fake in ('FPS', 'Discord', 'Playable', 'Mesa', 'Valhall', 'Valkyrie '):   # the mockups' made-up or wrong parts stay out
+        self.assertIn('"[vk] fps: "', home)   # Performance: the last session's own frame rates, from the game's log
+        for fake in ('Discord', 'Playable', 'Mesa', 'Valhall', 'Valkyrie ', '60 FPS'):   # the mockups' made-up or wrong parts stay out
             self.assertNotIn(fake, home)
         self.assertIn('private void fitOrientation()', m)   # the launcher follows Settings › Screen rotation (Landscape by default)
         self.assertEqual(m.count('fitOrientation();'), 3)

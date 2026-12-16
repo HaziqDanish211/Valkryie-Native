@@ -315,34 +315,21 @@ public final class MainActivity extends Activity {
             fixGap(content, Ui.GAP);
             return;
         }
-        // PEANUTS begin: "Screens off" left of upstream's header buttons (the wiki, Settings), shown only while a build runs (dev.peanuts.ui.Library.screensOffButton);
-        // before them the library's Find, Sort, View and Build all (dev.peanuts.ui.Library.headerTools; on a phone held upright they are the dock's)
-        LinearLayout trailing = new LinearLayout(this);
-        trailing.setOrientation(LinearLayout.HORIZONTAL);
-        trailing.setGravity(android.view.Gravity.TOP);   // as headerButtons' own row: the wiki's label hangs below its button
-        trailing.addView(dev.peanuts.ui.Library.headerTools(this));
-        LinearLayout.LayoutParams sop = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        sop.setMarginEnd(Ui.dp(this, 12));
-        trailing.addView(dev.peanuts.ui.Library.screensOffButton(this), sop);
-        trailing.addView(headerButtons());
-        // PEANUTS end
-        content.addView(dev.peanuts.ui.Library.homeHeader(Ui.header(this, null, ValkryieLibrary.title(this), null, trailing)));   // VALKRYIE: the Library page (the mockup); the logo is on the rail
-        Ui.add(content, Ui.text(this, "Manage your games.", 15, R.color.bn_text_2, 500), 0);   // VALKRYIE
+        // VALKRYIE: the Library page of the user's mockup (ValkryieLibrary: its own header, cover grid and storage strip); the library's own list is no longer drawn
+        gameBox = null;
+        games.clear();
+        games.addAll(Game.load(this));
+        ValkryieLibrary.build(this, content, games);
         dev.peanuts.ui.BottomScreen.home(this, () -> page(true));   // PEANUTS: bottom screen (dev.peanuts.ui.BottomScreen)
-        Ondevice.attach(this, content, content.getChildCount());   // a game being prepared and its progress (hidden when there is none)
+        Ondevice.attach(this, content, 1);   // a game being prepared and its progress, under the header (hidden when there is none)
         fixGap(content, Ui.GAP);
-        gameBox = new LinearLayout(this);
-        gameBox.setOrientation(LinearLayout.VERTICAL);
-        Ui.add(content, gameBox, 16);
-        Ui.add(content, ValkryieLibrary.storageBar(this, Game.load(this).size()), 16);   // VALKRYIE: the mockup's storage line
-        refresh();
     }
 
     // VALKRYIE: Home (ValkryieHome) or the Library page, and what Home's buttons do
     private boolean libraryPage;
-    void openLibrary() { railGo(ValkryieRail.Dest.LIBRARY); }
-    void openSettingsFromHome() { railGo(ValkryieRail.Dest.SETTINGS); }
+    void openLibrary(boolean search) { if (search) ValkryieLibrary.focusSearchNext(); railGo(ValkryieRail.Dest.LIBRARY); }
     void addGameFromHome() { addGame(); }
+    void manageFromHome(Game g) { manage(g); }
     /** Home's Play: as the game's page's (GamePagePort: launch when the game's profile is there), else its page, which says what is missing */
     void playFromHome(Game g) {
         if (Profile.missing(g.titleId, g.name) != null) { gameSettings(g); return; }
@@ -350,12 +337,12 @@ public final class MainActivity extends Activity {
         launch(g);
     }
 
-    // VALKRYIE: the rail's entry for what shows (none on a game's page or Advanced), and what each entry opens: Library and About are Settings' own sections
+    // VALKRYIE: the rail's entry for what shows (none on a game's page or Advanced), and what each entry opens: Drivers and About are Settings' own sections
     private ValkryieRail.Dest railDest() {
         if (advancedOpen || settingsGame != null) return ValkryieRail.Dest.NONE;
         if (!settingsPage) return libraryPage ? ValkryieRail.Dest.LIBRARY : ValkryieRail.Dest.HOME;
         String s = ValkryieRail.section();
-        return "library".equals(s) ? ValkryieRail.Dest.LIBRARY : "about".equals(s) ? ValkryieRail.Dest.ABOUT : ValkryieRail.Dest.SETTINGS;
+        return "graphics".equals(s) ? ValkryieRail.Dest.DRIVERS : "about".equals(s) ? ValkryieRail.Dest.ABOUT : ValkryieRail.Dest.SETTINGS;
     }
 
     private FrameLayout railHolder;
@@ -373,7 +360,8 @@ public final class MainActivity extends Activity {
         boolean wasAdvanced = advancedOpen;
         page(!home);
         if (home && onHome() && (wasAdvanced || wasLibrary != libraryPage)) build();   // page() returns early when the same page shows under another name
-        String section = d == ValkryieRail.Dest.ABOUT ? "about" : from == ValkryieRail.Dest.ABOUT ? "app" : null;   // Settings from About: the App section
+        String section = d == ValkryieRail.Dest.ABOUT ? "about" : d == ValkryieRail.Dest.DRIVERS ? "graphics"   // Drivers: Settings' Graphics, where the GPU driver is chosen
+                : from == ValkryieRail.Dest.ABOUT || from == ValkryieRail.Dest.DRIVERS ? "app" : null;   // Settings from About or Drivers: the App section
         if (section != null) getWindow().getDecorView().post(() -> { if (!isFinishing() && settingsPage) { ValkryieRail.section(this, section); refreshRail(); } });
     }
 

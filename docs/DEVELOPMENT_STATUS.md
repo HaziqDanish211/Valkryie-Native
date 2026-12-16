@@ -293,6 +293,41 @@ The user wanted the screens close to the mockup, not a card on the old Home. Don
   - On-phone look: for the user to check.
 - Next: the game page (cover, Play, the Graphics / Mods / Saves / Options tiles), then Builds, About and Advanced as in the mockup.
 
+### Main UI, step 5: Home, Library and rail copied whole from the second mockups (2026-12-16)
+
+The user wanted the mockups copied whole ("copy bulat bulat"). Layout, sizes, colours and every card now follow the images.
+- **Rail:**
+  - the logo with "Valkryie / Native";
+  - Home, Library, Drivers (Settings › Graphics, where the GPU driver is chosen), Settings, About;
+  - the version card with the team line.
+- **Home:**
+  - the header, with "Welcome to", the italic title, Search and Add Game;
+  - the game card, with its cover, the Game / size / Android / Vulkan chips, Play and •••;
+  - Game Info: version from the game's control data, last played, total playtime, size;
+  - Quick Actions: Configure, Open Folder (the game page's Files), Remove (the Manage sheet);
+  - Performance: the last session's `[vk] fps:` samples as a graph with their average, and the GPU / Android / Driver row;
+  - Graphics Settings: the Mali backend drop-down that sets it, Resolution and FPS Limit opening the game's Graphics, and Advanced Settings;
+  - Project Updates: the project's real milestones, with View All opening the repository's history;
+  - the status strip, with a GitHub link.
+- **Library:**
+  - the title with its blue bar;
+  - live Search, a Grid / List switch and Sort by (Name A-Z / Z-A, Last played, Playtime);
+  - filter chips (All, Ready, Not built, Played) and Add Folder;
+  - 4-column cover cards: the cover, name, version, a state pill (Ready / Not built / Building / Not supported) and a manage handle;
+  - the storage strip, with used / total, Games and Built counts, Clear Cache (the app's cache folder only, after a confirmation) and Back to top.
+- **Kept real where the image shows something the app does not have:**
+  - no 60 FPS invented;
+  - no Android titles or "Playable";
+  - GitHub in place of Discord;
+  - "Remove" in place of "Uninstall";
+  - no window buttons.
+- **Dropped with the library's own list:** its Build all and Screens off header buttons. A game is built from its page.
+- **Verification:**
+  - `tests/valkryie`: OK after commit.
+  - `peanuts/tests`: one new failure, `test_home_views`, which pinned the old Library hook. The pin was updated to the new hook.
+  - APK `BUILD SUCCESSFUL`, installed while the app was closed.
+  - On-phone look: for the user to check.
+
 ### Main UI, step 4: Home and Library from the user's second mockups (2026-12-16)
 
 The user's second mockups are in their phone's AI Scratch folder. They cover Home and Library; Drivers, Settings and About are not drawn yet.
