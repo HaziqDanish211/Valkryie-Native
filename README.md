@@ -500,8 +500,8 @@ A task should only be marked complete after implementation and verification. The
 - [x] Verify application installation and startup. *(2026-12-16: all-games APK installed over adb on a Mali-G57 phone (Arm driver r56p0, Android 17); the app starts without a crash and opens the keys picker. See docs/DEVELOPMENT_STATUS.md.)*
 - [x] Verify inherited runtime initialization. *(2026-12-16: on the MaliPeanutGPT base the runtime starts and runs EA SPORTS FC 27 on the Mali-G57 phone; logs in docs/DEVELOPMENT_STATUS.md)*
 - [x] Verify game launching with legally obtained user content. *(2026-12-16: the user's own FC 27 dump and keys; the user reports it plays with no visual glitch)*
-- [ ] Verify configuration persistence.
-- [ ] Record baseline performance and known issues.
+- [x] Verify configuration persistence. *(2026-12-16: the game folder and library survived force-stops and APK upgrades on the phone; see docs/DEVELOPMENT_STATUS.md)*
+- [x] Record baseline performance and known issues. *(2026-12-16: FC 27 on the Mali-G57 phone, median 13 fps over mixed scenes, from existing logs, not a controlled run; known issues listed in docs/DEVELOPMENT_STATUS.md)*
 - [ ] Avoid broad refactors until a reliable baseline exists.
 
 ### Phase 4 — Graphics and Mali Compatibility

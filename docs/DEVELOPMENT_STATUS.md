@@ -208,6 +208,27 @@ Native 0.2.2.1 (`b208b0cc`, kept in this repository's history at `b67b29e5`); th
     PATH, so some JVM tests that fail without it passed; that is the environment, not this change.
   - The user played on this build and reports no problem (user report, 2026-12-16).
 
+### Baseline on the SM-A076B (FC 27, 2026-12-16)
+
+From every FC 27 log on the phone (the user chose not to run a controlled A/B). `[vk] fps:` lines, one about every 10 s, mixed scenes (menus, loading,
+cutscenes, match):
+
+| Build | Mali backend | Samples | Median | p10 | p90 | ≥ 28 fps |
+|---|---|---|---|---|---|---|
+| Valkryie Native on MaliPeanutGPT (`Valkryie-Native-0.1.11-dev`, 6 runs) | Auto (`upload_opt=0 arch_opt=0`) | 41 | 13.1 | 7.6 | 28.6 | 12 % |
+| MaliPeanutGPT's own APK (`0.22.0-community-preview.2`, 1 run) | Performance (`upload_opt=1 arch_opt=1`) | 9 | 7.7 | 0.8 | 22.9 | 0 % |
+
+- Not a controlled comparison: different scenes and lengths, and 9 MaliPeanutGPT samples. It shows no loss against MaliPeanutGPT, not a gain.
+- The game caps itself at 30 fps; the phone reaches it only in light scenes.
+- Valkryie with the Performance backend is untested on FC 27; Auto stays the default, and it is the setting the user confirmed draws without glitches.
+- Configuration persistence: the game folder setting and the FC 27 library entry survived `am force-stop` and several `adb install -r` upgrades during the
+  session (adb screenshots of Settings and the launcher).
+- Known issues:
+  - frame rate well under the 30 fps cap in heavy scenes;
+  - MaliPeanutGPT's `[RED] gfx: mtl_* not yet on Android` stubs and the "aliasing physical pool pages" line in every log (upstream's own);
+  - the "Experimental Mali Support" dialog at each start;
+  - only FC 27 tested.
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.
@@ -222,9 +243,9 @@ Native 0.2.2.1 (`b208b0cc`, kept in this repository's history at `b67b29e5`); th
 
 ## Next Action (Phase 2)
 
-1. FC 27 on the new base: frame rate against MaliPeanutGPT's own APK on the same phone (`upload_opt`/`arch_opt` differ).
+1. ~~FC 27 frame rate against MaliPeanutGPT~~: baseline recorded from existing logs (user decision: no controlled A/B), see "Baseline on the SM-A076B".
 2. ~~Other games on the new base~~: **deferred to the community after release** (user decision, 2026-12-16: the user owns only FC 27). Until then FC 27 is the only game verified on Valkryie Native; every other title is untested, and release notes must say so.
-3. Configuration persistence: a setting changed, the app closed from recents and opened again (user check).
+3. ~~Configuration persistence~~: shown by the session's force-stops and upgrades, see the baseline section.
 4. Remaining artwork (About's "Peanuts cracked"), then the remaining component plan items that do not depend on Valhall (MaliPeanutGPT already carries ZeroFG and its Mali diagnostics).
 
 Each change lands as one attributed commit with notices updated.
