@@ -47,6 +47,14 @@ Foundation B: MaliPeanutGPT, https://github.com/Elphari97/MaliPeanutGPT
         GPL-3.0 as Valhall Native distributes its project; its root
         LICENSE is the same nxnative MIT notice. Details:
         docs/integration/AHB_ALIAS.md.
+      - From Valhall Native: the BC1-BC7 decode and BC -> ASTC transcode,
+        peanuts-native/dm/gfx/vk_android/vka_bc_decode.{h,cpp},
+        vka_bc_astc.cpp, bc_decode.comp, bc_to_astc.comp and their *_spv.h,
+        with marked hunks of vka_tex.c, vka.h and vka_dev.c (commit
+        c8abd43fb, by NeeKinG; taken at tag v2.1.0, 64a04e29), GPL-3.0 as
+        Valhall Native distributes its project. They call the Skyline BCn
+        decoder (MPL-2.0) already in peanuts-native/dm/peanuts/third_party/
+        bc_decoder. Details: docs/integration/BC_DECODE.md.
 
 ===============================================================================
 Items under legal review (not resolved; see the research report)

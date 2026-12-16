@@ -95,7 +95,19 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
   - Readiness: `PASS`. "Placed memory maps" passes through the alias: `memory.ahbAlias=1`, `memory.ahbGpuCoherent=1`.
   - Game log: `AHardwareBuffer guest memory alias: on`; 9 slabs of 64 MiB.
   - The game reaches its menus. Average 19.9 fps over 208 s (30 fps cap); no crash; stopped by the user.
-- [ ] **FC 27 in-match graphics** (dark screen, players missing). The log shows 10 NVN formats with no Vulkan format: VkFormat 133–145 (BC1–BC7). Mali has no BCn. Next component: the BC decode (A vs B, `FOUNDATIONS.md`). Also one virtual-pool aliasing gap.
+- [ ] **FC 27 in-match graphics** (dark screen, players missing). The log shows 10 NVN formats with no Vulkan format: VkFormat 133–145 (BC1–BC7). Mali has no BCn. Also one virtual-pool aliasing gap, still open.
+- [x] BC decode compared (A vs B) and **A's ported**; details in [BC_DECODE.md](integration/BC_DECODE.md).
+  - Why A: it is self-contained, reuses the base's Skyline decoder, and the user's Valhall logs on this phone show FC 27 with no missing BC format. B's decode is entangled with its `mali_staging` rework.
+  - Left out: AFBC, RT-view keeping and the hang notes. The `DM_VK_ASTC_UNORM8` default is narrowed to transcoded BC textures, so ASTC games keep their look.
+- [x] Host checks:
+  - APK builds; no new warning; one `bcn::Decode*` copy; exports 96 → 96.
+  - `env_switches --check` exit 0.
+  - New `test_vka_bc_decode` (ASan+UBSan):
+    - BC decode is byte-exact for all 11 formats, whole and banded; a deliberately broken band offset fails the test.
+    - BC1 4-colour → ASTC is within 2/255.
+    - Measured, not asserted: BC1 3-colour, BC2, BC3 and BC7 transcodes are approximate on random blocks (`DM_VK_BC_ASTC=0` decodes them exactly).
+  - Full suites (`dm/tools/tests` vs HEAD, `peanuts/tests`): still running when this was committed; results in the follow-up commit.
+- [ ] **Device check of the BC decode** (FC 27: BC log line, no "has no Vulkan format", players visible; A/B with `DM_VK_BC_ASTC=0`).
 
 ## Outstanding incompatibilities and gaps
 

@@ -54,6 +54,7 @@
 | malisx2 "Valhall Fix" prebuilt zip | A | MIT (malisx2) + Mesa; patch source not published | **Rejected** ⚖ |
 | Crash breadcrumbs (`peanuts-native/dm/gfx/vk_android/vka_crumb.[ch]`) | B | GPL-3.0-or-later (B README "Credits & Licenses"); root `LICENSE` is the nxnative MIT notice, already in `peanuts-native/NOTICE` | **Integrated** 2026-12-16; root `NOTICE` and [BREADCRUMBS.md](BREADCRUMBS.md) |
 | AHardwareBuffer guest-memory alias (`vka_fd_alias.h` and `VALKRYIE` hunks in `vka.h`, `vka_dev.c`, `vka_mem.c`, `vka_readiness.c`, `Readiness.java`) | A | GPL-3.0 (A README "Credits & License"); root `LICENSE` is the nxnative MIT notice, already in `peanuts-native/NOTICE` | **Integrated** 2026-12-16; root `NOTICE` and [AHB_ALIAS.md](AHB_ALIAS.md) |
+| BC1–BC7 decode and BC→ASTC transcode (`vka_bc_decode.*`, `vka_bc_astc.cpp`, `bc_decode.comp`, `bc_to_astc.comp`, `*_spv.h`; `VALKRYIE` hunks in `vka_tex.c`, `vka.h`, `vka_dev.c`) | A | GPL-3.0 (A README); calls the base's Skyline decoder (MPL-2.0, unchanged); Valhall's second copy of that decoder not taken | **Integrated** 2026-12-16; root `NOTICE` and [BC_DECODE.md](BC_DECODE.md) |
 | A/B own code | A, B | No separate licence file; each repository's root `LICENSE` says MIT, its README/NOTICE says GPL | Ported code joins the GPL-3.0-or-later work; credit authors in commit trailers and the integration log |
 
 ## Open legal-review items (⚖)

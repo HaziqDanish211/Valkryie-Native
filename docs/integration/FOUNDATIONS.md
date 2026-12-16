@@ -82,7 +82,7 @@ Derived from the research report §7. Every row that lands needs:
 | Component | From | Plan | Gate |
 |---|---|---|---|
 | Mali TBDR/errata env switches (`DM_VK_MALI_*`), `vka_ub_defer`, `vka_vmemo` | A (Valhall) | Port | Default off until device A/B test |
-| CPU/GPU BC1–7 decode, BC→ASTC transcode | A and B (both) | Evaluate both; **adopt one** — **next**: on the Mali test phone FC 27 lacks VkFormat 133–145 (BC1–BC7) | Device benchmark on the system driver |
+| CPU/GPU BC1–7 decode, BC→ASTC transcode | A and B (both) | **A adopted** ([BC_DECODE.md](BC_DECODE.md): smaller, self-contained, seen working on the Mali test phone); B's not ported | Host-verified; device check open |
 | GPU BCn/ASTC compute decoders, `vka_bc_alias`, selftest RT shaders, `t_vk_*` tests | B (MaliPeanutGPT) | Port | Host tests pass |
 | Crash breadcrumbs `vka_crumb` | B | **Ported** (mechanism only; [BREADCRUMBS.md](BREADCRUMBS.md)) | Host-verified; device check open |
 | AHardwareBuffer guest-memory alias (`DM_VK_AHB_ALIAS`) | A | **Ported** (AHB path only; [AHB_ALIAS.md](AHB_ALIAS.md)) | Device-verified (Mali-G57, system driver): readiness PASS, alias on, game reaches menus |
@@ -104,6 +104,7 @@ Derived from the research report §7. Every row that lands needs:
 | 2026-12-16 | `155d4b6b` | Vulkan API crash breadcrumbs (`vka_crumb`, `DM_VK_BREADCRUMB`, default off) | B, malipeanutgpt `8ee1d468` (at `8f398251`), Lydang | Mechanism only; game-specific capture, tag hooks and `MAX_FAULT_HOOK` change left out; two local hardening changes ([BREADCRUMBS.md](BREADCRUMBS.md)) |
 | 2026-12-16 | `4e0565c3` | Application ID `dev.valkryie.android` (Valkryie local change, not from a foundation) | — | `build.gradle` `applicationId`; `pack_worker.c` game detection by uid; `log_digest.py` ([ADR 0002](../decisions/0002-application-id.md)) |
 | 2026-12-16 | `05498391` | AHardwareBuffer guest-memory alias (`DM_VK_AHB_ALIAS`, `DM_VK_AHB_SLAB`, default on where placed maps and the exported alias both fail) | A, valhall `c8abd43f` (at `64a04e29`, v2.1.0), NeeKinG | AHB path only, across `vka_fd_alias.h`, `vka.h`, `vka_dev.c`, `vka_mem.c`, `vka_readiness.c`, `Readiness.java`; fault guard armed (local fix); other Valhall changes left out ([AHB_ALIAS.md](AHB_ALIAS.md)) |
+| 2026-12-16 | BC decode commit | BC1–BC7 decode / BC→ASTC transcode (`DM_VK_BC_DECODE`, `DM_VK_BC_ASTC`, `DM_VK_ASTC_UNORM8`; on only where the GPU cannot sample BC) | A, valhall `c8abd43f` (at `64a04e29`, v2.1.0), NeeKinG | 23 BC + 8 supporting hunks of `vka_tex.c`; AFBC, RT-view keeping, hang notes left out; `ASTC_UNORM8` default narrowed to transcoded BC ([BC_DECODE.md](BC_DECODE.md)) |
 
 ## Syncing upstream
 

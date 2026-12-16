@@ -322,6 +322,10 @@ static int init_once(void) {
     if (x_cr) dext[ndext++] = VK_EXT_CONDITIONAL_RENDERING_EXTENSION_NAME;
     V.mem_budget = has_ext(de, nde, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);   // the image heap's budget, for the texture cache's limit (vka_tex.c img_limit_update)
     if (V.mem_budget) dext[ndext++] = VK_EXT_MEMORY_BUDGET_EXTENSION_NAME;
+    // VALKRYIE (from Valhall Native): ASTC 4x4 views decoded to RGBA8, not FP16, for the BC textures transcoded to ASTC on GPUs without BC (vka_tex.c fmt_of_slow)
+    int x_astc_dm = has_ext(de, nde, VK_EXT_ASTC_DECODE_MODE_EXTENSION_NAME);
+    if (x_astc_dm) dext[ndext++] = VK_EXT_ASTC_DECODE_MODE_EXTENSION_NAME;
+    V.astc_decode_mode = x_astc_dm;
     free(de);
 
     // Every feature the device has, but robustness and capture-replay (they cost and nothing needs them); the shader side takes what it needs from the same device
