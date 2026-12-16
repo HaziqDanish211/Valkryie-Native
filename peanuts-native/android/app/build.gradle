@@ -423,8 +423,8 @@ android {
 
     defaultConfig {
         def nxPkg = providers.gradleProperty('nxFullPackageId').getOrElse('')
-        applicationId nxPkg ? nxPkg : (nxAppId ? "dev.nxnative.peanutmali.$nxAppId" : 'dev.nxnative.peanutmali.gpt')
-        resValue 'string', 'app_name', providers.gradleProperty('nxLabel').getOrElse('MaliPeanutGPT')
+        applicationId nxPkg ? nxPkg : (nxAppId ? "dev.valkryie.android.$nxAppId" : 'dev.valkryie.android')   // VALKRYIE: Valkryie Native's own application ID (ADR 0002; MaliPeanutGPT: dev.nxnative.peanutmali)
+        resValue 'string', 'app_name', providers.gradleProperty('nxLabel').getOrElse('Valkryie Native')
         minSdk nxMinSdk   // PEANUTS: 31 (see nxMinSdk above)
         targetSdk 35
         versionCode nxVersionCode
