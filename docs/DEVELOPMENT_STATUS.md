@@ -124,7 +124,26 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
   - Player textures show **rainbow colours**: cause unknown; a screenshot is next.
   - **Missing forearms:** new opt-in switch `DM_VK_MALI_ROBUST_ACCESS=1`, from MaliPeanutGPT (`vka_dev.c mali_robust`). On Arm's proprietary driver it turns on `robustBufferAccess` where offered; other drivers are unchanged. MaliPeanutGPT turns it on by default there and draws the forearms. Off by default here until a device A/B shows the effect.
     - Host: `test_env_switches`, `test_advanced_settings`, `test_android_advanced` and `test_auto_defaults` give the same 3 problems as a clean HEAD worktree: the upstream `DM_VK_GAR_MEMO`/`DM_VK_UBM_HASH` row gap, and javac `-Werror` on a `dangling-doc-comments` lint in `AdvancedTable.java`. No new failure.
-    - Device A/B: pending.
+    - Device run 1 (2026-12-16 14:13, with `TBUF_GW=0`/`CLASSIC_RP=1`): log has `robustBufferAccess on`, no crash, 157 s. **Black screen in the match**, 4.7 fps at the end.
+      - Cause per the log: the driver's cached pipelines no longer match with the feature on. That run had 161 pipeline-cache misses (the run before had 3) and 127 s of pipeline creation. 1107 draws were skipped while they compiled in the background (the run before skipped 4).
+      - Inconclusive for the forearms. Run 2, with a warm cache (351 pipelines saved), is next.
+    - Device run 2 (14:18, same `env.txt`): the match draws. The user's screenshots show players' arms drawn, but speckled. Jersey textures (and the skin of the arms) show **rainbow block noise**: pink, green, yellow. Shorts and boots are clean. FPS 4–7.5.
+      - Still 141 pipeline-cache misses and 887 draws skipped waiting. The first run's compiles were not all done.
+  - Rainbow kit textures, what the log rules out: there are no `bc alias sync` and no `block-compressed render target` lines. So neither the GPU-encoded BC render-target path (`bcrt_attach`) nor the alias sync (`bc_sync_flush_locked`) ran. Whether the noisy textures are BC at all is unknown.
+    - Run 3 adds `DM_VK_BC_DECODE=0` (BC textures unbound). If the jerseys go blank rather than rainbow, the noisy textures are CPU-decoded BC.
+    - User report, on this phone: Valhall Native (whose CPU BC decode was ported here) draws FC 27 with jerseys, arms and crowd glitched. MaliPeanutGPT draws it complete, with no visual glitches.
+    - MaliPeanutGPT's documented FC 27 profile (`GAME_COMPATIBILITY.md` at `8f398251`): `BCn=GPU`, `Alias=ON`, `ASTC=ON`, `Classic RP=ON`, `TBUF_GW=OFF`. That is, its own BC path:
+      - `DM_VK_MALI_BC_DECODE` (GPU decode, `vka_bc_gpu.c`);
+      - `DM_VK_MALI_BC_ALIAS` (ordered alias sync that also covers draws reading the memory pool, and `bc_alias_match` on the NVN block size of a decoded image);
+      - GPU ASTC 4x4 output.
+    - None of that is ported; `BC_DECODE.md` chose Valhall's decode (A) because B's is entangled with `mali_staging`. Porting B's BC path would replace that component: it needs the user's approval.
+    - The user approved porting B's BC path (2026-12-16) and skipped run 3.
+    - MaliPeanutGPT's own FC 27 log on this phone (`dev.nxnative.peanutmali.m9b4.test`, build `MaliPeanutGPT-0.22.0-community-preview.2-dev`, 13:10) changes the picture:
+      - It runs **without the AHB alias**: `no placed maps or exported guest memory alias: running with shadow/staging buffers (DM_VK_MALI_STAGING=1)`. Valhall Native and Valkryie both use the AHB alias, and both glitch.
+      - `[mali-diag] effective: bc_eff=1 alias_eff=1 tex_eff=1 astc_active=1 classic_rp=1`, and `DM_VK_MALI_ROBUST_ACCESS=1`, `TBUF_GW=0`, `IMG_PSI=1`, `READBACK_OPT/UPLOAD_OPT/ARCH_OPT=1`.
+      - One BC format was logged: `0x48` (BC3 sRGB).
+      - So the likelier root cause is the guest-memory model (AHB alias vs B's staging), not the BC decoder alone. B's BC path is built on `mali_staging`: about 99 references in 10 files, plus about 120 BC references.
+      - The `dev.nxnative.android.mali` install is Valhall Native 2.1.0, not MaliPeanutGPT.
   - Crowd flicker: set aside by the user.
 
 ## Outstanding incompatibilities and gaps
