@@ -200,7 +200,7 @@ Native 0.2.2.1 (`b208b0cc`, kept in this repository's history at `b67b29e5`); th
   - On the SM-A076B: FC 27 runs and draws its title screen with the new controls and the new overlay (FPS graph, 1% low, frame and GPU times, power with
     MaliPeanutGPT's average, energy and Mali rows, battery, game and phone RAM). The game log has `input: on-screen controls feel: two buttons at once 50 %,
     D-pad diagonals 80 %, D-pad slide on, finger point, contact size 100 %`, so the launcher's feel reaches the host.
-  - Not yet checked: the On-screen controller settings page, its editor, colours and skins on the phone.
+  - The On-screen controller settings page, its editor, colours and skins: the user checked them on the phone and confirms everything works (user report, 2026-12-16).
   - Host tests against a clean HEAD worktree (same venv): the first run showed 5 new failures (settings table rows for "On-screen controller", a " · " in
     Hud strings, and MaliPeanutGPT's HUD tests written for its old Hud). Fixed: `SettingsSections`/`SettingsHelp`/`SettingsSectionsJvmTest` for the new
     row, commas in the Hud rows, `test_android_hud.py` updated (source list, `PILL_FULL`) and 0.2.2.1's `FrameStatsJvmTest.java`. Final run: `peanuts/tests`
