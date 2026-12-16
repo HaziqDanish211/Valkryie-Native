@@ -114,7 +114,15 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
   - The BC log line is present, the "has no Vulkan format" lines are gone, and there was no crash in 141 s at 13.9 fps.
   - The user saw **pink texels** in the match.
 - [x] `DM_VK_BC_ASTC` now defaults to 0: exact RGBA8 decode for BC1/2/3/7; `=1` gives Valhall's transcode. APK builds; tests pass.
-- [ ] **Device check of the RGBA8 default** (FC 27: pink gone? players visible? memory/fps cost on a small-RAM phone).
+- [x] Device check of the RGBA8 default: the pink is gone (147 s, 11.0 fps; the ASTC run was 13.9 fps). Player textures were striped.
+- [x] **Stripes fixed:** ported Valhall's BC hunks of `vka_draw.c` (render targets) and `vka_exec.c` (buffer/texture copies), which the first port missed.
+  - Device: no more stripes (140 s, 12.5 fps, no crash).
+  - Host: APK builds; `dm/tools/tests` against the previous HEAD shows no new failure (7 = 7 upstream).
+- [ ] FC 27 remaining glitches (not BC). A/B through `env.txt`:
+  - Without the AHB alias (`DM_VK_AHB_ALIAS=0`) the screen is black: the GPU cannot see guest memory, so the alias is required on this phone.
+  - With MaliPeanutGPT's Mali defaults for FC 27 (`DM_VK_TBUF_GW=0`, `DM_VK_CLASSIC_RP=1`), the **hands appear** (188 s, 11.4 fps, no crash). Which of the two does it is not bisected yet; neither is a default yet.
+  - Player textures show **rainbow colours**: cause unknown; a screenshot is next.
+  - Crowd flicker: set aside by the user.
 
 ## Outstanding incompatibilities and gaps
 

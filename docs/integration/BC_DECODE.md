@@ -39,6 +39,8 @@ Valhall's path is the smaller, self-contained one, and it is the one already see
 | File | Change |
 |---|---|
 | `vka_tex.c` | Valhall's 23 BC hunks. They cover `fmt_of_slow` (the BC mapping), image creation (storage use, 3D ASTC fallback to RGBA8, no sparse residency), the upload paths (serial, banded, sparse, threaded `up_part_exec`), the BC-alias flush through the decode or transcode shaders, and the view checks. They need 8 supporting hunks: the decode scratch buffers, `up_run` calling `up_part_exec`, and `image_view` split into `image_view_locked` for the flush. The serial `upload_` hunk was rewritten onto the base's newer loop (`stride`, `vka_up_point`). |
+| `vka_draw.c` | BC render targets (`bcrt_attach` / `bcrt_flush`): a CPU-decoded BC texture's shadow is not loaded from it, and at the pass end its blocks are decoded into it by the GPU (`vka_bc_flush_shadow`) instead of copied bit for bit. Added 2026-12-16 after the first RGBA8 run. |
+| `vka_exec.c` | Buffer → texture copies into a CPU-decoded BC texture are decoded (or transcoded) first. Texture → texture copies compare the decoded formats (Valhall's `copy_bt` / `copy_t2t` hunks; its `vka_rt_view` hunk left out). |
 | `vka.h` | `vka_fmt` gains `bc_dec, dec_bpp, dec_astc`; `vka_dev` gains `astc_decode_mode`; `vkDestroyDescriptorPool` joins the function table. |
 | `vka_dev.c` | Enables `VK_EXT_astc_decode_mode` when present (`V.astc_decode_mode`). |
 | `android/host/CMakeLists.txt` | New static library `vka_bcdec` (the two `.cpp` files, C++17, `-O3`), linked before `peanuts_rt`. |
@@ -86,4 +88,16 @@ Device, 2026-12-16 (Samsung SM-A076B, Mali-G57 MC2, system driver r56p0; FC 27 1
   - Pink is the ASTC error colour a GPU draws for a block it rejects.
   - On the host, yuzu's decoder rejects none of the transcoded blocks (5 × 16384 random blocks). Mali's hardware may be stricter, so this is likely but unproven.
 
-Follow-up: the default became the exact RGBA8 decode (`DM_VK_BC_ASTC=0`). Device check pending: whether the pink is gone, plus the memory and frame rate cost.
+Follow-up: the default became the exact RGBA8 decode (`DM_VK_BC_ASTC=0`).
+
+- **RGBA8 run** (147 s, 11.0 fps, no crash): the pink was gone, but player textures were **striped**.
+- **Cause:** the first port had taken only `vka_tex.c`. Valhall's BC hunks of `vka_draw.c` and `vka_exec.c` were missing, so blocks the game draws or copies into a BC texture were copied raw into the decoded image.
+- **With those hunks** (140 s, 12.5 fps, no crash): the user saw **no more stripes**.
+
+Still open (not BC):
+
+- crowd flicker, which the user chose to set aside;
+- missing hands;
+- rainbow-coloured player textures.
+
+See `docs/DEVELOPMENT_STATUS.md`.

@@ -1243,6 +1243,74 @@ static void copy_bt(const p_copy_b2t *c, int to_tex) {
     uint64_t span = img * (size_t)(nz - 1) + row * (rows - 1) + (size_t)((c->r.width + f->bw - 1) / f->bw) * f->bpb;
     VkBuffer b; VkDeviceSize o;
     if (!vka_gpu_addr(c->src, span, &b, &o)) { static _Atomic int nr; if (atomic_fetch_add(&nr, 1) < 8) VRED("%s at %#llx (%llu bytes) is not in placed guest RAM", to_tex ? "buffer → texture copy source" : "texture → buffer copy destination", (unsigned long long)c->src, (unsigned long long)span); return; }   // PEANUTS: resolve virtual pool buffers
+    if (f->bc_dec) {   // VALKRYIE (Valhall Native): a buffer's BC blocks into a CPU-decoded BC texture: decoded (or transcoded to ASTC 4x4) first
+        if (!to_tex) { VRED_ONCE("texture → buffer copy from CPU-decoded BC format %#x is not supported", c->tex->d.format); return; }
+        uint8_t *vpool_tmp = NULL;
+        const uint8_t *src_base = vka_addr(c->src, span, NULL, NULL, NULL) ? (const uint8_t *)(uintptr_t)c->src : NULL;
+        if (!src_base) {
+            vpool_tmp = malloc((size_t)span);
+            if (!vpool_tmp || !vka_cpu_read_gpu(c->src, span, vpool_tmp)) { free(vpool_tmp); return; }
+            src_base = vpool_tmp;
+        }
+        if (f->dec_astc) {
+            if ((c->r.xoffset & 3) || (c->r.yoffset & 3)) {
+                VRED_ONCE("ASTC buffer → texture copy at unaligned offset (%d,%d) skipped", c->r.xoffset, c->r.yoffset);
+                free(vpool_tmp);
+                return;
+            }
+            uint32_t bx = ((uint32_t)c->r.width + 3u) / 4u, by = ((uint32_t)c->r.height + 3u) / 4u;
+            size_t dec_slice = (size_t)bx * (size_t)by * 16u;
+            vka_span s;
+            if (!vka_scratch((VkDeviceSize)dec_slice * (size_t)nz, 16, &s)) { free(vpool_tmp); return; }
+            for (int z = 0; z < nz; z++) {
+                const uint8_t *zsrc = src_base + (size_t)z * img;
+                vka_bc_transcode_astc_rows(f->bc_dec, zsrc, row, s.ptr + (size_t)z * dec_slice,
+                                           (uint32_t)c->r.width, (uint32_t)c->r.height, 0, by);
+            }
+            free(vpool_tmp);
+            VkBufferImageCopy rg[64]; int n = 0;
+            for (int z = 0; z < (is3d ? 1 : nz); z++) {
+                rg[n++] = (VkBufferImageCopy){
+                    s.off + (is3d ? 0 : (VkDeviceSize)z * dec_slice),
+                    bx * 4u, by * 4u,
+                    {asp, lv, is3d ? 0 : l0 + (uint32_t)c->r.zoffset + (uint32_t)z, 1},
+                    {c->r.xoffset, c->r.yoffset, is3d ? c->r.zoffset : 0},
+                    {(uint32_t)c->r.width, (uint32_t)c->r.height, is3d ? (uint32_t)nz : 1},
+                };
+                if (n == 64) { vk.vkCmdCopyBufferToImage(g_cb, s.buf, im->img, VK_IMAGE_LAYOUT_GENERAL, (uint32_t)n, rg); n = 0; }
+            }
+            if (n) vk.vkCmdCopyBufferToImage(g_cb, s.buf, im->img, VK_IMAGE_LAYOUT_GENERAL, (uint32_t)n, rg);
+            vka_img_written(im);
+            g_stat_ops++;
+            vka_barrier(g_cb);
+            return;
+        }
+        size_t dec_slice = (size_t)c->r.width * (size_t)c->r.height * f->dec_bpp;
+        vka_span s;
+        if (!vka_scratch((VkDeviceSize)dec_slice * (size_t)nz, 16, &s)) { free(vpool_tmp); return; }
+        for (int z = 0; z < nz; z++) {
+            const uint8_t *zsrc = src_base + (size_t)z * img;
+            vka_bc_decode_rows(f->bc_dec, zsrc, row, s.ptr + (size_t)z * dec_slice,
+                               (uint32_t)c->r.width, (uint32_t)c->r.height, 0, (uint32_t)rows);
+        }
+        free(vpool_tmp);
+        VkBufferImageCopy rg[64]; int n = 0;
+        for (int z = 0; z < (is3d ? 1 : nz); z++) {
+            rg[n++] = (VkBufferImageCopy){
+                s.off + (is3d ? 0 : (VkDeviceSize)z * dec_slice),
+                (uint32_t)c->r.width, (uint32_t)c->r.height,
+                {asp, lv, is3d ? 0 : l0 + (uint32_t)c->r.zoffset + (uint32_t)z, 1},
+                {c->r.xoffset, c->r.yoffset, is3d ? c->r.zoffset : 0},
+                {(uint32_t)c->r.width, (uint32_t)c->r.height, is3d ? (uint32_t)nz : 1},
+            };
+            if (n == 64) { vk.vkCmdCopyBufferToImage(g_cb, s.buf, im->img, VK_IMAGE_LAYOUT_GENERAL, (uint32_t)n, rg); n = 0; }
+        }
+        if (n) vk.vkCmdCopyBufferToImage(g_cb, s.buf, im->img, VK_IMAGE_LAYOUT_GENERAL, (uint32_t)n, rg);
+        vka_img_written(im);
+        g_stat_ops++;
+        vka_barrier(g_cb);
+        return;
+    }
     vka_span s = {0}; VkDeviceSize al = asp == VK_IMAGE_ASPECT_COLOR_BIT ? (f->bpb % 4 == 0 ? f->bpb : f->bpb % 2 == 0 ? 2 * f->bpb : 4 * f->bpb) : 4;   // a whole block and a multiple of 4
     int bounce = o % al != 0 || (img % row) != 0;   // Vulkan wants block-aligned offsets and layers a whole number of rows apart
     if (bounce) {
@@ -1396,8 +1464,8 @@ static void copy_t2t(const p_copy_t2t *c) {
     // bits as R11G11B10: Super Mario Odyssey's water, crystal and other refracting materials drew flat bright green with a green bloom (AYN Thor, 2026-11-15; issue #21).
     // tsf / tdf: the textures' formats; fs / fd: that side's image has another format (the copy then goes through a scratch image of the texture's format when it converts)
     vka_fmt tsf = s->f, tdf = d->f, tq;
-    if (c->src->d.format != s->d.format && vka_fmt_of(c->src->d.format, &tq) && tq.bpb == s->f.bpb && tq.bw == s->f.bw && tq.bh == s->f.bh) tsf = tq;
-    if (c->dst->d.format != d->d.format && vka_fmt_of(c->dst->d.format, &tq) && tq.bpb == d->f.bpb && tq.bw == d->f.bw && tq.bh == d->f.bh) tdf = tq;
+    if (c->src->d.format != s->d.format && vka_fmt_of(c->src->d.format, &tq) && tq.bpb == s->f.bpb && tq.bw == s->f.bw && tq.bh == s->f.bh && tq.dec_astc == s->f.dec_astc) tsf = tq;
+    if (c->dst->d.format != d->d.format && vka_fmt_of(c->dst->d.format, &tq) && tq.bpb == d->f.bpb && tq.bw == d->f.bw && tq.bh == d->f.bh && tq.dec_astc == d->f.dec_astc) tdf = tq;
     int fs = tsf.vk != s->f.vk, fd = tdf.vk != d->f.vk;
     unsigned sl = c->has_sv && c->sv.set_levels ? c->sv.base_level : 0, dl = c->has_dv && c->dv.set_levels ? c->dv.base_level : 0;
     unsigned sz0 = c->has_sv && c->sv.set_layers ? c->sv.min_layer : 0, dz0 = c->has_dv && c->dv.set_layers ? c->dv.min_layer : 0;
@@ -1459,8 +1527,11 @@ static void copy_t2t(const p_copy_t2t *c) {
         }
         // PEANUTS(upstream-candidate) end
     } else if (c->sr.width == c->dr.width && c->sr.height == c->dr.height && !(c->flags & (NVN_COPY_FLAGS_MIRROR_X_BIT | NVN_COPY_FLAGS_MIRROR_Y_BIT | NVN_COPY_FLAGS_MIRROR_Z_BIT))
-               && s->samples == d->samples && tsf.bpb == tdf.bpb && tsf.bw == tdf.bw && tsf.bh == tdf.bh
-               && ((tsf.vk == tdf.vk && tsf.srgb == tdf.srgb) || sa != VK_IMAGE_ASPECT_COLOR_BIT || (tsf.kind && tsf.kind < 3 && tdf.kind && tdf.kind < 3))) {   // PEANUTS: srgb (see above); tsf / tdf: the textures' formats (above)
+               && s->samples == d->samples
+               && ((tsf.bc_dec || tdf.bc_dec)
+                   ? (tsf.vk == tdf.vk && tsf.srgb == tdf.srgb && tsf.dec_bpp == tdf.dec_bpp && tsf.dec_astc == tdf.dec_astc)
+                   : (tsf.bpb == tdf.bpb && tsf.bw == tdf.bw && tsf.bh == tdf.bh
+                      && ((tsf.vk == tdf.vk && tsf.srgb == tdf.srgb) || sa != VK_IMAGE_ASPECT_COLOR_BIT || (tsf.kind && tsf.kind < 3 && tdf.kind && tdf.kind < 3))))) {   // PEANUTS: srgb (see above); tsf / tdf: the textures' formats (above)
         // A plain copy only between equal formats (or depth / stencil, or integer to integer, which a blit cannot convert): NVN's copy converts the texels when the formats differ,
         // as nvn_mtl.m's copy_t2t draws it. The Legend of Zelda: Link's Awakening copies its B10G11R11 frame into the RGBA8 window every frame, the same size and 4 bytes a texel:
         // copied bit for bit, the packed float bits showed as rainbow bands over the whole picture (Thor, 2026-11-11); the blit below converts them
@@ -1495,7 +1566,7 @@ static void copy_t2t(const p_copy_t2t *c) {
         VkFormat bdf = d->f.vk;
         if (sa == VK_IMAGE_ASPECT_COLOR_BIT && !s3 && !d3 && nz == 1 && (fd || (tsf.srgb != tdf.srgb && tdf.srgb))) bdf = tdf.srgb ? tdf.view : tdf.vk;
         VkFormatProperties dp; vk.vkGetPhysicalDeviceFormatProperties(V.pd, bdf, &dp);   // PEANUTS: bdf (upstream: d->f.vk)
-        int path = t2t_path(0, tsf.kind, tdf.kind, tsf.bw > 1 || tdf.bw > 1, s->samples > 1 || d->samples > 1, (dp.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT) != 0);   // PEANUTS: tsf / tdf (above), the textures' formats where upstream asks the images'
+        int path = t2t_path(0, tsf.kind, tdf.kind, (tsf.bw > 1 && (!tsf.bc_dec || tsf.dec_astc)) || (tdf.bw > 1 && (!tdf.bc_dec || tdf.dec_astc)), s->samples > 1 || d->samples > 1, (dp.optimalTilingFeatures & VK_FORMAT_FEATURE_BLIT_DST_BIT) != 0);   // PEANUTS: tsf / tdf (above), the textures' formats where upstream asks the images'
         if (path == T2T_NONE) {
             VRED_ONCE("texture copy %#x → %#x needs a draw (integer, compressed, multisampled, stencil, or into a format that is no blit destination, VkFormat %d)", c->src->d.format, c->dst->d.format, bdf); return; }   // PEANUTS: bdf
         int x0 = c->sr.xoffset, x1 = x0 + c->sr.width, y0 = c->sr.yoffset, y1 = y0 + c->sr.height, t;
