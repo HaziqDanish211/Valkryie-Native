@@ -110,7 +110,11 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
     - `test_vka_write_region` and `test_vka_upload_batch` compile extracts of `vka_tex.c`; their stubs gained the BC fields and decoder stubs.
     - `test_auto_defaults`: the `DM_VK_ASTC_UNORM8` default no longer reads the driver; it covers transcoded BC on any driver.
     - After the fix those three tests, `test_env_switches` and `test_vka_bc_decode` pass.
-- [ ] **Device check of the BC decode** (FC 27: BC log line, no "has no Vulkan format", players visible; A/B with `DM_VK_BC_ASTC=0`).
+- [x] First device run of the BC decode with the ASTC transcode (FC 27, system driver).
+  - The BC log line is present, the "has no Vulkan format" lines are gone, and there was no crash in 141 s at 13.9 fps.
+  - The user saw **pink texels** in the match.
+- [x] `DM_VK_BC_ASTC` now defaults to 0: exact RGBA8 decode for BC1/2/3/7; `=1` gives Valhall's transcode. APK builds; tests pass.
+- [ ] **Device check of the RGBA8 default** (FC 27: pink gone? players visible? memory/fps cost on a small-RAM phone).
 
 ## Outstanding incompatibilities and gaps
 

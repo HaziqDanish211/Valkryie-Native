@@ -145,7 +145,9 @@ static int fmt_of_slow(int nf, vka_fmt *o) {
     if (e.vk == VK_FORMAT_D24_UNORM_S8_UINT && !(feats(e.vk) & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT)) e.vk = VK_FORMAT_D32_SFLOAT_S8_UINT;
     if (e.vk == VK_FORMAT_X8_D24_UNORM_PACK32 && !(feats(e.vk) & VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT)) e.vk = VK_FORMAT_D32_SFLOAT;
     if (nf >= 0x41 && nf <= 0x50 && !(feats(e.vk) & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT) && VKA_ENV("DM_VK_BC_DECODE", 1)) {
-        int use_astc = VKA_ENV("DM_VK_BC_ASTC", 1)
+        // VALKRYIE: off by default (Valhall: on). The ASTC 4x4 transcode is an approximation and drew pink texels in EA SPORTS FC 27 on a Mali-G57
+        // (system driver); RGBA8 is the exact decode, at 4 bytes a texel. DM_VK_BC_ASTC=1 takes Valhall's transcode back (docs/integration/BC_DECODE.md)
+        int use_astc = VKA_ENV("DM_VK_BC_ASTC", 0)
             && (feats(VK_FORMAT_ASTC_4x4_UNORM_BLOCK) & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT)
             && (feats(VK_FORMAT_ASTC_4x4_UNORM_BLOCK) & VK_FORMAT_FEATURE_TRANSFER_DST_BIT)
             && (feats(VK_FORMAT_ASTC_4x4_SRGB_BLOCK) & VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT);
@@ -175,10 +177,10 @@ static int fmt_of_slow(int nf, vka_fmt *o) {
         static _Atomic int logged_bc;
         if (bc_dec && !atomic_exchange(&logged_bc, 1)) {
             if (use_astc)
-                VLOG("BC1-BC7 GPU texture formats unsupported: transcoding BC1/2/3/7 -> ASTC 4x4 (VK_EXT_astc_decode_mode UNORM8=%d; DM_VK_BC_ASTC=0 for RGBA8, DM_VK_ASTC_UNORM8=0 off) and decoding BC4/5/6H on CPU",
+                VLOG("BC1-BC7 GPU texture formats unsupported: transcoding BC1/2/3/7 -> ASTC 4x4 (VK_EXT_astc_decode_mode UNORM8=%d; DM_VK_BC_ASTC=0 for RGBA8, the default, DM_VK_ASTC_UNORM8=0 off) and decoding BC4/5/6H on CPU",
                      V.astc_decode_mode && VKA_ENV("DM_VK_ASTC_UNORM8", 1) != 0);   // VALKRYIE: no driver in the default (see image_view_locked)
             else
-                VLOG("BC1-BC7 GPU texture formats unsupported: decoding BC textures to RGBA8/R8/R8G8/RGBA16F on CPU (DM_VK_BC_DECODE=0: off)");
+                VLOG("BC1-BC7 GPU texture formats unsupported: decoding BC textures to RGBA8/R8/R8G8/RGBA16F on CPU (DM_VK_BC_ASTC=1: BC1/2/3/7 to ASTC 4x4 instead; DM_VK_BC_DECODE=0: off)");
         }
     }
     if (e.vk == VK_FORMAT_UNDEFINED || !bpb || !(feats(e.vk) & (VK_FORMAT_FEATURE_TRANSFER_DST_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT))) {

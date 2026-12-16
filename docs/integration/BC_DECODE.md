@@ -51,6 +51,7 @@ Valhall's path is the smaller, self-contained one, and it is the one already see
   - render-target view keeping (`rt_used`, `vka_rt_view`);
   - the hang notes (`vka_hang_note_bc`);
   - the pool-drop change (`nkids`, `redirty_ids`).
+- **`DM_VK_BC_ASTC` off by default** (Valhall: on). BC1/2/3/7 are decoded exactly to RGBA8 unless `DM_VK_BC_ASTC=1`. On the first device run with the transcode (FC 27, below), the match drew pink texels.
 - **`DM_VK_ASTC_UNORM8` default narrowed.** In Valhall it decodes *every* ASTC 4×4 UNORM view to RGBA8 on Arm/PanVK. Here, by default, only the views of BC textures transcoded to ASTC do, on any driver, so the default reads no driver (the `[auto]` rule, `test_auto_defaults`). A game's own ASTC textures keep the FP16 decode they were checked with (the upstream default-gate rule). `=1` restores Valhall's behaviour; `=0` turns it off.
 
 ## Fidelity (host test `dm/tools/tests/test_vka_bc_decode.py`)
@@ -77,5 +78,12 @@ Host (2026-12-16):
 - `test_vka_bc_decode` OK.
 - Full suites: see `docs/DEVELOPMENT_STATUS.md`.
 
-Device: pending. FC 27 on the Mali-G57 phone should log "BC1-BC7 GPU texture formats unsupported: transcoding …" and
-no "has no Vulkan format" lines; the match should show players. Then try A/B with `DM_VK_BC_ASTC=0`.
+Device, 2026-12-16 (Samsung SM-A076B, Mali-G57 MC2, system driver r56p0; FC 27 1.8d.f570), with the transcode on:
+
+- The log shows "BC1-BC7 … transcoding BC1/2/3/7 -> ASTC 4x4 (… UNORM8=1)" and no "has no Vulkan format" line (there were 10).
+- 141 s of play, 13.9 fps on average, 1 % low 10.0, no crash (stopped by the user).
+- The user saw pink texels in the match.
+  - Pink is the ASTC error colour a GPU draws for a block it rejects.
+  - On the host, yuzu's decoder rejects none of the transcoded blocks (5 × 16384 random blocks). Mali's hardware may be stricter, so this is likely but unproven.
+
+Follow-up: the default became the exact RGBA8 decode (`DM_VK_BC_ASTC=0`). Device check pending: whether the pink is gone, plus the memory and frame rate cost.
