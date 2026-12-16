@@ -667,6 +667,15 @@ Contributions are welcome. Before submitting changes:
 
 Valkryie Native builds upon the work of open-source developers and communities.
 
+Project maintainers:
+
+- Haziq Danish (`HaziqDanish211`) — project developer.
+- `seckito092` — project maintainer and developer.
+
+AI assistance:
+
+- Claude, GitHub Copilot, and Gemini may be used as development-assistance tools. They are not human contributors or substitutes for the authorship and attribution recorded in the source history.
+
 Primary upstream foundations:
 
 - [Valhall Native](https://github.com/NeeKinG-bot/valhall-native)
@@ -683,6 +692,7 @@ Related projects and technologies:
 - [ValkyrieVK](https://github.com/HaziqDanish211/ValkryieVK) — separate driver development project.
 
 Additional contributors and upstream projects must be credited according to the components actually used. Listing a project here does not imply that its code has already been integrated.
+The GitHub Contributors graph is generated from commit history; it includes upstream authors and is not a list of current Valkryie Native maintainers.
 
 ## Licensing
 
