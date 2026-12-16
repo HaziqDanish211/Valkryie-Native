@@ -293,6 +293,31 @@ The user wanted the screens close to the mockup, not a card on the old Home. Don
   - On-phone look: for the user to check.
 - Next: the game page (cover, Play, the Graphics / Mods / Saves / Options tiles), then Builds, About and Advanced as in the mockup.
 
+### Main UI, step 4: Home and Library from the user's second mockups (2026-12-16)
+
+The user's second mockups are in their phone's AI Scratch folder. They cover Home and Library; Drivers, Settings and About are not drawn yet.
+- **Home** (`ValkryieHome`):
+  - a welcome header with "Search games…" (opens Library) and Add Game (the existing `addGame()`);
+  - the game played last, with its cover (the library's extracted icon), play time (`PlayTime`), Play (`launch(g)`, as the game page's, or its page when the profile is missing) and "•••" (its page);
+  - Game Info: title ID, last played, playtime, build ready or not;
+  - Quick Actions: Configure, Library, Settings;
+  - Your device: GPU, Android, Driver;
+  - Graphics: this game's Mali backend and GPU driver, and Game settings;
+  - the status strip at the bottom.
+- **Library page:** the library's own list (covers, tabs, Find, Sort, View) under a "Library" header, with a storage line (used / total, number of games). The rail's Library opens it, and Back returns to Home.
+- **Left out of the mockups, as untrue for this app:**
+  - the FPS graph (no live number on Home);
+  - Project Updates and Discord;
+  - "Playable" badges, Android titles, "Mesa" and "Valhall";
+  - the window buttons;
+  - "Uninstall";
+  - the "Valkyrie" spelling.
+- **Verification:**
+  - `scripts/valkryie_checks.sh`: OK. The tests also check that none of these appears in Home.
+  - `peanuts/tests`: no new failures.
+  - APK `BUILD SUCCESSFUL`, installed while the app was closed.
+  - On-phone look: for the user to check.
+
 ### Main UI, step 3: UI bugs from the user's screenshots and recording (2026-12-16)
 
 The user's 5 screenshots and an 18 s screen recording showed three bugs:
