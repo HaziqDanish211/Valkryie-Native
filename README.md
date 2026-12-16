@@ -488,10 +488,10 @@ A task should only be marked complete after implementation and verification. The
 ### Phase 2 — Integration Design
 
 - [x] Decide which components should be reused from each upstream. *(2026-12-16, user decision: MaliPeanutGPT's whole tree is the base, Valhall Native's graphics are dropped (docs/decisions/0003-malipeanutgpt-base.md); the on-screen controller and stats overlay come from Peanuts Native 0.2.2.1)*
-- [ ] Define adapters and shared interfaces.
+- [x] Define adapters and shared interfaces. *(docs/integration/BOUNDARIES.md: the layers, their interfaces and what is not integrated; docs/integration/local_changes.tsv lists every file that differs from MaliPeanutGPT)*
 - [x] Define how upstream changes will be tracked. *(docs/integration/FOUNDATIONS.md)*
-- [ ] Establish dependency and version management.
-- [ ] Define regression tests for inherited functionality.
+- [x] Establish dependency and version management. *(docs/VERSIONING.md: the VERSION file (0.1.0) drives versionName, versionCode and the build name; upstream pins and update steps; toolchain versions)*
+- [x] Define regression tests for inherited functionality. *(tests/valkryie and scripts/valkryie_checks.sh: MaliPeanutGPT's graphics unchanged, every local change listed, identity, branding, touch path, overlay rows; mutation-checked)*
 - [x] Document components that will not be integrated and why. *(ADR 0003: Valhall's AHB alias and BC decode, Peanuts 0.2.2.1's core; docs/DEVELOPMENT_STATUS.md: the 0.2.2.1 parts not taken with the UI port, such as the online tabs)*
 
 ### Phase 3 — Build and Runtime Baseline

@@ -8,8 +8,8 @@ Last updated: 2026-12-16
 |---|---|---|
 | Phase 0 — Upstream Research | ✅ Complete | `docs/research/UPSTREAM_RESEARCH.md` |
 | Phase 1 — Foundation Establishment | ✅ Complete (with recorded gaps below) | `docs/integration/FOUNDATIONS.md`, `docs/decisions/0001-foundation-and-integration-layer.md` |
-| Phase 2 — Core Integration | 🟡 In progress (not complete) | Base replaced by MaliPeanutGPT `8f398251` (user decision, [ADR 0003](decisions/0003-malipeanutgpt-base.md)); application ID re-applied; FC 27 drawn without glitches on the SM-A076B (user report). Session record: [sessions/2026-12-16.md](sessions/2026-12-16.md) |
-| Phase 3 — Application Development | Blocked | Requires Phase 2 |
+| Phase 2 — Core Integration | ✅ Complete (with recorded gaps below) | Base: MaliPeanutGPT `8f398251` ([ADR 0003](decisions/0003-malipeanutgpt-base.md)); on-screen controller and overlay from Peanuts 0.2.2.1; FC 27 verified on the SM-A076B (user report); boundaries in [integration/BOUNDARIES.md](integration/BOUNDARIES.md), enforced by `tests/valkryie`; version in `VERSION` ([VERSIONING.md](VERSIONING.md)). Session record: [sessions/2026-12-16.md](sessions/2026-12-16.md) |
+| Phase 3 — Application Development | Ready to start | First item: the user's main UI design (a mockup the user supplied, with the corrections listed in the session record) |
 | Phase 4 — Testing and Stabilization | Blocked | Requires implementations to test |
 | Phase 5 — Release Preparation | Blocked | Requires a tested application |
 
@@ -229,6 +229,24 @@ cutscenes, match):
   - the "Experimental Mali Support" dialog at each start;
   - only FC 27 tested.
 
+### Phase 2 closing items (2026-12-16)
+
+- [x] Regression checks: `tests/valkryie/test_regressions.py`, 13 tests, run by `scripts/valkryie_checks.sh` with the theme checks and `t_android_input`.
+  - What they check:
+    - `dm/gfx` is MaliPeanutGPT's tree (`git rev-parse` of both);
+    - every file that differs from MaliPeanutGPT is listed in `docs/integration/local_changes.tsv` (79 files);
+    - application ID, label and version;
+    - icons, names and the blue theme;
+    - the touch path from Java to `input_map.c`;
+    - the overlay's MaliPeanutGPT rows;
+    - Valhall's removed components.
+  - Mutation-checked, and each mutation failed the matching test: a night colour reverted, the `touchTune` JNI registration removed, and a committed edit
+    in `dm/gfx`.
+- [x] Version: `VERSION` 0.1.0 → `versionName` 0.1.0, `versionCode` 100000, build name `Valkryie-Native-0.1.0-dev`.
+  - Checked in the APK with `aapt2` and the dex strings.
+  - Installed over the earlier build on the SM-A076B (`dumpsys package`: versionCode 100000), with its data kept.
+- [x] Boundaries and interfaces: `docs/integration/BOUNDARIES.md`. Dependencies, upstream pins and update steps: `docs/VERSIONING.md`.
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.
@@ -246,6 +264,6 @@ cutscenes, match):
 1. ~~FC 27 frame rate against MaliPeanutGPT~~: baseline recorded from existing logs (user decision: no controlled A/B), see "Baseline on the SM-A076B".
 2. ~~Other games on the new base~~: **deferred to the community after release** (user decision, 2026-12-16: the user owns only FC 27). Until then FC 27 is the only game verified on Valkryie Native; every other title is untested, and release notes must say so.
 3. ~~Configuration persistence~~: shown by the session's force-stops and upgrades, see the baseline section.
-4. Remaining artwork (About's "Peanuts cracked"), then the remaining component plan items that do not depend on Valhall (MaliPeanutGPT already carries ZeroFG and its Mali diagnostics).
+4. Phase 3: the main UI from the user's mockup (corrections first: the name's spelling, real driver and device facts in place of the mockup's invented ones, no unverified "All good" status, the real version, no dead links). Then the remaining artwork (About's "Peanuts cracked"), then the remaining component plan items that do not depend on Valhall (MaliPeanutGPT already carries ZeroFG and its Mali diagnostics).
 
 Each change lands as one attributed commit with notices updated.

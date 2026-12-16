@@ -33,7 +33,10 @@ if (nxLive && (nxPlay || nxApp)) throw new GradleException('nxLive builds the re
 // (NX_SIGN_STORE, NX_SIGN_ALIAS, NX_SIGN_PASS, as nxLive), so an update installs over it and adb cannot run-as into the user's keys; give -PnxVersion=X.Y.Z for the update check
 def nxRelease = providers.gradleProperty('nxRelease').getOrElse('false') == 'true'
 if (nxRelease && nxApp != 'peanuts') throw new GradleException('nxRelease builds the Peanuts Native release: give -PnxApp=peanuts')
-def nxVersion = providers.gradleProperty('nxVersion').getOrElse('0.1-bringup')
+// VALKRYIE: Valkryie Native's own version, the repository's VERSION file (docs/VERSIONING.md); -PnxVersion still overrides it. peanuts/VERSION stays the
+// upstream's (MaliPeanutGPT on Peanuts Native 0.1.11)
+def valkryieVersionFile = file('../../../VERSION')
+def nxVersion = providers.gradleProperty('nxVersion').getOrElse(valkryieVersionFile.isFile() ? valkryieVersionFile.text.trim() : '0.1-bringup')
 // PEANUTS: without -PnxVersionCode a version X.Y.Z or X.Y.Z.W (a "-<suffix>" after it ignored) gives X*10^7 + Y*10^5 + Z*10^2 + W, which rises with every release and
 // hotfix (peanuts/docs/RELEASING.md); any other version (the default 0.1-bringup) keeps 1, so a test app built without a version never goes down
 def nxVersionCode = providers.gradleProperty('nxVersionCode').orNull?.toInteger()
@@ -66,8 +69,7 @@ def dirty = gitOut(['status', '--porcelain', '--untracked-files=no']) ? '+dirty'
 // PEANUTS: what the Peanuts Native app shows as its build, in place of branch@commit[+dirty]: "peanuts-native-<version>" for the release (-PnxRelease=true, its
 // -PnxVersion) and "peanuts-native-<version>-dev" for every other build, <version> then being the one in work (peanuts/VERSION, unless -PnxVersion names one).
 // The commit stays in each log's "nxnative <version> (<commit>)" line. Empty for any other app
-def peanutsVersionFile = file('../../peanuts/VERSION')
-def peanutsVersion = providers.gradleProperty('nxVersion').getOrElse(peanutsVersionFile.isFile() ? peanutsVersionFile.text.trim() : '0.0.0')
+def peanutsVersion = nxVersion   // VALKRYIE: the build name carries Valkryie Native's version (MaliPeanutGPT: peanuts/VERSION, unless -PnxVersion)
 def nxPeanutsId = nxApp == 'peanuts' ? "Valkryie-Native-${peanutsVersion}" + (nxRelease ? '' : '-dev') : ''   // VALKRYIE: Valkryie Native's build name (MaliPeanutGPT: "MaliPeanutGPT-…")
 // Lossless Scaling frame generation (GPL-3.0-or-later, dm/gfx/vk_android/lsfg): in by default, which makes the APK GPL-3.0-or-later; -PnxLsfg=false builds without it (the packer's libdmsh_xlate.so is GPL-3.0-or-later too: android/NOTICE.md)
 def nxLsfg = providers.gradleProperty('nxLsfg').getOrElse('true') != 'false'
