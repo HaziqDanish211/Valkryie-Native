@@ -163,15 +163,5 @@ class ValhallRemoved(unittest.TestCase):
         self.assertEqual(hits, [])
 
 
-
-class Landscape(unittest.TestCase):
-    def test_launcher_follows_screen_rotation(self):
-        """The launcher opens in landscape as games do (Settings › Screen rotation, Landscape by default)"""
-        m = read(JAVA / 'dev/nxnative/android/MainActivity.java')
-        self.assertIn('private void fitOrientation()', m)
-        self.assertEqual(m.count('fitOrientation();'), 3)   # onCreate, onResume, the setting's dialog
-        self.assertIn('getBoolean("rotation_auto", false)', read(JAVA / 'dev/nxnative/android/Prefs.java'))
-
-
 if __name__ == '__main__':
     unittest.main()

@@ -301,7 +301,7 @@ After trying the mockup UI on the phone, the user rejected it and asked for the 
   - the blue palette, day and night;
   - the peanut background.
 - Removed: `ValkryieHome`, `ValkryieLibrary`, `ValkryieRail`, `ValkryieDashboard`, `ValkryieStatus` and their icons. They remain in history (`d6d46d5a`).
-- Kept: the launcher follows Settings › Screen rotation, so it opens in landscape by default (the user's earlier request), with its test.
+- The landscape launcher was kept at first, then dropped at the user's next request ("buat default menegak"). The launcher opens upright again, as on the Phase 2 base; games still follow Settings › Screen rotation. The app code is now identical to `165cd922`.
 - The user's report, "Add folder does not find the game after clearing the app's data", traced to the mockup Library. Its Add Folder called Add game, which takes a single game's dump, not the scan of a folder of games, and the app's settings held no game folder.
   - The restored UI has the original Add folder (Settings › Library), which scans the folder.
   - The fix is still to be confirmed by the user on the phone.

@@ -62,7 +62,6 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
-        fitOrientation();   // VALKRYIE: the launcher in landscape too (Settings › Screen rotation)
         Prefs.dropXboxSwap(this);   // PEANUTS: Xbox button label swap removed
         if (saved != null) settingsPage = saved.getBoolean("settings");
         if (saved != null && saved.getString("game_settings") != null)   // a fold or unfold makes the activity again: the game's settings page stays open
@@ -350,7 +349,7 @@ public final class MainActivity extends Activity {
                 .value("Layout, when it shows, size, opacity and vibration").view);
         Ui.Setting rot = new Ui.Setting(this, "🔄", "Screen rotation", null).chevron(this);
         rot.view.setOnClickListener(v -> new PadFocus.Builder(this).setTitle("Screen rotation")
-                .setSingleChoiceItems(Prefs.ROTATION_NAMES, Prefs.rotationAuto(this) ? 1 : 0, (d, w) -> { Prefs.rotationAuto(this, w == 1); rot.value(rotationLabel(w == 1)); fitOrientation(); d.dismiss(); })
+                .setSingleChoiceItems(Prefs.ROTATION_NAMES, Prefs.rotationAuto(this) ? 1 : 0, (d, w) -> { Prefs.rotationAuto(this, w == 1); rot.value(rotationLabel(w == 1)); d.dismiss(); })
                 .setNegativeButton("Cancel", null).show());
         rot.value(rotationLabel(Prefs.rotationAuto(this)));
         play.addView(rot.view);
@@ -547,21 +546,9 @@ public final class MainActivity extends Activity {
         gamePicked(game);
     }
 
-    // VALKRYIE: the launcher follows Settings › Screen rotation as the game does (GameActivity.fitOrientation): Landscape (the default) asks for sensorLandscape on a
-    // phone; Automatic, a large screen (tablet, a foldable's inner screen) or another display ask for nothing, so the window is never letterboxed
-    private void fitOrientation() {
-        android.view.Display d = getDisplay();
-        android.graphics.Rect b = getWindowManager().getMaximumWindowMetrics().getBounds();
-        boolean fixed = (d == null || d.getDisplayId() == android.view.Display.DEFAULT_DISPLAY)
-                && GameOrientation.fixedLandscape(b.width(), b.height(), getResources().getDisplayMetrics().density, Prefs.rotationAuto(this));
-        int want = fixed ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
-        if (getRequestedOrientation() != want) setRequestedOrientation(want);
-    }
-
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
-        fitOrientation();   // VALKRYIE: Screen rotation may have changed
         if (gameBox != null && Game.load(this).size() != games.size()) refresh();   // a card FrontendLaunch added while Home was in the background
         onResumeViews();
         Ondevice.resume(this);
