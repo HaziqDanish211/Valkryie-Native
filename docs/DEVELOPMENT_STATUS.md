@@ -9,7 +9,7 @@ Last updated: 2026-12-16
 | Phase 0 — Upstream Research | ✅ Complete | `docs/research/UPSTREAM_RESEARCH.md` |
 | Phase 1 — Foundation Establishment | ✅ Complete (with recorded gaps below) | `docs/integration/FOUNDATIONS.md`, `docs/decisions/0001-foundation-and-integration-layer.md` |
 | Phase 2 — Core Integration | ✅ Complete (with recorded gaps below) | Base: MaliPeanutGPT `8f398251` ([ADR 0003](decisions/0003-malipeanutgpt-base.md)); on-screen controller and overlay from Peanuts 0.2.2.1; FC 27 verified on the SM-A076B (user report); boundaries in [integration/BOUNDARIES.md](integration/BOUNDARIES.md), enforced by `tests/valkryie`; version in `VERSION` ([VERSIONING.md](VERSIONING.md)). Session record: [sessions/2026-12-16.md](sessions/2026-12-16.md) |
-| Phase 3 — Application Development | Ready to start | First item: the user's main UI design (a mockup the user supplied, with the corrections listed in the session record) |
+| Phase 3 — Application Development | 🟡 In progress | First item: the user's main UI design (a mockup the user supplied, with the corrections listed in the session record) |
 | Phase 4 — Testing and Stabilization | Blocked | Requires implementations to test |
 | Phase 5 — Release Preparation | Blocked | Requires a tested application |
 
@@ -246,6 +246,32 @@ cutscenes, match):
   - Checked in the APK with `aapt2` and the dex strings.
   - Installed over the earlier build on the SM-A076B (`dumpsys package`: versionCode 100000), with its data kept.
 - [x] Boundaries and interfaces: `docs/integration/BOUNDARIES.md`. Dependencies, upstream pins and update steps: `docs/VERSIONING.md`.
+
+## Phase 3 — Application Development (in progress)
+
+### Main UI, step 1: Home dashboard and landscape launcher (2026-12-16)
+
+- [x] Home dashboard card (`ValkryieDashboard`, decisions in `ValkryieStatus`), under the header, above the library. From the user's mockup, with its
+  corrections:
+  - **Status.** It never claims more than its three checks:
+    - "Keys needed" when `prod.keys` is missing;
+    - "GPU not checked yet" before the first readiness check (GLES stand-ins do not count);
+    - "Low on space" under 4 GB free;
+    - else "Ready to play" with the free space.
+  - **Facts:**
+    - GPU: the readiness check's `gpu.name`, else GLES's renderer, else "Not known yet";
+    - Android: release and SDK;
+    - Driver: the custom driver's label, else "System" with `driver.info` or the Vulkan version.
+- [x] The launcher follows Settings › Screen rotation, as games do:
+  - Landscape, the existing default: `sensorLandscape` on a phone;
+  - Automatic, a large screen or another display: no request.
+
+  `SettingsHelp` says the setting covers the app.
+- Verification:
+  - `tests/valkryie`: 15 tests OK, including a JVM test of every status case, and a check that the card never says "smooth".
+  - APK `BUILD SUCCESSFUL`, installed on the SM-A076B while the app was closed.
+  - On-phone look: for the user to check.
+- Next: the navigation (rail in landscape, as in the mockup), then the game page (cover, Play, the Graphics / Mods / Saves / Options tiles).
 
 ## Outstanding incompatibilities and gaps
 
