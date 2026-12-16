@@ -342,6 +342,8 @@ DM_VK_BIND_LOG	developer	Diagnostics			text			both
 DM_VK_BIND_LOG_N	developer	Diagnostics			text			both						
 DM_VK_BISECT	developer	Diagnostics			text			both						
 DM_VK_BLEND_COPY	developer	Graphics			text			both						
+DM_VK_AHB_ALIAS	developer	Graphics			text			both
+DM_VK_AHB_SLAB	developer	Graphics			text			both
 DM_VK_BREADCRUMB	developer	Diagnostics			text			both						
 DM_VK_CAPTURE	internal	Diagnostics			text			both						Mac or iOS only
 DM_VK_CHUNK	developer	Graphics			text			both						

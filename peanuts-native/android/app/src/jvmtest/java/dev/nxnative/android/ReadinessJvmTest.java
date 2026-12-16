@@ -65,6 +65,14 @@ public final class ReadinessJvmTest {
         List<Readiness.Check> aliasMaps = Readiness.evaluate(Readiness.merge(all + "memory.placedUsable=0\nmemory.fdAlias=1\n", 14.66, 36), rows);
         check(!Readiness.any(aliasMaps, Readiness.Status.FAIL), "tested exported alias rescues failed placed maps");
         // PEANUTS end
+        // VALKRYIE begin: the AHardwareBuffer alias (from Valhall Native) counts only when the GPU sees the CPU's writes through it and the CPU the GPU's
+        String noPlaced = all.replace("ext.VK_EXT_map_memory_placed=1\nfeature.memoryMapPlaced=1\n", "");
+        check(Readiness.any(Readiness.evaluate(Readiness.merge(noPlaced, 14.66, 36), rows), Readiness.Status.FAIL), "no placed maps and no alias fail");
+        List<Readiness.Check> ahbMaps = Readiness.evaluate(Readiness.merge(noPlaced + "memory.fdAlias=0\nmemory.ahbAlias=1\nmemory.ahbGpuCoherent=1\n", 14.66, 36), rows);
+        check(!Readiness.any(ahbMaps, Readiness.Status.FAIL) && ahbMaps.stream().anyMatch(c -> c.status == Readiness.Status.PASS && c.message.contains("AHardwareBuffer")), "a GPU-coherent AHardwareBuffer alias stands in for placed maps: " + ahbMaps);
+        List<Readiness.Check> ahbIncoherent = Readiness.evaluate(Readiness.merge(noPlaced + "memory.fdAlias=0\nmemory.ahbAlias=1\nmemory.ahbGpuCoherent=0\n", 14.66, 36), rows);
+        check(Readiness.any(ahbIncoherent, Readiness.Status.FAIL), "an AHardwareBuffer alias the GPU does not see coherently does not");
+        // VALKRYIE end
         check(Readiness.summary("0123456789ABCDEF", f, l).startsWith("[readiness] 0123456789ABCDEF: PASS; Test GPU, Vulkan 1.4.295; driver Test driver (v1 = one), driver ID 8"), "summary " + Readiness.summary("0123456789ABCDEF", f, l));
 
         // Missing: a required row fails, a degraded one warns, a degraded row of a failed fact is left out, a host need fails once per title

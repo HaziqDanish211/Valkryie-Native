@@ -80,6 +80,23 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
 - [x] `applicationId` → `dev.valkryie.android` (user decision, [ADR 0002](decisions/0002-application-id.md)). `pack_worker.c` now finds this app's `:game` process by uid, not by the old package name, so the thermal yield keeps working. `log_digest.py` also recognises the new ID. New test `test_pack_worker_game.py`: OK, and the old code fails it under the new ID. APK rebuilt: BUILD SUCCESSFUL, package `dev.valkryie.android.valkryiebaseline`, 38.5 MB, SHA-256 `4fe98ad9…43cc2`, `apksigner` OK; every `${applicationId}` permission, provider and alias carries the new ID. Tool tests: 2128 (one new), the same 7 upstream failures, none new.
 - [x] All-games APK built for device testing: `./gradlew --no-daemon apk -PnxApp=peanuts -PnxAppId=valkryie -PnxLabel="Valkryie Native" -PnxPackStage=<stage>` (no `-PnxGames`: every game `gradle.properties` lists for Android). BUILD SUCCESSFUL, package `dev.valkryie.android.valkryie`, label "Valkryie Native", 131.6 MB, SHA-256 `bce57df6…41a2`, `apksigner` OK (debug key). 198 runtime profiles in `assets/profiles` and 198 game profiles in `assets/pack/tools.zip`, EA SPORTS FC 27 (`0100C49025D3E000`) among them. Bundled kits (`-PnxKits` default); nothing is downloaded. Not run on a device yet.
 
+### First device install and the guest-memory finding (2026-12-16)
+
+- [x] All-games APK installed on the user's test phone at their request (adb). Phone: Samsung SM-A076B, MediaTek Dimensity 6300, Mali-G57 MC2, Arm driver r56p0, Android 17 (SDK 37). Install: Success. The app launches without a crash and shows the `prod.keys` picker. Keys and games are the user's own and were not touched.
+- [x] The user's readiness report: `[FAIL] Placed memory maps` for every game. Cause: the stock Mali driver has no `VK_EXT_map_memory_placed`, and its `OPAQUE_FD` export fails (-8), so the Peanuts base has no way to put guest memory at guest addresses. The user saw the same black screen with MaliPeanutGPT on this phone.
+- [x] The phone's own older logs were checked. Valhall Native v2.1.0 on the **system driver**: "AHardwareBuffer guest memory alias: on", 15–41 placed segments, frames drawn, no crash in three sessions. Peanuts never ran on the system driver there. MaliPeanutGPT's readiness file fails the same row.
+- [x] Foundation A's AHardwareBuffer guest-memory alias ported (user approved). AHB path only; fault guard armed as a local fix. Switches `DM_VK_AHB_ALIAS` / `DM_VK_AHB_SLAB`, default on, used only where placed maps and the exported alias both fail. Details, exclusions and provenance: [AHB_ALIAS.md](integration/AHB_ALIAS.md).
+- [x] Host checks:
+  - all-games APK BUILD SUCCESSFUL, no new warning in the changed files, exports 96 → 96;
+  - `env_switches.py --check` exit 0;
+  - `ReadinessJvmTest` gains three cases; they pass, and they fail against the old `Readiness.java`;
+  - `peanuts/tests` 1925 OK (13 skipped). `dm/tools/tests` against a clean HEAD worktree: 2128 tests on both sides; the working tree has the same 7 upstream failures as before. The comparison flagged `test_pack_android_package_stamp`, but it is flaky on both trees: run 5 times each, it failed 4 of 5 at HEAD and 4 of 5 with the change.
+- [x] **Device check of the AHB alias.** SM-A076B, system driver Arm r56p0. EA SPORTS FC 27, 1.8d.f570, build ID `464512B3…`.
+  - Readiness: `PASS`. "Placed memory maps" passes through the alias: `memory.ahbAlias=1`, `memory.ahbGpuCoherent=1`.
+  - Game log: `AHardwareBuffer guest memory alias: on`; 9 slabs of 64 MiB.
+  - The game reaches its menus. Average 19.9 fps over 208 s (30 fps cap); no crash; stopped by the user.
+- [ ] **FC 27 in-match graphics** (dark screen, players missing). The log shows 10 NVN formats with no Vulkan format: VkFormat 133–145 (BC1–BC7). Mali has no BCn. Next component: the BC decode (A vs B, `FOUNDATIONS.md`). Also one virtual-pool aliasing gap.
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.
@@ -95,7 +112,7 @@ Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb int
 ## Next Action (Phase 2)
 
 Continue the component plan in `docs/integration/FOUNDATIONS.md`, in this order:
-1. ~~Foundation B crash breadcrumbs~~ (ported, device check open); Foundation A `MaliDiag`/HUD (low risk).
+1. ~~Foundation B crash breadcrumbs~~ (ported, device check open); ~~Foundation A AHardwareBuffer guest-memory alias~~ (ported, device check open); Foundation A `MaliDiag`/HUD (low risk).
 2. Mali TBDR/errata switches from A (default off).
 3. A-vs-B BC/ASTC evaluation, which needs a Mali device on the system driver.
 4. Opt-in tuning (`CpuAffinity`, `PowerMonitor`) and ZeroFG.

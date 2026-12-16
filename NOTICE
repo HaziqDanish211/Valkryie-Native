@@ -39,7 +39,14 @@ Foundation B: MaliPeanutGPT, https://github.com/Elphari97/MaliPeanutGPT
         GPL-3.0-or-later as MaliPeanutGPT distributes its project; the
         nxnative MIT notice its root LICENSE carries is the one preserved
         in peanuts-native/NOTICE. Details: docs/integration/BREADCRUMBS.md.
-      - From Valhall Native: nothing yet.
+      - From Valhall Native: the AHardwareBuffer guest-memory alias, in
+        peanuts-native/dm/gfx/vk_android/vka_fd_alias.h and marked
+        VALKRYIE hunks of vka.h, vka_dev.c, vka_mem.c, vka_readiness.c and
+        android/app/src/main/java/dev/nxnative/android/Readiness.java
+        (commit c8abd43fb, by NeeKinG; taken at tag v2.1.0, 64a04e29),
+        GPL-3.0 as Valhall Native distributes its project; its root
+        LICENSE is the same nxnative MIT notice. Details:
+        docs/integration/AHB_ALIAS.md.
 
 ===============================================================================
 Items under legal review (not resolved; see the research report)

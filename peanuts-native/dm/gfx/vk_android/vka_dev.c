@@ -167,6 +167,29 @@ static void desc_lock_install(const char *driver_name) {
              V.driver_id == VK_DRIVER_ID_QUALCOMM_PROPRIETARY ? ver : "n/a", V.qcom_old ? ", before 512.800" : "");
 }
 // PEANUTS end
+// VALKRYIE begin: guest-address memory without placed maps, from Valhall Native (c8abd43f, NeeKinG; docs/integration/AHB_ALIAS.md). The exported
+// OPAQUE_FD alias first (Peanuts' own), then an AHardwareBuffer's dmabuf mapped at the guest's address (fd_alias 2): Arm's driver has neither placed
+// maps nor exportable OPAQUE_FD memory, but imports AHardwareBuffers. Each is used only when its probe on this device passes.
+static void dev_probe_alias(int x_fd, int x_ahb) {
+    char why[160];
+    if (x_fd && vka_fd_enabled()) {
+        if (vka_fd_probe(&vk, V.pd, V.dev, &V.memp, V.bda, why, sizeof why)) {
+            V.fd_alias = 1;
+            VLOG("exported guest memory alias: on (%s; DM_VK_FD_ALIAS=0: off)", why);
+            return;
+        }
+        VLOG("exported guest memory alias: unavailable (%s; DM_VK_FD_ALIAS=0: off)", why);
+    }
+    if (x_ahb && vka_ahb_enabled()) {
+        if (vka_ahb_probe(&vk, V.pd, V.dev, &V.memp, V.bda, why, sizeof why)) {
+            V.fd_alias = 2;
+            VLOG("AHardwareBuffer guest memory alias: on (%s; DM_VK_AHB_ALIAS=0: off)", why);
+            return;
+        }
+        VLOG("AHardwareBuffer guest memory alias: unavailable (%s; DM_VK_AHB_ALIAS=0: off)", why);
+    }
+}
+// VALKRYIE end
 static int init_once(void) {
     void *lib = vka_driver_open();   // DM_VK_DRIVER: a custom driver through libadrenotools (vka_driver.c); NULL = the system's
     if (!lib) lib = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
@@ -233,8 +256,14 @@ static int init_once(void) {
     if (x_fd) dext[ndext++] = VK_KHR_EXTERNAL_MEMORY_FD_EXTENSION_NAME;
     if (V.display_timing) dext[ndext++] = VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME;
     // PEANUTS: a game that imports EGL may share GL textures with NVN (hle_nvn.c GL interop, vka_gl.c): their AHardwareBuffers are imported as images. Other games leave it off
-    V.gl_ahb = dm_game_imports("eglGetDisplay") && has_ext(de, nde, VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME) && has_ext(de, nde, VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME);
-    if (V.gl_ahb) { dext[ndext++] = VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME; dext[ndext++] = VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME; }
+    // VALKRYIE: the AHardwareBuffer import is enabled whenever the driver has it, for the guest-memory alias too (dev_probe_alias), not only for a GL game
+    int x_ahb = has_ext(de, nde, VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME);
+    int x_qff = has_ext(de, nde, VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME);
+    V.gl_ahb = dm_game_imports("eglGetDisplay") && x_ahb && x_qff;
+    if (x_ahb) {
+        dext[ndext++] = VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME;
+        if (x_qff) dext[ndext++] = VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME;
+    }
     if (dm_game_imports("eglGetDisplay")) VLOG("the game imports EGL: GL textures shared with NVN through AHardwareBuffers %s", V.gl_ahb ? "on" : "off (the driver lacks VK_ANDROID_external_memory_android_hardware_buffer or VK_EXT_queue_family_foreign)");
     // The draw path (vka_draw.c): each one optional, with a fallback when absent
     int x_push = has_ext(de, nde, VK_KHR_PUSH_DESCRIPTOR_EXTENSION_NAME), x_vin = has_ext(de, nde, VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME);
@@ -372,10 +401,7 @@ static int init_once(void) {
     // not reported and cannot be enabled): try one placed map of a small allocation at a reserved address; when it lands there, use placed maps without enabling the
     // extension (whole allocations only, no unmap-reserve).
     if (!V.placed && vk.vkMapMemory2KHR && vk.vkUnmapMemory2KHR) V.placed = vka_placed_probe();
-    if (!V.placed && x_fd && vka_fd_enabled()) {
-        char why[160]; V.fd_alias = vka_fd_probe(&vk, V.pd, V.dev, &V.memp, V.bda, why, sizeof why);
-        VLOG("exported guest memory alias: %s (%s; DM_VK_FD_ALIAS=0: off)", V.fd_alias ? "on" : "unavailable", why);
-    }
+    if (!V.placed) dev_probe_alias(x_fd, x_ahb);   // VALKRYIE: the exported alias, then the AHardwareBuffer one
     vk.vkGetDeviceQueue(V.dev, V.qf, 0, &V.q);
     if (x_ph && fph.queuePerfHint) V.perf_hint = (void *)vk.vkGetDeviceProcAddr(V.dev, "vkQueueSetPerfHintQCOM");
     VLOG("GPU clock floor (VK_QCOM_queue_perf_hint): %s", V.perf_hint ? "available (DM_VK_GPU_FLOOR)" : x_ph ? "extension without the feature" : "not on this device");
@@ -476,9 +502,10 @@ static int init_once(void) {
         VLOG("guest placed memory: %s", why);
         if (!V.placed) {
             V.placed_range = V.unmap_reserve = 0;
-            if (x_fd && vka_fd_enabled()) { V.fd_alias = vka_fd_probe(&vk, V.pd, V.dev, &V.memp, V.bda, why, sizeof why); VLOG("exported guest memory alias: %s (%s)", V.fd_alias ? "on" : "unavailable", why); }
+            dev_probe_alias(x_fd, x_ahb);   // VALKRYIE: the exported alias, then the AHardwareBuffer one
         }
     }
+    if (V.fd_alias == 2 && V.max_alloc > (VkDeviceSize)(256u << 20)) V.max_alloc = 256u << 20;   // VALKRYIE: AHardwareBuffer segments at most 256 MiB (Valhall)
     // PEANUTS end
     V.upload_type = V.guest_type;
     V.local_type = vka_mem_type(~0u, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, 0);

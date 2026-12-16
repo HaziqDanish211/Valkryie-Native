@@ -82,9 +82,10 @@ Derived from the research report §7. Every row that lands needs:
 | Component | From | Plan | Gate |
 |---|---|---|---|
 | Mali TBDR/errata env switches (`DM_VK_MALI_*`), `vka_ub_defer`, `vka_vmemo` | A (Valhall) | Port | Default off until device A/B test |
-| CPU/GPU BC1–7 decode, BC→ASTC transcode | A and B (both) | Evaluate both; **adopt one** | Device benchmark on the system driver |
+| CPU/GPU BC1–7 decode, BC→ASTC transcode | A and B (both) | Evaluate both; **adopt one** — **next**: on the Mali test phone FC 27 lacks VkFormat 133–145 (BC1–BC7) | Device benchmark on the system driver |
 | GPU BCn/ASTC compute decoders, `vka_bc_alias`, selftest RT shaders, `t_vk_*` tests | B (MaliPeanutGPT) | Port | Host tests pass |
 | Crash breadcrumbs `vka_crumb` | B | **Ported** (mechanism only; [BREADCRUMBS.md](BREADCRUMBS.md)) | Host-verified; device check open |
+| AHardwareBuffer guest-memory alias (`DM_VK_AHB_ALIAS`) | A | **Ported** (AHB path only; [AHB_ALIAS.md](AHB_ALIAS.md)) | Device-verified (Mali-G57, system driver): readiness PASS, alias on, game reaches menus |
 | `MaliDiag` diagnostics export | A | Port | Feeds the Mali Compatibility Center |
 | HUD overlay presets (Bar/Mini/Card/Classic) | A | Port | UI-only |
 | `SocAutoTune` SoC/GPU detection | A | Port **detection only** | Bundled-driver activation and remote profile fetch excluded |
@@ -101,7 +102,8 @@ Derived from the research report §7. Every row that lands needs:
 |---|---|---|---|---|
 | 2026-12-16 | `6b5a97f5` | Peanuts Native base | peanuts `b208b0cc` (v0.2.2.1-1) | Unchanged subtree import |
 | 2026-12-16 | `155d4b6b` | Vulkan API crash breadcrumbs (`vka_crumb`, `DM_VK_BREADCRUMB`, default off) | B, malipeanutgpt `8ee1d468` (at `8f398251`), Lydang | Mechanism only; game-specific capture, tag hooks and `MAX_FAULT_HOOK` change left out; two local hardening changes ([BREADCRUMBS.md](BREADCRUMBS.md)) |
-| 2026-12-16 | ADR 0002 commit | Application ID `dev.valkryie.android` (Valkryie local change, not from a foundation) | — | `build.gradle` `applicationId`; `pack_worker.c` game detection by uid; `log_digest.py` ([ADR 0002](../decisions/0002-application-id.md)) |
+| 2026-12-16 | `4e0565c3` | Application ID `dev.valkryie.android` (Valkryie local change, not from a foundation) | — | `build.gradle` `applicationId`; `pack_worker.c` game detection by uid; `log_digest.py` ([ADR 0002](../decisions/0002-application-id.md)) |
+| 2026-12-16 | AHB alias commit | AHardwareBuffer guest-memory alias (`DM_VK_AHB_ALIAS`, `DM_VK_AHB_SLAB`, default on where placed maps and the exported alias both fail) | A, valhall `c8abd43f` (at `64a04e29`, v2.1.0), NeeKinG | AHB path only, across `vka_fd_alias.h`, `vka.h`, `vka_dev.c`, `vka_mem.c`, `vka_readiness.c`, `Readiness.java`; fault guard armed (local fix); other Valhall changes left out ([AHB_ALIAS.md](AHB_ALIAS.md)) |
 
 ## Syncing upstream
 

@@ -497,7 +497,7 @@ A task should only be marked complete after implementation and verification. The
 ### Phase 3 — Build and Runtime Baseline
 
 - [x] Verify the current fork builds. *(APK with the real on-device packer stage builds and signs; see docs/DEVELOPMENT_STATUS.md. Install and startup are the next items)*
-- [ ] Verify application installation and startup.
+- [x] Verify application installation and startup. *(2026-12-16: all-games APK installed over adb on a Mali-G57 phone (Arm driver r56p0, Android 17); the app starts without a crash and opens the keys picker. See docs/DEVELOPMENT_STATUS.md.)*
 - [ ] Verify inherited runtime initialization.
 - [ ] Verify game launching with legally obtained user content.
 - [ ] Verify configuration persistence.

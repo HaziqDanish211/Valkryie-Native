@@ -11,6 +11,15 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/mman.h>
+#include <errno.h>             // VALKRYIE: the AHardwareBuffer alias probe (below)
+#include <fcntl.h>
+#include <setjmp.h>
+#include <signal.h>
+#include <unistd.h>
+#include <sys/ioctl.h>
+#include <sys/stat.h>
+#include <android/hardware_buffer.h>
+#include <linux/dma-buf.h>
 #include "vka_fd_alias.h"
 #include "../../peanuts/peanuts_memory_probe.h"   // PEANUTS: probe actual guest-buffer remaps (#47)
 
@@ -109,6 +118,404 @@ static int placed_memory_probe(PFN_vkGetInstanceProcAddr gipa, VkInstance inst, 
     return ok;
 }
 
+// VALKRYIE begin: the AHardwareBuffer guest-memory alias probe (memory.ahbAlias, memory.ahbGpuCoherent, memory.ahbProbe), ported from Valhall Native
+// (tag v2.1.0 64a04e29, c8abd43f by NeeKinG; GPL-3.0; docs/integration/AHB_ALIAS.md). Run only when neither placed maps nor the exported alias work: it is
+// the replay's third way to put guest memory at its own address (vka_dev.c dev_probe_alias, vka_fd_alias.h vka_ahb_probe), and Readiness.java counts it
+// for the placed-memory requirement only when the GPU sees the CPU's writes through it and the CPU the GPU's (a real copy and fill on the queue).
+static uint32_t pick_mem_type(const VkPhysicalDeviceMemoryProperties *mp, uint32_t bits, const VkMemoryPropertyFlags *want, size_t nwant, VkMemoryPropertyFlags *out_flags) {
+    for (size_t w = 0; w < nwant; w++)
+        for (uint32_t i = 0; i < mp->memoryTypeCount; i++)
+            if ((bits & (1u << i)) && (mp->memoryTypes[i].propertyFlags & want[w]) == want[w]) {
+                if (out_flags) *out_flags = mp->memoryTypes[i].propertyFlags;
+                return i;
+            }
+    if (out_flags) *out_flags = 0;
+    return UINT32_MAX;
+}
+
+static void dmabuf_sync(int fd, __u64 flags) {
+    struct dma_buf_sync s = {.flags = flags};
+    (void)ioctl(fd, DMA_BUF_IOCTL_SYNC, &s);
+}
+
+static __thread sigjmp_buf g_pjb;
+static __thread volatile sig_atomic_t g_parmed, g_psig;
+static struct sigaction g_old_segv, g_old_bus;
+static int g_psig_installed;
+
+static void probe_sig_handler(int sig, siginfo_t *si, void *uc) {
+    if (g_parmed) {
+        g_parmed = 0;
+        g_psig = sig;
+        siglongjmp(g_pjb, sig);
+    }
+    const struct sigaction *old = (sig == SIGBUS) ? &g_old_bus : &g_old_segv;
+    if ((old->sa_flags & SA_SIGINFO) && old->sa_sigaction) {
+        old->sa_sigaction(sig, si, uc);
+        return;
+    }
+    if (!(old->sa_flags & SA_SIGINFO) && old->sa_handler && old->sa_handler != SIG_DFL && old->sa_handler != SIG_IGN) {
+        old->sa_handler(sig);
+        return;
+    }
+    struct sigaction dfl = {0};
+    dfl.sa_handler = SIG_DFL;
+    sigemptyset(&dfl.sa_mask);
+    sigaction(sig, &dfl, NULL);
+    raise(sig);
+}
+
+static void probe_sig_install(void) {
+    if (g_psig_installed) return;
+    struct sigaction sa = {0};
+    sa.sa_sigaction = probe_sig_handler;
+    sa.sa_flags = SA_SIGINFO | SA_NODEFER | SA_ONSTACK;
+    sigemptyset(&sa.sa_mask);
+    if (sigaction(SIGSEGV, &sa, &g_old_segv) == 0 && sigaction(SIGBUS, &sa, &g_old_bus) == 0)
+        g_psig_installed = 1;
+}
+
+static void probe_sig_restore(void) {
+    if (!g_psig_installed) return;
+    sigaction(SIGSEGV, &g_old_segv, NULL);
+    sigaction(SIGBUS, &g_old_bus, NULL);
+    g_psig_installed = 0;
+}
+
+static int safe_zero_u32(volatile uint32_t *p, size_t nw) {
+    int s = sigsetjmp(g_pjb, 1);
+    if (s) { g_parmed = 0; return -s; }
+    g_parmed = 1;
+    for (size_t i = 0; i < nw; i++) p[i] = 0;
+    g_parmed = 0;
+    return 0;
+}
+
+static int safe_write_xor(volatile uint32_t *p, size_t nw, uint32_t key) {
+    int s = sigsetjmp(g_pjb, 1);
+    if (s) { g_parmed = 0; return -s; }
+    g_parmed = 1;
+    for (size_t i = 0; i < nw; i++) p[i] = (uint32_t)i ^ key;
+    g_parmed = 0;
+    return 0;
+}
+
+static int safe_verify_eq(volatile uint32_t *p, size_t nw, uint32_t val) {
+    int s = sigsetjmp(g_pjb, 1);
+    if (s) { g_parmed = 0; return -s; }
+    g_parmed = 1;
+    int cnt = 0;
+    for (size_t i = 0; i < nw; i++) cnt += (p[i] == val);
+    g_parmed = 0;
+    return cnt;
+}
+
+// Tests bidirectional GPU<->CPU visibility through an aliased mapping over test_buf; returns 1 when raw (unsynced) CPU reads/writes are coherent with the GPU
+static int probe_gpu_coherence(PFN_vkGetDeviceProcAddr gdpa, const VkPhysicalDeviceMemoryProperties *mp, VkDevice dev, uint32_t qf,
+                               VkBuffer test_buf, volatile uint32_t *alias_ptr, size_t n, int dmabuf_fd, char *why, size_t whyn) {
+    if (!gdpa || !test_buf || !alias_ptr || (n & 3)) { snprintf(why, whyn, "invalid coherence probe arguments"); return 0; }
+#define PD(fn) PFN_##fn p_##fn = (PFN_##fn)gdpa(dev, #fn);
+    PD(vkGetDeviceQueue) PD(vkCreateCommandPool) PD(vkDestroyCommandPool) PD(vkAllocateCommandBuffers) PD(vkResetCommandBuffer)
+    PD(vkBeginCommandBuffer) PD(vkEndCommandBuffer) PD(vkCreateFence) PD(vkDestroyFence) PD(vkWaitForFences) PD(vkResetFences)
+    PD(vkCreateBuffer) PD(vkDestroyBuffer) PD(vkGetBufferMemoryRequirements) PD(vkAllocateMemory) PD(vkFreeMemory)
+    PD(vkBindBufferMemory) PD(vkMapMemory) PD(vkUnmapMemory) PD(vkCmdFillBuffer) PD(vkCmdCopyBuffer) PD(vkCmdPipelineBarrier) PD(vkQueueSubmit)
+#undef PD
+    if (!p_vkGetDeviceQueue || !p_vkCreateCommandPool || !p_vkDestroyCommandPool || !p_vkAllocateCommandBuffers || !p_vkResetCommandBuffer ||
+        !p_vkBeginCommandBuffer || !p_vkEndCommandBuffer || !p_vkCreateFence || !p_vkDestroyFence || !p_vkWaitForFences || !p_vkResetFences ||
+        !p_vkCreateBuffer || !p_vkDestroyBuffer || !p_vkGetBufferMemoryRequirements || !p_vkAllocateMemory || !p_vkFreeMemory ||
+        !p_vkBindBufferMemory || !p_vkMapMemory || !p_vkUnmapMemory || !p_vkCmdFillBuffer || !p_vkCmdCopyBuffer || !p_vkCmdPipelineBarrier || !p_vkQueueSubmit) {
+        snprintf(why, whyn, "missing command/queue entry points");
+        return 0;
+    }
+    VkQueue q = VK_NULL_HANDLE; p_vkGetDeviceQueue(dev, qf, 0, &q);
+    if (!q) { snprintf(why, whyn, "vkGetDeviceQueue returned NULL (qf %u)", qf); return 0; }
+    VkBuffer sb = VK_NULL_HANDLE; VkDeviceMemory sm = VK_NULL_HANDLE; void *spv = NULL; volatile uint32_t *sp = NULL;
+    VkCommandPool cp = VK_NULL_HANDLE; VkCommandBuffer cb = VK_NULL_HANDLE; VkFence fe = VK_NULL_HANDLE;
+    VkResult r = VK_SUCCESS; const char *phase = "init";
+    const size_t nw = n / 4;
+    int gpu_raw = -1, cpu_raw = -1, gpu_sync = -1, cpu_sync = -1, fault_sig = 0;
+
+    VkBufferCreateInfo bi = {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .size = n, .usage = VK_BUFFER_USAGE_TRANSFER_DST_BIT, .sharingMode = VK_SHARING_MODE_EXCLUSIVE};
+    phase = "create staging"; if ((r = p_vkCreateBuffer(dev, &bi, NULL, &sb))) goto done;
+    VkMemoryRequirements mr = {0}; p_vkGetBufferMemoryRequirements(dev, sb, &mr);
+    const VkMemoryPropertyFlags hv = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    const VkMemoryPropertyFlags want[2] = {hv | VK_MEMORY_PROPERTY_HOST_CACHED_BIT, hv};
+    uint32_t st = pick_mem_type(mp, mr.memoryTypeBits, want, 2, NULL);
+    phase = "staging memType"; if (st == UINT32_MAX) { r = VK_ERROR_FEATURE_NOT_PRESENT; goto done; }
+    VkMemoryAllocateInfo ai = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, .allocationSize = mr.size, .memoryTypeIndex = st};
+    phase = "alloc staging"; if ((r = p_vkAllocateMemory(dev, &ai, NULL, &sm))) goto done;
+    phase = "bind staging"; if ((r = p_vkBindBufferMemory(dev, sb, sm, 0))) goto done;
+    phase = "map staging";
+    if ((r = p_vkMapMemory(dev, sm, 0, VK_WHOLE_SIZE, 0, &spv))) goto done;
+    if (!spv) { r = VK_ERROR_MEMORY_MAP_FAILED; goto done; }
+    sp = (volatile uint32_t *)spv;
+    VkCommandPoolCreateInfo pi = {VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO, .flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT, .queueFamilyIndex = qf};
+    phase = "create pool"; if ((r = p_vkCreateCommandPool(dev, &pi, NULL, &cp))) goto done;
+    VkCommandBufferAllocateInfo ca = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO, .commandPool = cp, .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY, .commandBufferCount = 1};
+    phase = "alloc cb"; if ((r = p_vkAllocateCommandBuffers(dev, &ca, &cb))) goto done;
+    VkFenceCreateInfo fi = {VK_STRUCTURE_TYPE_FENCE_CREATE_INFO};
+    phase = "create fence"; if ((r = p_vkCreateFence(dev, &fi, NULL, &fe))) goto done;
+
+    // Raw pass 0 (GPU fill -> CPU alias read) and raw pass 1 (CPU alias write -> GPU copy)
+    for (int pass = 0; pass < 2; pass++) {
+        if (pass == 0) {
+            phase = "raw0 zero"; int z = safe_zero_u32(alias_ptr, nw);
+            if (z < 0) { fault_sig = -z; goto done; }
+        } else {
+            phase = "raw1 write"; int w = safe_write_xor(alias_ptr, nw, 0x3c3c5a5au);
+            if (w < 0) { fault_sig = -w; goto done; }
+            for (size_t i = 0; i < nw; i++) sp[i] = 0;
+        }
+        VkCommandBufferBeginInfo cbi = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
+        p_vkResetCommandBuffer(cb, 0);
+        phase = "begin cb"; if ((r = p_vkBeginCommandBuffer(cb, &cbi))) goto done;
+        if (pass == 0) p_vkCmdFillBuffer(cb, test_buf, 0, n, 0xa5a5a5a5u);
+        else { VkBufferCopy c = {0, 0, n}; p_vkCmdCopyBuffer(cb, test_buf, sb, 1, &c); }
+        VkMemoryBarrier mb = {VK_STRUCTURE_TYPE_MEMORY_BARRIER, .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT, .dstAccessMask = VK_ACCESS_HOST_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT};
+        p_vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &mb, 0, NULL, 0, NULL);
+        phase = "end cb"; if ((r = p_vkEndCommandBuffer(cb))) goto done;
+        VkSubmitInfo si = {VK_STRUCTURE_TYPE_SUBMIT_INFO, .commandBufferCount = 1, .pCommandBuffers = &cb};
+        p_vkResetFences(dev, 1, &fe);
+        phase = "submit"; if ((r = p_vkQueueSubmit(q, 1, &si, fe))) goto done;
+        phase = "wait fence"; if ((r = p_vkWaitForFences(dev, 1, &fe, VK_TRUE, 2000000000ull))) goto done;
+        if (pass == 0) {
+            phase = "raw0 read"; int cnt = safe_verify_eq(alias_ptr, nw, 0xa5a5a5a5u);
+            if (cnt < 0) { fault_sig = -cnt; goto done; }
+            gpu_raw = cnt;
+        } else {
+            int cnt = 0;
+            for (size_t i = 0; i < nw; i++) cnt += (sp[i] == ((uint32_t)i ^ 0x3c3c5a5au));
+            cpu_raw = cnt;
+        }
+    }
+
+    // If raw failed and we have a dma-buf fd, check whether explicit DMA_BUF_IOCTL_SYNC restores coherence
+    if (dmabuf_fd >= 0 && (gpu_raw != (int)nw || cpu_raw != (int)nw)) {
+        for (int pass = 0; pass < 2; pass++) {
+            if (pass == 0) {
+                dmabuf_sync(dmabuf_fd, DMA_BUF_SYNC_START | DMA_BUF_SYNC_WRITE);
+                phase = "sync0 zero"; int z = safe_zero_u32(alias_ptr, nw);
+                dmabuf_sync(dmabuf_fd, DMA_BUF_SYNC_END | DMA_BUF_SYNC_WRITE);
+                if (z < 0) { fault_sig = -z; goto done; }
+            } else {
+                dmabuf_sync(dmabuf_fd, DMA_BUF_SYNC_START | DMA_BUF_SYNC_WRITE);
+                phase = "sync1 write"; int w = safe_write_xor(alias_ptr, nw, 0x5a5a3c3cu);
+                dmabuf_sync(dmabuf_fd, DMA_BUF_SYNC_END | DMA_BUF_SYNC_WRITE);
+                if (w < 0) { fault_sig = -w; goto done; }
+                for (size_t i = 0; i < nw; i++) sp[i] = 0;
+            }
+            VkCommandBufferBeginInfo cbi = {VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO, .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT};
+            p_vkResetCommandBuffer(cb, 0);
+            if ((r = p_vkBeginCommandBuffer(cb, &cbi))) goto done;
+            if (pass == 0) p_vkCmdFillBuffer(cb, test_buf, 0, n, 0xa5a5a5a5u);
+            else { VkBufferCopy c = {0, 0, n}; p_vkCmdCopyBuffer(cb, test_buf, sb, 1, &c); }
+            VkMemoryBarrier mb = {VK_STRUCTURE_TYPE_MEMORY_BARRIER, .srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT, .dstAccessMask = VK_ACCESS_HOST_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT};
+            p_vkCmdPipelineBarrier(cb, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_HOST_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &mb, 0, NULL, 0, NULL);
+            if ((r = p_vkEndCommandBuffer(cb))) goto done;
+            VkSubmitInfo si = {VK_STRUCTURE_TYPE_SUBMIT_INFO, .commandBufferCount = 1, .pCommandBuffers = &cb};
+            p_vkResetFences(dev, 1, &fe);
+            if ((r = p_vkQueueSubmit(q, 1, &si, fe)) || (r = p_vkWaitForFences(dev, 1, &fe, VK_TRUE, 2000000000ull))) goto done;
+            if (pass == 0) {
+                dmabuf_sync(dmabuf_fd, DMA_BUF_SYNC_START | DMA_BUF_SYNC_READ);
+                phase = "sync0 read"; int cnt = safe_verify_eq(alias_ptr, nw, 0xa5a5a5a5u);
+                dmabuf_sync(dmabuf_fd, DMA_BUF_SYNC_END | DMA_BUF_SYNC_READ);
+                if (cnt < 0) { fault_sig = -cnt; goto done; }
+                gpu_sync = cnt;
+            } else {
+                int cnt = 0;
+                for (size_t i = 0; i < nw; i++) cnt += (sp[i] == ((uint32_t)i ^ 0x5a5a3c3cu));
+                cpu_sync = cnt;
+            }
+        }
+    }
+
+done:
+    if (fe) p_vkDestroyFence(dev, fe, NULL);
+    if (cp) p_vkDestroyCommandPool(dev, cp, NULL);
+    if (spv) p_vkUnmapMemory(dev, sm);
+    if (sb) p_vkDestroyBuffer(dev, sb, NULL);
+    if (sm) p_vkFreeMemory(dev, sm, NULL);
+    if (fault_sig) { snprintf(why, whyn, "faulted (sig %d) at %s", fault_sig, phase); return 0; }
+    if (r) { snprintf(why, whyn, "failed at %s (%d)", phase, r); return 0; }
+    int ok = gpu_raw == (int)nw && cpu_raw == (int)nw;
+    if (ok) snprintf(why, whyn, "coherent raw (gpu=%d/%zu cpu=%d/%zu)", gpu_raw, nw, cpu_raw, nw);
+    else if (dmabuf_fd >= 0) snprintf(why, whyn, "raw gpu=%d/%zu cpu=%d/%zu; sync gpu=%d/%zu cpu=%d/%zu", gpu_raw, nw, cpu_raw, nw, gpu_sync, nw, cpu_sync, nw);
+    else snprintf(why, whyn, "not coherent (gpu=%d/%zu cpu=%d/%zu)", gpu_raw, nw, cpu_raw, nw);
+    return ok;
+}
+
+typedef struct { int version; int numFds; int numInts; int data[]; } vka_native_handle_t;
+typedef const vka_native_handle_t *(*vka_ahb_get_handle_fn)(const AHardwareBuffer *);
+
+static void ahb_probe_one(PFN_vkGetInstanceProcAddr gipa, VkInstance inst, VkPhysicalDevice pd, uint32_t qf, int foreign_ext,
+                          vka_ahb_get_handle_fn get_handle, const char *tag, uint64_t cpu_usage, outbuf *o,
+                          int *out_ok, int *out_gpu_ok, char *out_summary, size_t out_summary_n) {
+    *out_ok = 0; *out_gpu_ok = 0; snprintf(out_summary, out_summary_n, "not run");
+    const size_t n = 65536;
+    AHardwareBuffer_Desc desc = {
+        .width = (uint32_t)n, .height = 1, .layers = 1, .format = AHARDWAREBUFFER_FORMAT_BLOB,
+        .usage = AHARDWAREBUFFER_USAGE_GPU_DATA_BUFFER | cpu_usage,
+    };
+    AHardwareBuffer *ahb = NULL;
+    int aerr = AHardwareBuffer_allocate(&desc, &ahb);
+    if (aerr || !ahb) {
+        snprintf(out_summary, out_summary_n, "AHardwareBuffer_allocate failed (%d)", aerr);
+        put(o, "memory.ahb.%s.fds=alloc failed (%d)\nmemory.ahb.%s.lock=skipped\nmemory.ahb.%s.mremap=skipped\n", tag, aerr, tag, tag);
+        return;
+    }
+    const vka_native_handle_t *nh = get_handle(ahb);
+    if (!nh || nh->version != 12 || nh->numFds < 0 || nh->numFds > 16) {
+        snprintf(out_summary, out_summary_n, "invalid AHB native_handle");
+        put(o, "memory.ahb.%s.fds=invalid(ver=%d fds=%d)\nmemory.ahb.%s.lock=skipped\nmemory.ahb.%s.mremap=skipped\n",
+            tag, nh ? nh->version : -1, nh ? nh->numFds : -1, tag, tag);
+        AHardwareBuffer_release(ahb);
+        return;
+    }
+
+#define I(f) PFN_##f f = (PFN_##f)gipa(inst, #f);
+    I(vkCreateDevice) I(vkGetDeviceProcAddr) I(vkGetPhysicalDeviceMemoryProperties) I(vkGetPhysicalDeviceFeatures2)
+#undef I
+    if (!vkCreateDevice || !vkGetDeviceProcAddr || !vkGetPhysicalDeviceMemoryProperties) {
+        AHardwareBuffer_release(ahb);
+        snprintf(out_summary, out_summary_n, "missing device entry points");
+        return;
+    }
+    VkPhysicalDeviceBufferDeviceAddressFeatures bda = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES};
+    VkPhysicalDeviceFeatures2 features = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2, .pNext = &bda};
+    if (vkGetPhysicalDeviceFeatures2) vkGetPhysicalDeviceFeatures2(pd, &features);
+
+    float prio = 1; VkDeviceQueueCreateInfo qci = {VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO, .queueFamilyIndex = qf, .queueCount = 1, .pQueuePriorities = &prio};
+    const char *exts[2]; uint32_t next = 0;
+    exts[next++] = VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME;
+    if (foreign_ext) exts[next++] = VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME;
+    VkDeviceCreateInfo dci = {VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO, .pNext = bda.bufferDeviceAddress ? &bda : NULL, .queueCreateInfoCount = 1,
+                              .pQueueCreateInfos = &qci, .enabledExtensionCount = next, .ppEnabledExtensionNames = exts};
+    VkDevice dev = VK_NULL_HANDLE; VkResult dr = vkCreateDevice(pd, &dci, NULL, &dev);
+    if (dr || !dev) {
+        AHardwareBuffer_release(ahb);
+        snprintf(out_summary, out_summary_n, "vkCreateDevice failed (%d)", dr);
+        return;
+    }
+    PFN_vkDestroyDevice p_vkDestroyDevice = (PFN_vkDestroyDevice)vkGetDeviceProcAddr(dev, "vkDestroyDevice");
+#define D(fn) PFN_##fn p_##fn = (PFN_##fn)vkGetDeviceProcAddr(dev, #fn);
+    D(vkCreateBuffer) D(vkDestroyBuffer) D(vkGetBufferMemoryRequirements) D(vkBindBufferMemory)
+    D(vkAllocateMemory) D(vkFreeMemory) D(vkGetAndroidHardwareBufferPropertiesANDROID)
+#undef D
+    VkBuffer buf = VK_NULL_HANDLE; VkDeviceMemory mem = VK_NULL_HANDLE;
+    VkResult r = VK_SUCCESS; const char *phase = "entry points";
+    VkMemoryPropertyFlags mt_flags = 0; uint32_t mt_idx = UINT32_MAX, bits = 0;
+    VkAndroidHardwareBufferPropertiesANDROID ap = {VK_STRUCTURE_TYPE_ANDROID_HARDWARE_BUFFER_PROPERTIES_ANDROID};
+
+    if (!p_vkCreateBuffer || !p_vkDestroyBuffer || !p_vkGetBufferMemoryRequirements || !p_vkBindBufferMemory ||
+        !p_vkAllocateMemory || !p_vkFreeMemory || !p_vkGetAndroidHardwareBufferPropertiesANDROID) {
+        r = VK_ERROR_EXTENSION_NOT_PRESENT; goto done;
+    }
+    VkPhysicalDeviceMemoryProperties mp; vkGetPhysicalDeviceMemoryProperties(pd, &mp);
+    VkExternalMemoryBufferCreateInfo eci = {VK_STRUCTURE_TYPE_EXTERNAL_MEMORY_BUFFER_CREATE_INFO, .handleTypes = VK_EXTERNAL_MEMORY_HANDLE_TYPE_ANDROID_HARDWARE_BUFFER_BIT_ANDROID};
+    VkBufferCreateInfo bi = {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, .pNext = &eci, .size = n, .usage = vka_guest_usage(bda.bufferDeviceAddress), .sharingMode = VK_SHARING_MODE_EXCLUSIVE};
+    phase = "create buffer"; if ((r = p_vkCreateBuffer(dev, &bi, NULL, &buf))) goto done;
+    VkMemoryRequirements mr = {0}; p_vkGetBufferMemoryRequirements(dev, buf, &mr);
+    phase = "ahb props"; if ((r = p_vkGetAndroidHardwareBufferPropertiesANDROID(dev, ahb, &ap))) goto done;
+    bits = ap.memoryTypeBits & mr.memoryTypeBits;
+    const VkMemoryPropertyFlags hv = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+    const VkMemoryPropertyFlags want[] = {hv | VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, hv, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT, 0};
+    mt_idx = pick_mem_type(&mp, bits, want, sizeof want / sizeof *want, &mt_flags);
+    phase = "memType"; if (mt_idx == UINT32_MAX) { r = VK_ERROR_FEATURE_NOT_PRESENT; goto done; }
+    VkMemoryAllocateFlagsInfo af = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_FLAGS_INFO, .flags = VK_MEMORY_ALLOCATE_DEVICE_ADDRESS_BIT};
+    VkMemoryDedicatedAllocateInfo ded = {VK_STRUCTURE_TYPE_MEMORY_DEDICATED_ALLOCATE_INFO, .pNext = bda.bufferDeviceAddress ? &af : NULL, .buffer = buf};
+    VkImportAndroidHardwareBufferInfoANDROID imp = {VK_STRUCTURE_TYPE_IMPORT_ANDROID_HARDWARE_BUFFER_INFO_ANDROID, .pNext = &ded, .buffer = ahb};
+    VkMemoryAllocateInfo ai = {VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO, .pNext = &imp, .allocationSize = ap.allocationSize, .memoryTypeIndex = mt_idx};
+    phase = "alloc import"; if ((r = p_vkAllocateMemory(dev, &ai, NULL, &mem))) goto done;
+    phase = "bind"; if ((r = p_vkBindBufferMemory(dev, buf, mem, 0))) goto done;
+
+    // 1) Inspect all native_handle fds (up to 4) and test MAP_SHARED / MAP_SHARED|MAP_FIXED only when fd size >= n
+    put(o, "memory.ahb.%s.fds=numFds:%d numInts:%d mt:%u(flags:%#x bits:%#x alloc:%llu)",
+        tag, nh->numFds, nh->numInts, mt_idx, (unsigned)mt_flags, (unsigned)bits, (unsigned long long)ap.allocationSize);
+    for (int i = 0; i < nh->numFds && i < 4; i++) {
+        int fd = nh->data[i];
+        int fl = fd >= 0 ? fcntl(fd, F_GETFL) : -1;
+        off_t sz = -1;
+        if (fd >= 0) {
+            off_t cur = lseek(fd, 0, SEEK_CUR);
+            off_t end = lseek(fd, 0, SEEK_END);
+            if (end >= 0) {
+                sz = end;
+                (void)lseek(fd, cur >= 0 ? cur : 0, SEEK_SET);
+            } else {
+                struct stat st;
+                if (fstat(fd, &st) == 0) sz = st.st_size;
+            }
+        }
+        char linkp[64], target[96] = "unreadable";
+        if (fd >= 0) {
+            snprintf(linkp, sizeof linkp, "/proc/self/fd/%d", fd);
+            ssize_t rl = readlink(linkp, target, sizeof target - 1);
+            if (rl > 0) {
+                target[rl] = 0;
+                for (ssize_t k = 0; k < rl; k++) if (target[k] == '=' || target[k] == '\n') target[k] = ':';
+            }
+        }
+        if (fd < 0 || sz < (off_t)n) {
+            put(o, " [fd%d=%d fl=%#x sz=%lld link=%s skipped(small)]", i, fd, fl, (long long)sz, target);
+            continue;
+        }
+        void *m0 = mmap(NULL, n, PROT_READ | PROT_WRITE, MAP_SHARED, fd, 0);
+        int e0 = m0 == MAP_FAILED ? errno : 0;
+        if (m0 != MAP_FAILED) munmap(m0, n);
+        void *at = mmap(NULL, n, PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        void *mf = (at != MAP_FAILED) ? mmap(at, n, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_FIXED, fd, 0) : MAP_FAILED;
+        int ef = mf == MAP_FAILED ? errno : (mf != at ? EINVAL : 0);
+        int f_mp = 0, f_gpu = 0; char f_why[128] = "";
+        if (mf != MAP_FAILED && mf == at) {
+            f_mp = mprotect((char *)mf + 4096, 4096, PROT_READ) == 0 && mprotect((char *)mf + 4096, 4096, PROT_READ | PROT_WRITE) == 0;
+            f_gpu = probe_gpu_coherence(vkGetDeviceProcAddr, &mp, dev, qf, buf, (volatile uint32_t *)mf, n, fd, f_why, sizeof f_why);
+            if (f_mp && !*out_ok) {
+                *out_ok = 1; *out_gpu_ok = f_gpu;
+                snprintf(out_summary, out_summary_n, "%s fd[%d] ok=1 mprotect=%d gpuCoherent=%d gpu: %s", tag, i, f_mp, f_gpu, f_why);
+            }
+        }
+        if (at != MAP_FAILED) munmap(at, n);
+        put(o, " [fd%d=%d fl=%#x sz=%lld link=%s m0=%d/%d mf=%d/%d mp=%d gpu=%d %s]",
+            i, fd, fl, (long long)sz, target, m0 != MAP_FAILED, e0, mf == at, ef, f_mp, f_gpu, f_why);
+    }
+    put(o, "\n");
+
+done:
+    if (buf && p_vkDestroyBuffer) p_vkDestroyBuffer(dev, buf, NULL);
+    if (mem && p_vkFreeMemory) p_vkFreeMemory(dev, mem, NULL);
+    if (p_vkDestroyDevice) p_vkDestroyDevice(dev, NULL);
+    AHardwareBuffer_release(ahb);
+    if (r) {
+        snprintf(out_summary, out_summary_n, "%s failed at %s (%d)", tag, phase, r);
+        put(o, "memory.ahb.%s.error=failed at %s (%d)\n", tag, phase, r);
+    }
+}
+
+static void ahb_alias_probe(PFN_vkGetInstanceProcAddr gipa, VkInstance inst, VkPhysicalDevice pd, uint32_t qf, int ahb_ext, int foreign_ext, outbuf *o) {
+    if (!ahb_ext) {
+        put(o, "memory.ahbAlias=0\nmemory.ahbGpuCoherent=0\nmemory.ahbProbe=missing VK_ANDROID_external_memory_android_hardware_buffer\n");
+        return;
+    }
+    vka_ahb_get_handle_fn get_handle = (vka_ahb_get_handle_fn)dlsym(RTLD_DEFAULT, "AHardwareBuffer_getNativeHandle");
+    if (!get_handle) {
+        void *la = dlopen("libandroid.so", RTLD_LAZY | RTLD_LOCAL);
+        if (la) get_handle = (vka_ahb_get_handle_fn)dlsym(la, "AHardwareBuffer_getNativeHandle");
+    }
+    if (!get_handle) {
+        put(o, "memory.ahbAlias=0\nmemory.ahbGpuCoherent=0\nmemory.ahbProbe=missing AHardwareBuffer_getNativeHandle\n");
+        return;
+    }
+    int ok1 = 0, g1 = 0;
+    char s1[256] = "";
+    probe_sig_install();   // VALKRYIE: Valhall defines the guard but never installs it; armed here, a fault on the alias is a failed probe, not a crashed launcher
+    ahb_probe_one(gipa, inst, pd, qf, foreign_ext, get_handle, "rarely",
+                  AHARDWAREBUFFER_USAGE_CPU_READ_RARELY | AHARDWAREBUFFER_USAGE_CPU_WRITE_RARELY, o, &ok1, &g1, s1, sizeof s1);
+    probe_sig_restore();
+    put(o, "memory.ahbAlias=%d\nmemory.ahbGpuCoherent=%d\nmemory.ahbProbe=%s\n", ok1, ok1 && g1, s1);
+}
+
+// VALKRYIE end
+
 __attribute__((visibility("default"))) int nxhost_vk_readiness(char *buf, int n) {
     if (!buf || n < 64) return -1;
     outbuf o = {buf, n, 0}; buf[0] = 0;
@@ -145,7 +552,11 @@ __attribute__((visibility("default"))) int nxhost_vk_readiness(char *buf, int n)
     // Extensions
     uint32_t nde = 0; vkEnumerateDeviceExtensionProperties(pd, NULL, &nde, NULL);
     VkExtensionProperties *de = calloc(nde ? nde : 1, sizeof *de); vkEnumerateDeviceExtensionProperties(pd, NULL, &nde, de);
-    int mesh = 0, placed = 0, map2_ext = 0, fd_ext = 0;
+    int mesh = 0, placed = 0, map2_ext = 0, fd_ext = 0, ahb_ext = 0, foreign_ext = 0;
+    for (uint32_t i = 0; i < nde; i++) {   // VALKRYIE: for the AHardwareBuffer alias probe (not reported as facts: the list below is unchanged)
+        if (!strcmp(de[i].extensionName, VK_ANDROID_EXTERNAL_MEMORY_ANDROID_HARDWARE_BUFFER_EXTENSION_NAME)) ahb_ext = 1;
+        if (!strcmp(de[i].extensionName, VK_EXT_QUEUE_FAMILY_FOREIGN_EXTENSION_NAME)) foreign_ext = 1;
+    }
     for (size_t k = 0; k < sizeof k_exts / sizeof *k_exts; k++)
         for (uint32_t i = 0; i < nde; i++) if (!strcmp(de[i].extensionName, k_exts[k])) {
             put(&o, "ext.%s=1\n", k_exts[k]);
@@ -161,6 +572,13 @@ __attribute__((visibility("default"))) int nxhost_vk_readiness(char *buf, int n)
     int fd_alias = 0, placed_ok = placed_memory_probe(gipa, inst, pd, map2_ext, fd_ext, placed, &o, &fd_alias);   // PEANUTS: probe advertised drivers too
     int placed_hidden = !placed && placed_ok;   // PEANUTS
     if (placed_hidden) put(&o, "ext.%s=1\next.%s=1\nplaced.unadvertised=1\n", VK_KHR_MAP_MEMORY_2_EXTENSION_NAME, VK_EXT_MAP_MEMORY_PLACED_EXTENSION_NAME);
+    if (!placed_ok && !fd_alias) {   // VALKRYIE: the AHardwareBuffer alias, on the replay's queue family (the first with graphics and compute, as below)
+        uint32_t nqf = 0; vkGetPhysicalDeviceQueueFamilyProperties(pd, &nqf, NULL);
+        VkQueueFamilyProperties *qfp = calloc(nqf ? nqf : 1, sizeof *qfp); vkGetPhysicalDeviceQueueFamilyProperties(pd, &nqf, qfp);
+        uint32_t aqf = 0; for (uint32_t i = 0; i < nqf; i++) if ((qfp[i].queueFlags & (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT)) == (VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT)) { aqf = i; break; }
+        free(qfp);
+        ahb_alias_probe(gipa, inst, pd, aqf, ahb_ext, foreign_ext, &o);
+    }
 
     // Driver identity (1.2 core) and the 1.1 / 1.3 properties the requirements may name
     if (v12 && vkGetPhysicalDeviceProperties2) {
