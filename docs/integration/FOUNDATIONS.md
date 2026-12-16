@@ -83,7 +83,7 @@ Derived from the research report §7. Every row that lands needs:
 | Mali TBDR/errata env switches (`DM_VK_MALI_*`), `vka_ub_defer`, `vka_vmemo` | A (Valhall) | Port | Default off until device A/B test |
 | CPU/GPU BC1–7 decode, BC→ASTC transcode | A and B (both) | Evaluate both; **adopt one** | Device benchmark on the system driver |
 | GPU BCn/ASTC compute decoders, `vka_bc_alias`, selftest RT shaders, `t_vk_*` tests | B (MaliPeanutGPT) | Port | Host tests pass |
-| Crash breadcrumbs `vka_crumb` | B | Port | — |
+| Crash breadcrumbs `vka_crumb` | B | **Ported** (mechanism only; [BREADCRUMBS.md](BREADCRUMBS.md)) | Host-verified; device check open |
 | `MaliDiag` diagnostics export | A | Port | Feeds the Mali Compatibility Center |
 | HUD overlay presets (Bar/Mini/Card/Classic) | A | Port | UI-only |
 | `SocAutoTune` SoC/GPU detection | A | Port **detection only** | Bundled-driver activation and remote profile fetch excluded |
@@ -99,6 +99,7 @@ Derived from the research report §7. Every row that lands needs:
 | Date | Commit | Component | Source (foundation, commit, author) | Notes |
 |---|---|---|---|---|
 | 2026-12-16 | `6b5a97f5` | Peanuts Native base | peanuts `b208b0cc` (v0.2.2.1-1) | Unchanged subtree import |
+| 2026-12-16 | (this commit) | Vulkan API crash breadcrumbs (`vka_crumb`, `DM_VK_BREADCRUMB`, default off) | B, malipeanutgpt `8ee1d468` (at `8f398251`), Lydang | Mechanism only; game-specific capture, tag hooks and `MAX_FAULT_HOOK` change left out; two local hardening changes ([BREADCRUMBS.md](BREADCRUMBS.md)) |
 
 ## Syncing upstream
 

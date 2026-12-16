@@ -8,7 +8,7 @@ Last updated: 2026-12-16
 |---|---|---|
 | Phase 0 — Upstream Research | ✅ Complete | `docs/research/UPSTREAM_RESEARCH.md` |
 | Phase 1 — Foundation Establishment | ✅ Complete (with recorded gaps below) | `docs/integration/FOUNDATIONS.md`, `docs/decisions/0001-foundation-and-integration-layer.md` |
-| Phase 2 — Core Integration | Ready to start | Port Foundation A/B components (component plan in FOUNDATIONS.md) |
+| Phase 2 — Core Integration | 🟡 In progress (not complete) | First component: MaliPeanutGPT crash breadcrumbs, integrated and host-verified, device check open (`docs/integration/BREADCRUMBS.md`) |
 | Phase 3 — Application Development | Blocked | Requires Phase 2 |
 | Phase 4 — Testing and Stabilization | Blocked | Requires implementations to test |
 | Phase 5 — Release Preparation | Blocked | Requires a tested application |
@@ -60,9 +60,23 @@ Last updated: 2026-12-16
 **Not verified:**
 - Installation and launch on a device.
 - Any game.
-- A full APK with the real on-device packer.
 - A multi-game APK.
 - A release-signed build.
+
+## Phase 2 — Core Integration (in progress)
+
+Scope set by the user for the first step: the MaliPeanutGPT crash breadcrumb integration only. Phase 2 is **not complete**.
+
+- [x] Phase 1 APK with the real packer finished and verified first (`9047a00a`).
+- [x] Crash breadcrumbs `vka_crumb` ported from MaliPeanutGPT `8ee1d468` (Lydang). Mechanism and required wiring only: `vka_crumb.c`/`.h`, `crash.c` hook (+4), `vka_dev.c` init (+2), `vka_ctl.c` restart list, one row each in `env_switches.tsv` and `advanced_settings.tsv`. Switch `DM_VK_BREADCRUMB`, default off. Details, exclusions and safety review: `docs/integration/BREADCRUMBS.md`.
+- [x] Left out as scoped: the game-specific shader capture (`vka_shader.c:562`, key `0x206f0c6f284f21e1`), the tag hooks in `vka_pso.c`/`vka_shader.c`, the `MAX_FAULT_HOOK` change and the rest of the source commit.
+- [x] Local hardening: run-once guard in `vka_crumb_init()` (a second call would recurse forever; proven by the test), `_GNU_SOURCE` guard.
+- [x] New host test `dm/tools/tests/test_vka_crumb.py` (ASan + UBSan): 3/3 OK.
+- [x] Upstream tests: `peanuts/tests` 1925 OK (13 skipped). `dm/tools/tests` with the change vs. a clean worktree of HEAD (`pr_checks.sh` step 1 by hand): 2127 vs. 2124 tests, the same 7 failing on both sides, **no new failure**. The 7 are upstream's own (`test_nsp`, `test_pack_android_package_stamp`, `test_vk_frame_rate_vote`, `test_android_frame_rate_games`, `test_vk_vertex_default`, and the Advanced-row gap for `DM_VK_GAR_MEMO`/`DM_VK_UBM_HASH` in `test_advanced_settings`/`test_android_advanced`).
+- [x] `env_switches.py --check` exit 0.
+- [x] APK with the real packer rebuilt: BUILD SUCCESSFUL, 38.5 MB, SHA-256 `9c89e19d…0d10`, `apksigner` OK. `libnxhost.so` holds `vka_crumb_init`, `vka_crumb_dump`, `crash_set_vk_dump` and the wrappers, each once; its exported symbols are unchanged from the Phase 1 baseline (96 → 96).
+- [ ] **Device verification** (blocker: no Android device here): switch off = no change; `DM_VK_BREADCRUMB=1` = log line; a reproduced native crash carries the `[dm] [vk-crumb]` block.
+- [ ] Next: `applicationId` → `dev.valkryie.android` (user decision 2026-12-16), with the `pack_worker.c` game-process check made independent of the package name.
 
 ## Outstanding incompatibilities and gaps
 
@@ -78,8 +92,8 @@ Last updated: 2026-12-16
 
 ## Next Action (Phase 2)
 
-Start the component plan in `docs/integration/FOUNDATIONS.md`, in this order:
-1. Foundation B diagnostics and crash breadcrumbs, plus Foundation A `MaliDiag`/HUD (low risk).
+Continue the component plan in `docs/integration/FOUNDATIONS.md`, in this order:
+1. ~~Foundation B crash breadcrumbs~~ (ported, device check open); Foundation A `MaliDiag`/HUD (low risk).
 2. Mali TBDR/errata switches from A (default off).
 3. A-vs-B BC/ASTC evaluation, which needs a Mali device on the system driver.
 4. Opt-in tuning (`CpuAffinity`, `PowerMonitor`) and ZeroFG.

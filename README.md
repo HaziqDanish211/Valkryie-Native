@@ -496,7 +496,7 @@ A task should only be marked complete after implementation and verification. The
 
 ### Phase 3 — Build and Runtime Baseline
 
-- [ ] Verify the current fork builds. *(partial: baseline APK builds with `-PnxPackEngine=fake`; full on-device packer stage not built yet)*
+- [x] Verify the current fork builds. *(APK with the real on-device packer stage builds and signs; see docs/DEVELOPMENT_STATUS.md. Install and startup are the next items)*
 - [ ] Verify application installation and startup.
 - [ ] Verify inherited runtime initialization.
 - [ ] Verify game launching with legally obtained user content.

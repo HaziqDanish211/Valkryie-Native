@@ -52,6 +52,7 @@
 | ZeroFG (`dm/peanuts/third_party/zerofg/`) | B | Apache-2.0 OR GPL-2.0-or-later (`LICENSE`, `LICENSE-GPL-2.0`) | Compatible (use the Apache-2.0 option); add a notice when ported |
 | Skyline BC decoder second copy (`dm/gfx/vk_android/bc_decoder.*`) | A | MPL-2.0 | Not ported (duplicate; see OVERLAP_AUDIT.md) |
 | malisx2 "Valhall Fix" prebuilt zip | A | MIT (malisx2) + Mesa; patch source not published | **Rejected** ⚖ |
+| Crash breadcrumbs (`peanuts-native/dm/gfx/vk_android/vka_crumb.[ch]`) | B | GPL-3.0-or-later (B README "Credits & Licenses"); root `LICENSE` is the nxnative MIT notice, already in `peanuts-native/NOTICE` | **Integrated** 2026-12-16; root `NOTICE` and [BREADCRUMBS.md](BREADCRUMBS.md) |
 | A/B own code | A, B | No separate licence file; each repository's root `LICENSE` says MIT, its README/NOTICE says GPL | Ported code joins the GPL-3.0-or-later work; credit authors in commit trailers and the integration log |
 
 ## Open legal-review items (⚖)
