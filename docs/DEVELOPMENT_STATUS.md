@@ -33,6 +33,8 @@ Last updated: 2026-12-16
 - [x] Provenance, method trade-offs, sync procedure and integration log: `docs/integration/FOUNDATIONS.md`.
 - [x] Baseline tests run (results below).
 - [x] Baseline APK built (results below).
+- [x] Duplicate classes/resources/libraries/symbols audited: `docs/integration/OVERLAP_AUDIT.md`. No class, resource or symbol collisions between A and B. Duplicate Skyline BC decoder (keep the base copy). Option-name clash `DM_VK_MALI_KEEP_RTVIEW`. 44 files edited by both.
+- [x] Per-component licence inventory: `docs/integration/THIRD_PARTY_LICENSES.md` (⚖ items still open).
 - [ ] On-device packer stage (CPython, .NET 10 NativeAOT translator, SPIRV-Tools). Not built; the APK uses upstream's `-PnxPackEngine=fake`.
 - [ ] Installation and launch on a real Mali device. No device available here.
 

@@ -480,8 +480,8 @@ A task should only be marked complete after implementation and verification. The
 - [x] Compare application and runtime architecture.
 - [x] Map overlapping and unique components.
 - [x] Review Gradle, NDK, CMake, and native dependencies.
-- [ ] Identify duplicate classes, resources, libraries, and symbols. *(partial: file-level overlap mapped in Phase 0; class/symbol-level check pending a build)*
-- [ ] Review all relevant licenses and notices. *(partial: main licenses reviewed; per-file permissive notices and ⚖ items pending)*
+- [x] Identify duplicate classes, resources, libraries, and symbols. *(docs/integration/OVERLAP_AUDIT.md)*
+- [x] Review all relevant licenses and notices. *(docs/integration/THIRD_PARTY_LICENSES.md; ⚖ items listed there still need legal review)*
 - [x] Produce a component integration matrix.
 - [x] Document the proposed unified architecture.
 
