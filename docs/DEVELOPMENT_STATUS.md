@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-16
+Last updated: 2026-12-20
 
 ## Phase Summary
 
@@ -228,6 +228,14 @@ cutscenes, match):
   - MaliPeanutGPT's `[RED] gfx: mtl_* not yet on Android` stubs and the "aliasing physical pool pages" line in every log (upstream's own);
   - the "Experimental Mali Support" dialog at each start;
   - only FC 27 tested.
+
+#### FC 27 on the FristOneRR PanVK driver (user run, 2026-12-19)
+
+Read from the phone over adb (no screen use): log `0100C49025D3E000-20261219-190724.log` and its power CSV.
+- The user installed the custom driver "FristOneRR v4.0.1 (Mesa 27.0.0)" (`libvulkan_panfrost.so`, panvk, driver ID 20, non-conformant) in the launcher and ran FC 27 with it for about 173 s. The run ended "stopped by the user"; no Vulkan error or crash line in the log.
+- `[vk] fps:` lines: 11 samples, median 10.6, p10 5.2, p90 16.5, against median 13.1 on the system driver (table above). Power CSV, 1 s samples: median 11.8 fps. Many `[longframe]` frames of 100–400 ms with the GPU busy.
+- One short run, scenes not matched: it does not show the driver is slower, but it shows no gain. The system driver stays the default, as the project rules say.
+- The same data shows the library works after the 12-16 data clear: `game_dir` and `update_dir` are set again, and FC 27 is in the library and was launched from it.
 
 ### Phase 2 closing items (2026-12-16)
 
