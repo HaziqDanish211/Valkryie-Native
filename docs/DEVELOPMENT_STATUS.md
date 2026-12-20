@@ -493,6 +493,33 @@ User request: the GPU faster and less stutter, then "CPU and GPU as fast as they
   At 30 the game presents every second vsync (`interval 2`), so a frame that misses 33 ms waits to 66 ms. At 60 (`interval 1`) a frame shows at the next 16.7 ms. **FC 27 keeps cap 60 on this phone**; nothing in the app changes.
 - **Follow-up (user approval):** FC 27 now starts Handheld by default on a phone of 12 GB or less without a built-in gamepad (`ScreenMode.PREFER_HANDHELD_LOW_RAM`, the rule Hogwarts Legacy already had). Docked stays one tap away in Game settings › Picture › Console mode. Larger devices and handhelds keep Docked.
 
+### FC 27 loading hitches: what they wait for (2026-12-20)
+
+User request: the stutter while loading first.
+- **Run:** user run 14:40 (`0100C49025D3E000-20261220-144046.log`, about 196 s, Handheld, cap 60, system driver), with `DM_FS=1` and `DM_FSLOG` set for this one run through `files/env-0100C49025D3E000.txt`. That file was removed after the run.
+- **File reads:**
+  - 6874 reads, 1186 MB, 9.1 s of host time in pread (about 130 MB/s);
+  - 951 MB in reads of 256 KB to 1 MB;
+  - 824 MB (70 %) continue where the previous read of that file ended, mostly `cas_01.cas` (856 MB).
+- **The phone's storage** (dd from the `.nup` on `/storage/emulated`, FUSE, uncached offsets): 245 MB/s at 128 KB blocks, 354 MB/s at 1 MB.
+- **Read-ahead bench** (a small NDK program, the game's pattern of 512 KB sequential reads with a 2 ms gap, 256 MB at fresh offsets, each mode twice; removed from the phone after):
+
+  | Mode | MB/s of pread time |
+  |---|---|
+  | plain | 653–688 |
+  | `POSIX_FADV_SEQUENTIAL` | 723–726 |
+  | `POSIX_FADV_WILLNEED` for the next 8 MB | 260–262 (worse: on FUSE it reads in the caller) |
+
+  So sequential reads are already served by the kernel's read-ahead, and explicit prefetch is not a fix.
+- **What the 26 frames over 200 ms waited for:**
+  - Only 4 read more than 20 MB or spent more than 130 ms reading. The rest read 0–2 MB.
+  - Most are **guest waits**: the render thread waits on a condvar that the Frostbite job threads (`Job0`–`Job2`, `0x100a`–`0x100c`) end. Those threads were the busiest in the frame, CPU-bound loading work on the A55 cores.
+  - From 61 to 66 s (the load into the match), also **1000–4300 major page faults** per frame and **new Vulkan images taking 245–752 ms** with their first content. Game code and data are anonymous memory here (`loader.c` `module_mmap`), so the major faults are most likely swap-ins (zram: 4 GB swap, 1.5 GB used while idle; MemAvailable 3.4 GB at start).
+- **Conclusion:** the loading hitches come from the game's own CPU work on slow cores, memory pressure (swap) and image creation, not from file read speed.
+  - No host change was made for I/O: `FADV_SEQUENTIAL` would save at most about 0.6 s of the 9.1 s of reads in 196 s.
+  - The CPU part is what the game-threads-in-ADPF change addresses (this run had it).
+  - The other two are open: memory footprint (swap), and the new-image cost, which is in `dm/gfx` and needs a decision first.
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.
