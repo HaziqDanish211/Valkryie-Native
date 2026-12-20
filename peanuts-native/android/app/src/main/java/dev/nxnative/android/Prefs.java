@@ -664,9 +664,9 @@ final class Prefs {
         return out;
     }
 
-    // M9B-2: Per-game BCn Decoder (0=CPU default, 1=GPU compute, 2=Auto thresholded)
-    static final int BCN_DECODE_CPU = 0, BCN_DECODE_GPU = 1, BCN_DECODE_AUTO = 2;
-    static final String[] BCN_DECODERS = {"CPU", "GPU", "Auto"};
+    // M9B-2: Per-game BCn Decoder (0=CPU default, 1=GPU compute, 2=Auto thresholded, 3=GPU Advanced guarded)
+    static final int BCN_DECODE_CPU = 0, BCN_DECODE_GPU = 1, BCN_DECODE_AUTO = 2, BCN_DECODE_GPU_ADV = 3;
+    static final String[] BCN_DECODERS = {"CPU", "GPU", "Auto", "GPU Advanced"};
     static int bcnDecoder(Context c, String titleId) {
         int v = of(c).getInt(gameKey("bcn_decoder", titleId), BCN_DECODE_CPU);
         return v >= 0 && v < BCN_DECODERS.length ? v : BCN_DECODE_CPU;
@@ -698,6 +698,17 @@ final class Prefs {
             if (eq > 0 && key.equals(t.substring(0, eq).trim())) found = t.substring(eq + 1).trim();
         }
         return found;
+    }
+    static boolean envBool(Context c, String titleId, String envKey, boolean def) {
+        String v = envLineValue(c, titleId, envKey);
+        if (v != null) return "1".equals(v) || "true".equalsIgnoreCase(v);
+        return def;
+    }
+    static void setEnvBool(Context c, String titleId, String envKey, boolean on) {
+        clearEnvKey(c, titleId, envKey);
+        String ge = gameEnv(c, titleId);
+        String line = envKey + "=" + (on ? "1" : "0");
+        gameEnv(c, titleId, ge.isEmpty() ? line : ge + "\n" + line);
     }
     private static boolean maliCompatBool(Context c, String titleId, String prefKey, String envKey, boolean def) {
         String k = gameKey(prefKey, titleId);

@@ -291,6 +291,9 @@ void vka_mali_sync_from_gpu(uint64_t addr, uint64_t size);  // shadow buffer →
 void vka_mali_auth_mark_gpu(uint64_t addr, uint64_t size);
 void vka_mali_auth_clear_range(uint64_t addr, uint64_t size);
 void vka_mali_auth_reconcile(uint64_t addr, uint64_t size);
+void vka_mali_set_auth_bloom_override(int mode);
+int vka_mali_auth_bloom_probe(uint64_t addr, uint64_t size, int *out_nwide, int *out_ovf);
+int vka_mali_auth_bloom_selftest_unit(void);
 int vka_mem_is_cpu_no_access(uint64_t addr, uint64_t size);
 void vka_tex_set_readback_opt_override(int mode);
 void vka_mali_set_upload_opt_override(int mode);
@@ -304,6 +307,12 @@ uint32_t vka_exec_discard_mask(const p_set_rt *rt, int has_rt, uint32_t w, uint3
 void vka_mali_sync_reset(void);
 uint32_t vka_mali_iv_gen(void);
 void vka_mali_sync_invalidate_range(uint64_t addr, uint64_t size);                             // invalidate Mali shadow sync cache
+static inline VkDeviceSize vka_mali_bc_scratch_align(void) {
+    VkDeviceSize sb = V.sb_align ? V.sb_align : 256;
+    if (!V.mali_staging && V.driver_id != VK_DRIVER_ID_ARM_PROPRIETARY) return sb;
+    int force256 = (VKA_ENV("DM_VK_MALI_BC_DECODE", 0) == 3) || VKA_ENV("DM_VK_MALI_SCRATCH_ALIGN_256", 1);
+    return (force256 && sb < 256) ? 256 : sb;
+}
 
 // ---------- Textures (vka_tex.c) ----------
 typedef struct {
@@ -348,6 +357,10 @@ typedef struct vka_img {
     int wbf_waiting;         // the prepare's last scan found it waiting for that copy-back; a scan that only runs for waiting images visits just these (wbf_visit)
     int wt;                  // the game writes it through WriteTexels (vka_tex.c mtl_tex_write_region): never tracked again
     uint64_t edge_h[2]; int edged;
+    uint64_t hot_hash;       // P4-A.2: last uploaded content hash while hot_mode == 1
+    uint16_t hot_dirty;      // P4-A.2: consecutive dirty prepares (enters hot_mode at >= 8)
+    uint16_t hot_clean;      // P4-A.2: consecutive unchanged prepares in hot_mode (exits at >= 60)
+    uint8_t hot_mode;        // P4-A.2: 1 = streaming without mprotect(RO), hash-checked each prepare
     uint64_t hash;           // DM_VK_NANSCAN: a hash of the storage at the last upload (vka_tex_id_check)
     uint64_t gw_seen; int from_mem; uint64_t head, up_fence; uint8_t *snap;   // head, up_fence: DM_VK_NANSCAN's storage watch   // the newest GPU write into guest memory its last upload included (vka_tex.c gw_t); content from guest storage (ST_TRACK / ST_FILL)
     // In a sparse virtual pool (hle_nvn.c nvn_sparse_*): the storage is read through the pool's 4 KB page table, never at mem (unmapped pages there are inaccessible);
@@ -379,7 +392,7 @@ typedef struct vka_img {
     uint8_t soft; uint64_t soft_saved;
     // The texture cache's own bookkeeping (vka_tex.c "Live images"): its place in the live list + 1 (0: not in it), the next live image in its storage address's chain,
     // and the video pool registrations count (dm_codec_video_epoch) at which it was last checked for lying in a video pool
-    int live_ix; struct vka_img *mnext; uint64_t vep;
+    int live_ix; int tracked_ix; struct vka_img *mnext; uint64_t vep;
     // PEANUTS: resolution scale (vka_resscale.inc): rsc: its VkImage is DM_RES_SCALE times the texture's size (w, h are the image's, d.width / d.height the texture's);
     // rs_no: it is not to be scaled (what it is, or its shape was denied): not asked again
     uint8_t rsc, rs_no;
@@ -801,6 +814,10 @@ void vka_enc_stop(void);                    // before vkEndCommandBuffer / a sub
 void vka_enc_sync(void);                    // every deferred call made (a direct call that must land in order follows)
 int vka_enc_on(void);
 int vka_enc_call(void (*fn)(const void *), const void *arg, size_t n);   // fn on the encoder thread in order (1), or 0: encoder off
+int vka_enc_alloc_update_bind_set(VkCommandBuffer cb, unsigned slot, VkPipelineBindPoint bp,
+                                  VkPipelineLayout layout, VkDescriptorSetLayout dsl,
+                                  uint32_t n, const VkWriteDescriptorSet *w,
+                                  VkDescriptorSet (*alloc_fn)(unsigned, VkDescriptorSetLayout));   // P5-B: fused set alloc+update+bind on encoder thread (1), or 0: fallback direct
 void vka_enc_switch(VkCommandBuffer cb);    // recording goes on in cb (queued reset / begin)
 void vka_enc_stats(char *b, size_t n, double frames);   // the replay statistics' line (empty when unused)
 int vka_nan_split(vka_img *const *ims, int n);
