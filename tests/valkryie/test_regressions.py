@@ -1,7 +1,7 @@
 """Valkryie Native's regression checks: what this project changed on top of its MaliPeanutGPT base (ADR 0003) and must keep.
 
 Run from the repository root:  python3 -m unittest discover -s tests/valkryie -v   (or scripts/valkryie_checks.sh, which also builds and runs the native
-input test). Standard library only; the git checks need the full history (the MaliPeanutGPT commit 8f398251 is a parent of e0d6455d) and are skipped
+input test). Standard library only; the git checks need the full history (the MaliPeanutGPT commit 5fda9d8b is a parent of 079b1e6e) and are skipped
 in a shallow clone.
 
 What they guard:
@@ -24,7 +24,7 @@ APP = PN / 'android/app'
 MAIN = APP / 'src/main'
 JAVA = MAIN / 'java'
 RES_P = APP / 'src/peanuts/res'
-MPG_BASE = '8f398251'   # MaliPeanutGPT, the base (docs/decisions/0003-malipeanutgpt-base.md)
+MPG_BASE = '5fda9d8b'   # MaliPeanutGPT Community Preview 3.1, the base since 079b1e6e; first 8f398251 (docs/decisions/0003-malipeanutgpt-base.md)
 
 
 def read(p):

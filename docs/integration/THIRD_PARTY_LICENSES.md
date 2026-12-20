@@ -1,7 +1,7 @@
 # Third-Party Licence Inventory
 
 - **Date:** 2026-12-16
-- **Tree:** `peanuts-native/` is **MaliPeanutGPT `8f398251`** since `e0d6455d` ([ADR 0003](../decisions/0003-malipeanutgpt-base.md)). The tables below were made for Peanuts `v0.2.2.1-1`; the delta is in "Base change" below.
+- **Tree:** `peanuts-native/` is **MaliPeanutGPT `5fda9d8b`** (Community Preview 3.1, since `079b1e6e`; first `8f398251` at `e0d6455d`; CP3.1 changes nothing under `third_party`) ([ADR 0003](../decisions/0003-malipeanutgpt-base.md)). The tables below were made for Peanuts `v0.2.2.1-1`; the delta is in "Base change" below.
 - **Method:** every licence/notice file in the tree was opened and its text identified, not inferred from repository descriptions. Folders without a licence file were checked through their SPDX headers and READMEs.
 - **Not legal advice.** ⚖ marks items that need review by a qualified person.
 

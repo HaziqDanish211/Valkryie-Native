@@ -8,7 +8,7 @@ Last updated: 2026-12-20
 |---|---|---|
 | Phase 0 — Upstream Research | ✅ Complete | `docs/research/UPSTREAM_RESEARCH.md` |
 | Phase 1 — Foundation Establishment | ✅ Complete (with recorded gaps below) | `docs/integration/FOUNDATIONS.md`, `docs/decisions/0001-foundation-and-integration-layer.md` |
-| Phase 2 — Core Integration | ✅ Complete (with recorded gaps below) | Base: MaliPeanutGPT `8f398251` ([ADR 0003](decisions/0003-malipeanutgpt-base.md)); on-screen controller and overlay from Peanuts 0.2.2.1; FC 27 verified on the SM-A076B (user report); boundaries in [integration/BOUNDARIES.md](integration/BOUNDARIES.md), enforced by `tests/valkryie`; version in `VERSION` ([VERSIONING.md](VERSIONING.md)). Session record: [sessions/2026-12-16.md](sessions/2026-12-16.md) |
+| Phase 2 — Core Integration | ✅ Complete (with recorded gaps below) | Base: MaliPeanutGPT `5fda9d8b`, Community Preview 3.1 (first `8f398251`; [ADR 0003](decisions/0003-malipeanutgpt-base.md)); on-screen controller and overlay from Peanuts 0.2.2.1; FC 27 verified on the SM-A076B (user report); boundaries in [integration/BOUNDARIES.md](integration/BOUNDARIES.md), enforced by `tests/valkryie`; version in `VERSION` ([VERSIONING.md](VERSIONING.md)). Session record: [sessions/2026-12-16.md](sessions/2026-12-16.md) |
 | Phase 3 — Application Development | 🟡 In progress (main UI: Peanuts Native's, in blue) | First item: the user's main UI design (a mockup the user supplied, with the corrections listed in the session record) |
 | Phase 4 — Testing and Stabilization | Blocked | Requires implementations to test |
 | Phase 5 — Release Preparation | Blocked | Requires a tested application |
@@ -393,6 +393,30 @@ Verification:
 - `peanuts/tests`: 55 failures and 6 errors, no new failure against the baseline list.
 - APK `BUILD SUCCESSFUL`, installed while the app was closed.
 - On-phone look: for the user to check.
+
+### MaliPeanutGPT updated to Community Preview 3.1 (2026-12-20)
+
+User request ("MPG dh ade update so update dulu").
+- **Upstream:** MaliPeanutGPT `5fda9d8bed6d` (tag `community-preview-3.1-src-5fda9d8b`, branch `upstream-021-integration`), 6 commits after the base `8f398251`. It brings:
+  - Mali staging P1–P5, the BCn GPU path, `DM_VK_MALI_TBUF_ATOMIC_SSBO` (ARM driver only);
+  - Hogwarts Legacy and Sparking! ZERO profiles;
+  - Advanced Switches.
+  It is still on Peanuts 0.1.11 (`663e598b`): none of Peanuts 0.2.x is in it, despite the branch name.
+- **Merge `079b1e6e`:** `git merge -X subtree=peanuts-native`, because `git subtree` is not installed. No conflicts, and the local-change set against the new base is the same as against the old one.
+- **One Valkryie change:** CP3.1 set the in-game overlay tag to a fixed "Community Preview 3.1". `GameActivity` keeps `Prefs.buildTag(this)` (`local_changes.tsv`).
+- **Docs and tests:** the base hash is updated in `tests/valkryie` (`MPG_BASE`), `local_changes.tsv`, FOUNDATIONS, VERSIONING, BOUNDARIES, THIRD_PARTY_LICENSES and the ADR 0003 addendum. CP3.1 changes nothing under `third_party`.
+- **Packer stage:** not rebuilt. CP3.1 changes only `dm/gfx/vk_android`, the Java app and docs.
+- **Verification:**
+  - `scripts/valkryie_checks.sh`: all passed (13 + 27 tests, `t_android_input` ok).
+  - `peanuts/tests`, each file run as upstream CI does (JDK 25), on this tree and on `86bed37d` (before the update): 71 failing lines before, 69 after, **no new failure**. CP3.1 fixes two (`test_game_page`: `test_every_icon_has_a_drawable`, `test_jvm`).
+  - APK: `./gradlew --no-daemon apk -PnxApp=peanuts -PnxAppId=valkryie -PnxLabel="Valkryie Native" -PnxPackStage=~/valkryie-build/ondevice-mpg/stage` gave BUILD SUCCESSFUL in 4m 29s. 131.2 MB, SHA-256 `deaaf27d…`, same signer (`b1f35a41…`). `libnxhost.so` contains the CP3.1 switches. Installed while the app was closed.
+- **On the phone (user run, 13:51–13:52; logs read over adb):**
+  - *Readiness:* FAIL, "missing (required): Placed memory maps" on the system driver (r56p0). The user chose Try anyway. This is not new: the 12-16 run on the system driver says the same, and the panvk runs pass.
+  - *Graphics selftest (`selftest-20261220-135143.log`):* every check passes but two:
+    - `int_rt FS_COMPAT uint->R32_SINT` fails. MaliPeanutGPT documents it as a known Mali result (`docs/mali-port/M4B_INTEGER_RT_REPORT.md`: the Mali driver writes despite `colorWriteMask=0`).
+    - `m6f arch-opt` fails: the pixel is right, but 2 render passes where 1 is expected with `arch_opt=1`. That optimisation is off in the game here (`arch_opt=0`).
+    Neither test changed in CP3.1, and there is no earlier selftest log to compare with.
+  - *FC 27 (`0100C49025D3E000-20261220-135204.log`):* system driver, `mali-effective: staging=1 robust=1 readback_opt=1 upload_opt=0 arch_opt=0`. A short run (about 10 s of frames, one `[vk] fps:` sample of 17.7), stopped by the user, with no error lines. The user reports the picture is fine, with no black screen.
 
 ## Outstanding incompatibilities and gaps
 

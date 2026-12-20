@@ -1,6 +1,6 @@
 # Boundaries: MaliPeanutGPT, Peanuts Native 0.2.2.1 and Valkryie's own changes
 
-Valkryie Native is one Android app built from one tree, `peanuts-native/`, which is MaliPeanutGPT `8f398251` ([ADR 0003](../decisions/0003-malipeanutgpt-base.md)).
+Valkryie Native is one Android app built from one tree, `peanuts-native/`, which is MaliPeanutGPT `5fda9d8b`, Community Preview 3.1 (first `8f398251`; [ADR 0003](../decisions/0003-malipeanutgpt-base.md)).
 This page sets out who owns which part, the interfaces between the parts, and the rules that keep them apart, so that an upstream update does not collide
 with our changes. [local_changes.tsv](local_changes.tsv) lists every file involved, and `tests/valkryie/test_regressions.py` enforces it.
 

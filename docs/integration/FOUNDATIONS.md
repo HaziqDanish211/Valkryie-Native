@@ -1,8 +1,11 @@
 # Foundations and Integration Layer
 
-Last updated: 2026-12-16 (Phase 2: MaliPeanutGPT base, [ADR 0003](../decisions/0003-malipeanutgpt-base.md))
+Last updated: 2026-12-20 (MaliPeanutGPT updated to Community Preview 3.1; base chosen in [ADR 0003](../decisions/0003-malipeanutgpt-base.md))
 
-## Current base (since `e0d6455d`)
+## Current base (since `079b1e6e`)
+
+**Updated 2026-12-20:** `peanuts-native/` is MaliPeanutGPT **`5fda9d8bed6d`** (Community Preview 3.1, tag `community-preview-3.1-src-5fda9d8b`, branch `upstream-021-integration`), merged by `079b1e6e` with `git merge -X subtree=peanuts-native` (`git subtree` is not installed here). It is 6 commits on top of `8f398251`; no conflict, and the Valkryie local-change set is the same. Verify: `git diff --name-status 5fda9d8b^{tree} HEAD:peanuts-native` matches `local_changes.tsv` (checked by `tests/valkryie`). The text below describes the first import.
+
 
 `peanuts-native/` is **MaliPeanutGPT `8f39825153d2`** (branch `cp2-src`; Peanuts 0.1.11 `663e598b` plus 190 commits by Lydang). It is
 byte-identical to upstream, with MaliPeanutGPT's history merged as the second parent of `e0d6455d`. Valkryie changes on top are
@@ -123,6 +126,7 @@ Derived from the research report §7. Every row that lands needs:
 | 2026-12-16 | `9730801f` | Valkryie launcher icon (Valkryie local change) | — (the user's logo) | `src/peanuts/res`: adaptive foreground and monochrome PNGs, white `ic_launcher_background`, legacy mipmaps; MaliPeanutGPT's `ic_mali_launcher_foreground.png` removed; made by `scripts/make_launcher_icons.py` |
 | 2026-12-16 | `8ab614ba` | Valkryie in-app branding and blue theme (Valkryie local change) | — | `Ui`/`PUi.badge`: `ic_valkryie_inapp` on white; `MainActivity`, `AboutPage`: "Valkryie Native"; `build.gradle` `nxPeanutsId` "Valkryie-Native-…"; `AboutData.REPO` this repository (+ MaliPeanutGPT credited); `bn_*` and `pn_classic_*` day/night colours blue; `BananaBackgroundView` peanuts tinted; MaliPeanutGPT's `ic_malipeanutgpt_inapp`/`_badge` PNGs removed |
 | 2026-12-16 | `69381c2f` | On-screen controller and stats overlay from Peanuts Native 0.2.2.1 (Valkryie port) | Peanuts Native 0.2.2.1 `b208b0cc` (GPL-3.0-or-later, in history at `b67b29e5`) | `dev.peanuts.touch`, `Touch*` pages and editor, `dev.peanuts.overlay` with MaliPeanutGPT's power/Mali rows, `input_map.c/.h`, `nxhost_input_touch2`/`nxhost_touch_tune` and their JNI; graphics, core and in-game menu stay MaliPeanutGPT's |
+| 2026-12-20 | `079b1e6e` | **MaliPeanutGPT updated to Community Preview 3.1** (user request) | B, malipeanutgpt `5fda9d8b` (6 commits after `8f398251`), Lydang | Mali staging P1–P5, BCn GPU path, `DM_VK_MALI_TBUF_ATOMIC_SSBO` (ARM driver only), Hogwarts Legacy and Sparking! ZERO profiles, Advanced Switches. Overlay build tag kept as `Prefs.buildTag` (Valkryie), not CP3.1's fixed "Community Preview 3.1" |
 
 ## Syncing upstream
 

@@ -50,3 +50,7 @@ The user chose:
   old stage's translator and `libunoodle.so` do not match it.
 - Packs prepared by the earlier APKs may be prepared again.
 - Upstream sync now follows MaliPeanutGPT (remote `malipeanutgpt`), not Peanuts Native directly.
+
+## Update, 2026-12-20
+
+At the user's request the base moved to MaliPeanutGPT Community Preview 3.1, `5fda9d8bed6d` (merge `079b1e6e`). It is the same upstream line, 6 commits after `8f398251`, so this decision stands. The packer stage was not rebuilt: CP3.1 changes only `dm/gfx/vk_android`, the Java app, game READMEs and docs.

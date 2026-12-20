@@ -21,7 +21,7 @@
 
 | Upstream | What we use | Pinned at | Where recorded |
 |---|---|---|---|
-| MaliPeanutGPT (Lydang; on Peanuts Native 0.1.11) | The whole tree under `peanuts-native/`: core, Mali graphics, app | `8f398251` (tag `malipeanutgpt-cp2-src-8f398251`, its 0.22.0 community preview 2) | [ADR 0003](decisions/0003-malipeanutgpt-base.md), merge `e0d6455d` |
+| MaliPeanutGPT (Lydang; on Peanuts Native 0.1.11) | The whole tree under `peanuts-native/`: core, Mali graphics, app | `5fda9d8b` (tag `community-preview-3.1-src-5fda9d8b`, Community Preview 3.1); first `8f398251` (CP2) | [ADR 0003](decisions/0003-malipeanutgpt-base.md), merges `e0d6455d`, `079b1e6e` |
 | Peanuts Native 0.2.2.1 (igawa6) | On-screen controller, stats overlay, touch feel in `input_map.c` | `b208b0cc` (in history at `b67b29e5`) | `69381c2f` |
 
 - Every file that differs from MaliPeanutGPT is listed in [integration/local_changes.tsv](integration/local_changes.tsv), with its origin and reason.
