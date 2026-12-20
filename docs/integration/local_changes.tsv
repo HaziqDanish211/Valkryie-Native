@@ -15,6 +15,7 @@ android/app/src/main/java/dev/nxnative/android/GameActivity.java	M	valkryie	touc
 android/app/src/main/java/dev/nxnative/android/MainActivity.java	M	valkryie	touch+branding	On-screen controller row (69381c2f); "Valkryie Native" header (8ab614ba); "Points:" in place of "Peanuts cracked:"
 android/app/src/main/java/dev/nxnative/android/Native.java	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f)
 android/app/src/main/java/dev/nxnative/android/PadFocus.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f)
+android/app/src/main/java/dev/nxnative/android/ScreenMode.java	M	valkryie	performance	EA SPORTS FC 27 Handheld by default on a phone of 12 GB or less (PREFER_HANDHELD_LOW_RAM), from the SM-A076B runs
 android/app/src/main/java/dev/nxnative/android/Skins.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/nxnative/android/StickFloat.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/nxnative/android/TouchColors.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)

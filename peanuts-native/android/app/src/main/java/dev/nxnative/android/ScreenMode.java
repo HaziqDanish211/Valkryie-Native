@@ -37,7 +37,10 @@ final class ScreenMode {
      *  four times in a minute through Hogsmeade, each with a burst of the low-memory killer, at GPU 22-24 ms a frame; handheld held 30 fps in two minutes of the same walk with
      *  no frame over 135 ms and GPU 20 ms at a lower clock (2026-11-24). Devices with more RAM keep docked, and so do handhelds: a 12 GB AYN Thor reports about the same total
      *  memory as the 12 GB S24 Ultra, so no RAM cutoff tells them apart, and the Thor held 30 docked at GPU 13-17 ms. A handheld is a device with a built-in gamepad */
-    private static final Set<String> PREFER_HANDHELD_LOW_RAM = Set.of("0100F7E00C70E000");
+    /** VALKRYIE: EA SPORTS FC 27 too. Docked it draws 1920x1080 targets on a 720x1600 phone screen; on the SM-A076B (MT6835, Mali-G57, 7.3 GB) docked ran at a median 10.3 fps
+     *  (p10 4.5) with 52 frames over 250 ms in 240 s, handheld (1280x720 targets, with its busy game threads in the ADPF session) at 20.8 (p10 12.8) with 13 in 266 s, none in
+     *  play (2026-12-20, docs/DEVELOPMENT_STATUS.md) */
+    private static final Set<String> PREFER_HANDHELD_LOW_RAM = Set.of("0100F7E00C70E000", "0100C49025D3E000");
     private static int ownMode(Context c, String id) { return own(id) == 1 || PREFER_HANDHELD_LOW_RAM.contains(id) && Prefs.lowRam(c) && !builtInPad() ? 1 : 0; }
     /** A gamepad that is part of the device (InputDevice.isExternal false): a handheld such as the AYN Thor; a phone has none */
     static boolean builtInPad() {

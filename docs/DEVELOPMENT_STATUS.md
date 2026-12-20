@@ -485,6 +485,7 @@ User request: the GPU faster and less stutter, then "CPU and GPU as fast as they
     - *The 13 hitches over 250 ms:* 2 in the first 11 s; 10 from 61 to 82 s, the load into the match (file reads up to 418 ms, up to 5099 major page faults, guest waits up to 1.4 s, new images up to 326 ms); 1 at 265 s. None from 83 to 264 s of play.
     - Thermal status 2 for most of the run (battery 38–39 °C).
     - Not a controlled A/B: Handheld and the ADPF change came together, and the scenes differ. Each one's share is unknown. `DM_ADPF_GUEST=0` with Handheld would separate them.
+- **Follow-up (user approval):** FC 27 now starts Handheld by default on a phone of 12 GB or less without a built-in gamepad (`ScreenMode.PREFER_HANDHELD_LOW_RAM`, the rule Hogwarts Legacy already had). Docked stays one tap away in Game settings › Picture › Console mode. Larger devices and handhelds keep Docked.
 
 ## Outstanding incompatibilities and gaps
 

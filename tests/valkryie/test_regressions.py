@@ -148,6 +148,13 @@ class Performance(unittest.TestCase):
             self.assertNotIn(bad, src[src.index('__attribute__((weak)) void vka_perf_thread'):src.index('// VALKRYIE end')])
 
 
+    def test_fc27_handheld_on_phones(self):
+        """FC 27 starts Handheld on a phone of 12 GB or less (twice the frame rate on the SM-A076B); the player can still pick Docked"""
+        src = read(JAVA / 'dev/nxnative/android/ScreenMode.java')
+        self.assertIn('PREFER_HANDHELD_LOW_RAM = Set.of("0100F7E00C70E000", "0100C49025D3E000");', src)
+        self.assertIsNone(re.search(r'HANDHELD\s*=.*0100C49025D3E000', src.replace('PREFER_HANDHELD_LOW_RAM', '')), 'not a fixed mode')
+
+
 class TouchController(unittest.TestCase):
     def test_pages_declared(self):
         m = read(MAIN / 'AndroidManifest.xml')
