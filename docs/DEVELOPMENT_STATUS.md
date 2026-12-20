@@ -471,7 +471,20 @@ User request: the GPU faster and less stutter, then "CPU and GPU as fast as they
 - **Verification:**
   - APK BUILD SUCCESSFUL; the new log line and switch are in `libnxhost.so`.
   - `tests/valkryie` has a new check (`Performance`).
-  - On the phone: **not yet run**. Wanted: a 3–5 min FC 27 match with Handheld and a 30 fps cap, with the `joins` lines, fps and `[longframe]` counts against the baseline.
+  - **On the phone (user run 14:22, `0100C49025D3E000-20261220-142205.log`, about 266 s):**
+    - *Settings:* system driver, Console mode Handheld (`DM_OPMODE=0`, 1280×720 targets), frame cap still 60 (the user did not set 30).
+    - *ADPF:* the four busy job threads joined (`0x100b` 48 %, `0x100a` 36 %, `0x100c` 33 %, `0x1029` 50 % of a CPU).
+    - *Frame rate,* against the docked run of 12-16 (`205733`) and the PanVK run of 12-19:
+
+      | Run | `[vk] fps:` median (p10 / p90) | 5 s pace median (p10) | Frames ≥ 250 ms | GPU median in a long frame |
+      |---|---|---|---|---|
+      | 12-16, docked, system driver | 10.3 (4.5 / 21.7) | 8.9 (3.2) | 52 in 240 s | 100.8 ms |
+      | 12-19, docked, PanVK | 10.6 (5.2 / 18.8) | 10.9 (6.0) | 62 in 173 s | 78.4 ms |
+      | **12-20, Handheld + game threads in ADPF** | **20.8 (12.8 / 32.5)** | **19.2 (15.8)** | **13 in 266 s** | **47.0 ms** |
+
+    - *The 13 hitches over 250 ms:* 2 in the first 11 s; 10 from 61 to 82 s, the load into the match (file reads up to 418 ms, up to 5099 major page faults, guest waits up to 1.4 s, new images up to 326 ms); 1 at 265 s. None from 83 to 264 s of play.
+    - Thermal status 2 for most of the run (battery 38–39 °C).
+    - Not a controlled A/B: Handheld and the ADPF change came together, and the scenes differ. Each one's share is unknown. `DM_ADPF_GUEST=0` with Handheld would separate them.
 
 ## Outstanding incompatibilities and gaps
 
