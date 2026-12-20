@@ -135,6 +135,19 @@ class Branding(unittest.TestCase):
         self.assertIn('PorterDuffColorFilter', read(JAVA / 'dev/nxnative/android/BananaBackgroundView.java'))
 
 
+class Performance(unittest.TestCase):
+    def test_busy_game_threads_join_adpf(self):
+        """Busy game threads join the graphics' ADPF session (documented APerformanceHint only), capped so the graphics threads keep their places, with a switch to turn it off"""
+        src = read(PN / 'dm/host/hle_thread.c')
+        self.assertIn('__attribute__((weak)) void vka_perf_thread(int nice);', src)
+        self.assertIn('if (dc * 10 < dw * 3) return;', src)
+        self.assertIn('if (atomic_fetch_add(&joined, 1) >= 6) return;', src)
+        self.assertIn('getenv("DM_ADPF_GUEST")', src)
+        self.assertIn('    guest_adpf(t);   // VALKRYIE\n}', src)
+        for bad in ('scaling_governor', 'scaling_min_freq', '/sys/devices/system/cpu', 'thermal'):
+            self.assertNotIn(bad, src[src.index('__attribute__((weak)) void vka_perf_thread'):src.index('// VALKRYIE end')])
+
+
 class TouchController(unittest.TestCase):
     def test_pages_declared(self):
         m = read(MAIN / 'AndroidManifest.xml')

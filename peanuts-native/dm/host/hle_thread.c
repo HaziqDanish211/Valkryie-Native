@@ -81,6 +81,7 @@ typedef struct thr {
     plat_thread_t mport;       // Host thread (to get CPU time, to stop it for a dump)
     _Atomic int qos_pending;   // SetThreadPriority from another thread changed prio: the thread applies the new class at its next SVC (only a thread can set its own QoS)
     uint32_t qos;
+    uint32_t adpf_svc; uint64_t adpf_w0, adpf_c0; int adpf_in;   // VALKRYIE: guest_adpf (Android): SVC count, the window's start (wall, CPU ns), in the ADPF session
     // Pausing (SetThreadActivity, used by IL2CPP's garbage collector to stop the world): pause_req = requested, paused = stopped; when stopped inside an SVC the context comes from the gate frame svc_regs (registered on SVC entry),
     // when stopped in guest code the signal handler saves it into ctx_*; pcv lets the requester wait for "stopped" and the paused thread wait for "resume"
     _Atomic int pause_req; int paused;
@@ -742,6 +743,34 @@ static void preempt_install(void) {
     struct sigaction sa = {.sa_sigaction = on_preempt_sig, .sa_flags = SA_SIGINFO | SA_ONSTACK | SA_RESTART};
     sigemptyset(&sa.sa_mask); sigaction(SIGURG, &sa, NULL);
 }
+// VALKRYIE begin: busy game threads join the graphics' ADPF performance hint session (dm/gfx/vk_android/vka_perf.c), so Android raises the CPU clocks and picks the
+// cores for them as it does for the replay's threads when frames miss their target. Before, the session held only the graphics threads: in EA SPORTS FC 27 on a
+// Mali-G57 phone (MT6835) the three Frostbite job threads were each busy about half of every long frame, outside the session. A thread joins once, when it used at
+// least 30 % of one CPU over a window of at least 1 s (checked every 256 SVCs, on the thread itself); at most 6 game threads, so the session's 16 places keep room for
+// the graphics threads. DM_ADPF_GUEST=0 (restart) turns it off. Only documented platform API (APerformanceHint); no clock, governor or thermal control is touched.
+#if defined(__ANDROID__)
+__attribute__((weak)) void vka_perf_thread(int nice);
+static void guest_adpf(thr_t *t) {
+    if (t->adpf_in || (++t->adpf_svc & 255) || !vka_perf_thread) return;
+    static int on = -1; if (on < 0) { const char *e = getenv("DM_ADPF_GUEST"); on = !e || atoi(e) != 0; if (!on) LOG("DM_ADPF_GUEST=0: game threads stay out of the ADPF session"); }
+    if (!on) { t->adpf_in = 1; return; }
+    static _Atomic int joined;
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts); uint64_t w = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts); uint64_t c = (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+    if (!t->adpf_w0) { t->adpf_w0 = w; t->adpf_c0 = c; return; }
+    uint64_t dw = w - t->adpf_w0, dc = c - t->adpf_c0;
+    if (dw < 1000000000ull) return;
+    t->adpf_w0 = w; t->adpf_c0 = c;
+    if (dc * 10 < dw * 3) return;   // under 30 % of a CPU in this window
+    t->adpf_in = 1;
+    if (atomic_fetch_add(&joined, 1) >= 6) return;
+    vka_perf_thread(0);
+    LOG("ADPF: game thread %#x joins the performance hint session (%.0f %% of a CPU over %.1f s)", t->handle, 100.0 * (double)dc / (double)dw, (double)dw / 1e9);
+}
+#else
+static void guest_adpf(thr_t *t) { (void)t; }
+#endif
+// VALKRYIE end
 // called by the gate on SVC entry / exit (gate_dispatch in hle.c)
 void thr_svc_enter(uint64_t *regs, uint64_t pc) {
     thr_t *t = pthread_getspecific(g_keythr); if (!t) return;
@@ -752,6 +781,7 @@ void thr_svc_enter(uint64_t *regs, uint64_t pc) {
         pthread_mutex_lock(&G); qos_apply(t); pthread_mutex_unlock(&G);
     }
     if (atomic_load(&t->pause_req)) { pthread_mutex_lock(&G); if (t->pause_req && !t->paused) { t->paused = 1; pthread_cond_broadcast(&t->pcv); } pthread_mutex_unlock(&G); }
+    guest_adpf(t);   // VALKRYIE
 }
 void thr_svc_leave(void) {
     thr_t *t = pthread_getspecific(g_keythr); if (!t) return;

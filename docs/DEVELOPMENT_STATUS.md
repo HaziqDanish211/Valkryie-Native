@@ -442,6 +442,37 @@ User request ("MPG dh ade update so update dulu").
     Neither test changed in CP3.1, and there is no earlier selftest log to compare with.
   - *FC 27 (`0100C49025D3E000-20261220-135204.log`):* system driver, `mali-effective: staging=1 robust=1 readback_opt=1 upload_opt=0 arch_opt=0`. A short run (about 10 s of frames, one `[vk] fps:` sample of 17.7), stopped by the user, with no error lines. The user reports the picture is fine, with no black screen.
 
+## Phase 4 — Graphics and Mali performance (in progress)
+
+### FC 27 frame time on the SM-A076B: where it goes, and game threads in the ADPF session (2026-12-20)
+
+User request: the GPU faster and less stutter, then "CPU and GPU as fast as they can go", in the app, not the phone's settings.
+- **Phone:** MT6835 (Dimensity 6300). 6 × A55 at 2.0 GHz, 2 × A76 at 2.4 GHz (cpu6–7), Mali-G57 MC2.
+- **Analysis of the longest system-driver run** (`0100C49025D3E000-20261216-205733.log`, 348 `[longframe]` lines):
+  - *GPU-bound:* GPU time median 97.7 ms in a long frame; in 251 of 348 the GPU took at least half the frame.
+  - *Not shader compiles:* new pipelines in 2 frames only.
+  - *The replay's CPU recording:* median 72.5 ms.
+  - *The big hitches (250 ms to 2.6 s):* major page faults (48 frames with 200 or more), file reads (60 frames over 20 ms), new images (23 frames over 20 ms).
+  - *Thermal status 2–3* with CPU caps (`[overlay] throttle red`).
+  - *Busiest threads:* the Frostbite job threads `0x100a`, `0x100b`, `0x100c`, each about 150 ms of every 300 ms window, then `vk-replay`.
+- **Docked against Handheld:** docked runs draw 1920×1080 targets (32 in the log). The user's 12-20 run with Console mode Handheld (`DM_OPMODE=0`) draws 1280×720 targets (13), with one `[vk] fps:` sample of 17.7 against 10–11 docked. One 10 s sample, not a result.
+- **In the app before this change:**
+  - an ADPF performance hint session (graphics pipeline), and the ADPF GPU clock floor (GPU time and span reported against the game's period);
+  - replay threads at nice -8;
+  - `appCategory="game"`.
+  - The session held only the graphics threads.
+- **Change (`dm/host/hle_thread.c`, `guest_adpf`):**
+  - A game thread that uses at least 30 % of one CPU over a window of at least 1 s joins the same ADPF session (`vka_perf_thread`). It is checked every 256 SVCs, on the thread itself.
+  - At most 6 game threads join, so the graphics threads keep their places among the session's 16.
+  - `DM_ADPF_GUEST=0` turns it off. A `[dm] ADPF: game thread … joins` line is logged for each one.
+  - Android then sets clocks and cores for those threads as for the replay's. Only the documented `APerformanceHint` API is used; no governor, sysfs, clock or thermal control.
+  - `dm/gfx` is unchanged.
+- **Not used:** CPU affinity "Performance". On this SoC it would put every thread on the 2 big cores.
+- **Verification:**
+  - APK BUILD SUCCESSFUL; the new log line and switch are in `libnxhost.so`.
+  - `tests/valkryie` has a new check (`Performance`).
+  - On the phone: **not yet run**. Wanted: a 3–5 min FC 27 match with Handheld and a 30 fps cap, with the `joins` lines, fps and `[longframe]` counts against the baseline.
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.

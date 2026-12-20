@@ -96,6 +96,7 @@ dm/host/android/input_android.h	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_to
 dm/host/android/input_map.c	M	peanuts-0.2.2.1	input	Touch feel (input_map) from Peanuts Native 0.2.2.1 (69381c2f)
 dm/host/android/input_map.h	M	peanuts-0.2.2.1	input	Touch feel (input_map) from Peanuts Native 0.2.2.1 (69381c2f)
 dm/host/android/jni_android.c	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f)
+dm/host/hle_thread.c	M	valkryie	performance	Busy game threads (>= 30 % of a CPU over 1 s, at most 6) join the ADPF performance hint session (guest_adpf; DM_ADPF_GUEST=0 off)
 dm/host/tests/t_android_input.c	M	peanuts-0.2.2.1	input	Touch feel (input_map) from Peanuts Native 0.2.2.1 (69381c2f)
 dm/peanuts/pack_worker/pack_worker.c	M	valkryie	identity	Application ID support in tools and the pack worker (0a5202dd)
 dm/tools/log_digest.py	M	valkryie	identity	Application ID support in tools and the pack worker (0a5202dd)
