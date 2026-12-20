@@ -161,6 +161,7 @@ final class Readiness {
                     && !(have != null && compare(have, r.min) >= 0 && !"0".equals(facts.get("memory.placedUsable")))) {
                 out.add(new Check(r.title, Status.WARNING, "Not usable on this driver; this build draws through Mali shadow/staging buffers instead. Experimental: slower than placed maps, "
                         + "and so far checked on a Mali-G57 with EA SPORTS FC 27 only. (" + label(r.fact) + " " + (have == null ? "not reported" : "reports " + have) + ")", "driver", r.fact));
+                failed.add("title " + r.title);   // one row: the extension's and the feature's requirement share the title, as a failure's do
                 continue;
             }
             // VALKRYIE end

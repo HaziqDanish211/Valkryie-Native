@@ -10,7 +10,7 @@ Last updated: 2026-12-20
 | Phase 1 — Foundation Establishment | ✅ Complete (with recorded gaps below) | `docs/integration/FOUNDATIONS.md`, `docs/decisions/0001-foundation-and-integration-layer.md` |
 | Phase 2 — Core Integration | ✅ Complete (with recorded gaps below) | Base: MaliPeanutGPT `5fda9d8b`, Community Preview 3.1 (first `8f398251`; [ADR 0003](decisions/0003-malipeanutgpt-base.md)); on-screen controller and overlay from Peanuts 0.2.2.1; FC 27 verified on the SM-A076B (user report); boundaries in [integration/BOUNDARIES.md](integration/BOUNDARIES.md), enforced by `tests/valkryie`; version in `VERSION` ([VERSIONING.md](VERSIONING.md)). Session record: [sessions/2026-12-16.md](sessions/2026-12-16.md) |
 | Phase 3 — Application Development | ✅ Complete (2026-12-20, with recorded gaps below) | Peanuts Native's UI in the Valkryie brand (blue theme, logo, name in every place that means this app), the Mali notice that can be hidden, on MaliPeanutGPT CP3.1; the mockup UI was tried and withdrawn (user decision). See "Phase 3 close" |
-| Phase 4 — Testing and Stabilization | Blocked | Requires implementations to test |
+| Phase 4 — Testing and Stabilization | 🟡 In progress | README roadmap Phase 4 (Graphics and Mali Compatibility) done on the SM-A076B: readiness on the Mali staging path, game threads in ADPF, FC 27 Handheld on phones; [compatibility/SM-A076B.md](compatibility/SM-A076B.md). Testing beyond one phone and one game is open |
 | Phase 5 — Release Preparation | Blocked | Requires a tested application |
 
 ## Phase 0 checklist
@@ -538,7 +538,9 @@ User request: the stutter while loading first.
   - `tests/valkryie` has a new `Compatibility` check.
   - `peanuts/tests`: no new failure.
   - APK BUILD SUCCESSFUL.
-  - On the phone: for the user to check.
+  - **On the phone (user confirmed, 2026-12-20):** the start-up check of 14:58 on the new build wrote `[WARNING] Placed memory maps: Not usable on this driver; this build draws through Mali shadow/staging buffers instead…`, and the notice showed.
+  - It wrote the row twice: the extension's and the feature's requirement share the title, and the new path did not drop the second as a failure does. Fixed (`failed.add("title " + r.title)`), and checked: Arm 1 row WARNING, ID 5 1 row FAIL.
+- **README Phase 4 roadmap:** all seven items ticked with this evidence. The one device available is the only one tested.
 - **Device page:** [compatibility/SM-A076B.md](compatibility/SM-A076B.md): the phone, its three drivers, FC 27's settings compared, and the known limits.
 
 ## Outstanding incompatibilities and gaps

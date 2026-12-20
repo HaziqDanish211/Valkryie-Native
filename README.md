@@ -506,13 +506,13 @@ A task should only be marked complete after implementation and verification. The
 
 ### Phase 4 — Graphics and Mali Compatibility
 
-- [ ] Implement GPU and Vulkan information detection.
-- [ ] Report system driver details.
-- [ ] Add capability-based compatibility checks.
-- [ ] Add clear unsupported/unknown states.
-- [ ] Investigate optional custom driver handling.
-- [ ] Test on available Mali devices.
-- [ ] Document results by device and software version.
+- [x] Implement GPU and Vulkan information detection. *(inherited `Readiness` probe, per driver; read on the SM-A076B: docs/compatibility/SM-A076B.md)*
+- [x] Report system driver details. *(the readiness report names the driver, its Arm version (r56p0), ID, conformance and system or custom; checked on the phone 2026-12-20)*
+- [x] Add capability-based compatibility checks. *(Readiness requirements; since 2026-12-20 they follow the replay's Mali staging rule: placed maps a warning on Arm/PanVK, a failure elsewhere)*
+- [x] Add clear unsupported/unknown states. *(PASS, WARN, FAIL and "Not checked: not known"; the Mali staging path reported as experimental, confirmed on the phone 2026-12-20)*
+- [x] Investigate optional custom driver handling. *(user-installed PanVK drivers: PASS readiness, FC 27 draws, but slower than the system driver here; the system driver stays the default)*
+- [x] Test on available Mali devices. *(the only one available: Samsung SM-A076B, Mali-G57 MC2; other Mali devices untested)*
+- [x] Document results by device and software version. *(docs/compatibility/SM-A076B.md)*
 
 ### Phase 5 — Valkryie Home and Game Management
 

@@ -161,6 +161,7 @@ class Compatibility(unittest.TestCase):
         r = read(JAVA / 'dev/nxnative/android/Readiness.java')
         self.assertIn('return ("9".equals(id) || "20".equals(id)) && !"1".equals(facts.get("memory.fdAlias"));', r)
         self.assertIn('out.add(new Check(r.title, Status.WARNING, "Not usable on this driver; this build draws through Mali shadow/staging buffers instead.', r)
+        self.assertIn('failed.add("title " + r.title);   // one row', r)   # the extension's and the feature's rows share the title: one warning, as one failure
         gfx = read(PN / 'dm/gfx/vk_android/vka_dev.c')   # the rule it mirrors, unchanged
         self.assertIn('V.mali_staging = (!V.placed && !V.fd_alias && (pdr0.driverID == VK_DRIVER_ID_ARM_PROPRIETARY || pdr0.driverID == VK_DRIVER_ID_MESA_PANVK));', gfx)
         g = read(JAVA / 'dev/nxnative/android/GameActivity.java')
