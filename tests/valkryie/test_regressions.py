@@ -106,6 +106,26 @@ class Branding(unittest.TestCase):
         self.assertIn('HaziqDanish211/Valkryie-Native', data)
         self.assertIn('{"MaliPeanutGPT", "Lydang"', data)
 
+    def test_no_peanuts_name_for_this_app(self):
+        """Phase 3 rebrand: setup, update, logs and About name this app Valkryie Native; About's tile is the Valkryie logo, not the cracked peanut"""
+        for f, s in (('dev/peanuts/ui/SetupPage.java', '"Setting up Valkryie Native"'), ('dev/peanuts/ui/UpdatePage.java', '"Valkryie Native " + BuildConfig.VERSION_NAME'),
+                     ('dev/peanuts/update/Problem.java', '"This is not Valkryie Native"'), ('dev/peanuts/build/BuildLogShare.java', '"Valkryie Native build log of "'),
+                     ('dev/peanuts/ui/BottomPanel.java', 'AboutPage.logo(c)'), ('dev/peanuts/ui/AboutPage.java', 'R.drawable.ic_valkryie_inapp')):
+            self.assertIn(s, read(JAVA / f), f)
+        for f in ('dev/peanuts/ui/AboutPage.java', 'dev/peanuts/ui/BottomPanel.java', 'dev/peanuts/ui/SetupPage.java', 'dev/peanuts/ui/UpdatePage.java', 'dev/nxnative/android/Updater.java'):
+            code = re.sub(r'(?m)(^\s*(/\*\*|\*|//).*$|\s//\s.*$)', '', read(JAVA / f))   # the code without its comments
+            self.assertNotIn('new CrackedPeanut(', code, f)
+            self.assertNotIn('"Peanuts cracked', code, f)
+            names = [m for m in re.findall(r'"[^"]*Peanuts Native[^"]*"', code) if 'fork of Peanuts Native' not in m]   # the credit line stays
+            self.assertEqual(names, [], f)
+
+    def test_mali_notice_can_be_hidden(self):
+        """The Experimental Mali Support notice has a working "Don't show this again", per GPU, driver and missing items (it stopped every start)"""
+        g = read(JAVA / 'dev/nxnative/android/GameActivity.java')
+        self.assertIn('Prefs.gameKey("mali_notice_seen", id)', g)
+        self.assertIn('String maliSeen = warnKey(f, fails);', g)
+        self.assertIn('if (again != null && again.isChecked() && seenKey != null) Prefs.of(this).edit().putString(seenKey, seenValue).apply();', g)
+
     def test_blue_theme(self):
         """The logo's blues, day and night, in Banana's colours and their Classic copies (peanuts/tests/test_themes.py checks contrast and that the copies match)"""
         for q, bg, btn in (('values', '#FFEAF2FF', '#FF4FA8FF'), ('values-night', '#FF0A1220', '#FF4FA8FF')):

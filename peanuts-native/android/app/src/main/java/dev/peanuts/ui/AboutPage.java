@@ -30,7 +30,7 @@ import dev.nxnative.android.R;
  * Settings › About: a Segmented at its top right, Overview, Games, Credits and Licenses.
  * <ul>
  * <li>Overview: the app's badge, its name and version (the build tag below, to copy), what it is, Check for updates and two links; beside it Peanuts
- * cracked, the app's own peanut cracked open (CrackedPeanut) over the count.</li>
+ * cracked, in Valkryie as Points: the Valkryie logo (logo) over the count.</li>
  * <li>Games: the games this version includes (the game catalog, peanuts/games.json, copied into the app as a raw resource), All, the ones new in this
  * version and the ones with a companion, each a card with its letter, name, version and tag.</li>
  * <li>Credits: the makers of the three projects, and up to ten contributors, the rest behind Everyone on GitHub (AboutData).</li>
@@ -136,22 +136,31 @@ final class AboutPage {
         g.setShape(GradientDrawable.OVAL);
         g.setColor(PUi.col(a, R.color.bn_tint));
         disc.setBackground(g);
-        disc.addView(new CrackedPeanut(a), new FrameLayout.LayoutParams(PUi.dp(a, 112), PUi.dp(a, 112), Gravity.CENTER));
+        disc.addView(logo(a), new FrameLayout.LayoutParams(PUi.dp(a, 84), PUi.dp(a, 84), Gravity.CENTER));   // VALKRYIE: the Valkryie logo in place of Peanuts' cracked peanut
         card.addView(disc, new LinearLayout.LayoutParams(PUi.dp(a, 120), PUi.dp(a, 120)));
         TextView count = PUi.text(a, number(Cracked.total(a)), 30, R.color.bn_text, 800);
         count.setFontFeatureSettings("tnum");
         count.setGravity(Gravity.CENTER);
         PUi.add(card, count, 6, PUi.wrap());
-        TextView label = PUi.text(a, "Peanuts cracked", 15, R.color.bn_text, 700);
+        TextView label = PUi.text(a, "Points", 15, R.color.bn_text, 700);   // VALKRYIE: was "Peanuts cracked"
         label.setGravity(Gravity.CENTER);
         PUi.add(card, label, 0, PUi.wrap());
-        card.setContentDescription(number(Cracked.total(a)) + " peanuts cracked");
-        Runnable update = () -> { long n = Cracked.total(a); count.setText(number(n)); card.setContentDescription(number(n) + " peanuts cracked"); };
+        card.setContentDescription(number(Cracked.total(a)) + " points");
+        Runnable update = () -> { long n = Cracked.total(a); count.setText(number(n)); card.setContentDescription(number(n) + " points"); };
         card.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             @Override public void onViewAttachedToWindow(View v) { Cracked.listen(a, update); update.run(); Cracked.settle(a); }
             @Override public void onViewDetachedFromWindow(View v) { Cracked.unlisten(update); }
         });
         return card;
+    }
+
+    /** VALKRYIE: the Valkryie logo (the launcher's and the badge's image) for About's points tile and the second display's About page */
+    static android.widget.ImageView logo(android.content.Context c) {
+        android.widget.ImageView v = new android.widget.ImageView(c);
+        v.setImageDrawable(c.getDrawable(R.drawable.ic_valkryie_inapp));
+        v.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return v;
     }
 
     static String number(long n) { return java.text.NumberFormat.getIntegerInstance().format(n); }

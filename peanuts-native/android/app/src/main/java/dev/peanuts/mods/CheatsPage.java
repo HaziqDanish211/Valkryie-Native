@@ -474,7 +474,7 @@ public final class CheatsPage {
         if (!any) {
             LinearLayout card = PUi.add(content, PUi.listCard(a), 12);
             PUi.Setting none = new PUi.Setting(a, "", "No cheats yet", Feel.row(v -> CheatImportUi.add(a, g.titleId)))
-                    .value("Add a zip, a text file or a folder with cheats for " + m.versionWords() + " (build " + shortBuild(m.build) + "). Peanuts never downloads any.");
+                    .value("Add a zip, a text file or a folder with cheats for " + m.versionWords() + " (build " + shortBuild(m.build) + "). The app never downloads any.");
             rowLook(none.view, "folder");
             explainOnFocus(none.view, () -> BottomScreen.explain(a, null));
             card.addView(none.view);
@@ -522,7 +522,7 @@ public final class CheatsPage {
             for (CheatFile.Cheat c : p.masters) ms.add(c.name);
             card.addView(cardLine(a, "Always on: " + String.join(", ", ms)));
         }
-        if (p != null && !p.restores.isEmpty()) card.addView(cardLine(a, "Restore Code is left out: Peanuts puts the original code back by itself."));
+        if (p != null && !p.restores.isEmpty()) card.addView(cardLine(a, "Restore Code is left out: the app puts the original code back by itself."));
         if (!enabled) { card.addView(cardLine(a, "Off: its cheats are not in the game. Tap to turn it on.")); return true; }
         if (p == null) { card.addView(cardLine(a, "None of its cheats are for " + m.versionWords() + ". Tap to see its versions.")); return true; }
 
@@ -659,7 +659,7 @@ public final class CheatsPage {
         String what = p == null ? "No cheats for " + m.versionWords() + "." : count(p.switchable(), "cheat") + " for " + m.versionWords() + ", build " + shortBuild(m.build) + ".";
         PUi.add(box, PUi.body(a, what + (app ? " They come with the app for this game." : " " + fromWords(s.from) + ".")), 0);
         if (p != null && !p.credits.isEmpty()) PUi.add(box, PUi.small(a, "Credit: " + CheatFile.credit(p)), 8);
-        if (s != null && !s.checks().isEmpty()) PUi.add(box, PUi.small(a, "Ready for game updates: Peanuts keeps the code around each cheat's place. After an update, each cheat runs at its new place only where the code there is the code it was made for."), 8);
+        if (s != null && !s.checks().isEmpty()) PUi.add(box, PUi.small(a, "Ready for game updates: the app keeps the code around each cheat's place. After an update, each cheat runs at its new place only where the code there is the code it was made for."), 8);
         if (!otherBuilds.isEmpty()) {
             PUi.add(box, PUi.section(a, "For another version"), 16);
             for (String bid : otherBuilds) {

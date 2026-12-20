@@ -502,7 +502,7 @@ A task should only be marked complete after implementation and verification. The
 - [x] Verify game launching with legally obtained user content. *(2026-12-16: the user's own FC 27 dump and keys; the user reports it plays with no visual glitch)*
 - [x] Verify configuration persistence. *(2026-12-16: the game folder and library survived force-stops and APK upgrades on the phone; see docs/DEVELOPMENT_STATUS.md)*
 - [x] Record baseline performance and known issues. *(2026-12-16: FC 27 on the Mali-G57 phone, median 13 fps over mixed scenes, from existing logs, not a controlled run; known issues listed in docs/DEVELOPMENT_STATUS.md)*
-- [ ] Avoid broad refactors until a reliable baseline exists.
+- [x] Avoid broad refactors until a reliable baseline exists. *(2026-12-20: every change on top of MaliPeanutGPT is a listed, focused local change (docs/integration/local_changes.tsv, checked by tests/valkryie); `dm/gfx` is MaliPeanutGPT's unchanged; the mockup UI rework was withdrawn at the user's request)*
 
 ### Phase 4 — Graphics and Mali Compatibility
 

@@ -374,7 +374,7 @@ public final class AmiiboPage {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         AlertDialog[] d = new AlertDialog[1];
-        PUi.add(box, PUi.body(a, "Your own amiibo, from this device. Peanuts reads which amiibo each file is; it needs no keys and never downloads any."), 0);
+        PUi.add(box, PUi.body(a, "Your own amiibo, from this device. The app reads which amiibo each file is; it needs no keys and never downloads any."), 0);
         PUi.Setting files = new PUi.Setting(a, "", "Files", Feel.row(v -> { d[0].dismiss(); pick(a, false); })).value(".bin files, or ZIP packs of them").chevron(a);
         Icons.tile((TextView) files.view.getChildAt(0), "list");
         PUi.add(box, files.view, 12);

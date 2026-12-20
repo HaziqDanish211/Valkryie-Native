@@ -9,7 +9,7 @@ Last updated: 2026-12-20
 | Phase 0 — Upstream Research | ✅ Complete | `docs/research/UPSTREAM_RESEARCH.md` |
 | Phase 1 — Foundation Establishment | ✅ Complete (with recorded gaps below) | `docs/integration/FOUNDATIONS.md`, `docs/decisions/0001-foundation-and-integration-layer.md` |
 | Phase 2 — Core Integration | ✅ Complete (with recorded gaps below) | Base: MaliPeanutGPT `5fda9d8b`, Community Preview 3.1 (first `8f398251`; [ADR 0003](decisions/0003-malipeanutgpt-base.md)); on-screen controller and overlay from Peanuts 0.2.2.1; FC 27 verified on the SM-A076B (user report); boundaries in [integration/BOUNDARIES.md](integration/BOUNDARIES.md), enforced by `tests/valkryie`; version in `VERSION` ([VERSIONING.md](VERSIONING.md)). Session record: [sessions/2026-12-16.md](sessions/2026-12-16.md) |
-| Phase 3 — Application Development | 🟡 In progress (main UI: Peanuts Native's, in blue) | First item: the user's main UI design (a mockup the user supplied, with the corrections listed in the session record) |
+| Phase 3 — Application Development | ✅ Complete (2026-12-20, with recorded gaps below) | Peanuts Native's UI in the Valkryie brand (blue theme, logo, name in every place that means this app), the Mali notice that can be hidden, on MaliPeanutGPT CP3.1; the mockup UI was tried and withdrawn (user decision). See "Phase 3 close" |
 | Phase 4 — Testing and Stabilization | Blocked | Requires implementations to test |
 | Phase 5 — Release Preparation | Blocked | Requires a tested application |
 
@@ -255,7 +255,31 @@ Read from the phone over adb (no screen use): log `0100C49025D3E000-20261219-190
   - Installed over the earlier build on the SM-A076B (`dumpsys package`: versionCode 100000), with its data kept.
 - [x] Boundaries and interfaces: `docs/integration/BOUNDARIES.md`. Dependencies, upstream pins and update steps: `docs/VERSIONING.md`.
 
-## Phase 3 — Application Development (in progress)
+## Phase 3 — Application Development (complete)
+
+### Phase 3 close (2026-12-20)
+
+User request: "siapkan phase 3". What Phase 3 delivers, now that the user has kept Peanuts Native's UI (the mockup UI was withdrawn on 12-16):
+- **Experimental Mali Support notice:** it stopped every start. It now has a "Don't show this again" box that works, keyed per game on the GPU, the driver (name, ID and version) and the missing items, so it comes back when any of them changes. Upstream's own box for warnings-only notices stores a key that nothing reads; that one is left as it is. Settings › Readiness check still shows the details.
+- **About:** the "Peanuts cracked" tile and its animated peanut are now "Points" with the Valkryie logo, on About and on the second display's About page. The count and its rules (`CrackedCount`) are unchanged. The Settings card line says "Points:", and the About row says "credits, licenses and points".
+- **Rebrand of strings that mean this app** (31 Java files), to "Valkryie Native" or "the app":
+  - setup, update and changelog, the install permission prompts, "This is not Valkryie Native";
+  - build logs, the details clipboard label, the second display's title;
+  - cheats, mods, amiibo and layout messages.
+- **Kept, because they name Peanuts Native as an outside thing:**
+  - build and mod kits "from Peanuts Native's releases on GitHub" (that is where they are);
+  - Peanuts Local rooms, which interoperate with Peanuts on other devices;
+  - the credits and licences;
+  - About's "built on MaliPeanutGPT (the ARM Mali GPU fork of Peanuts Native / Banana Native)";
+  - code identifiers, log tags, `FrontendEntry.MARK`.
+- **Tests:**
+  - `tests/valkryie` has 2 new checks: no "Peanuts Native" name for this app in setup, update and About, no cracked peanut, and the Mali notice's key.
+  - 4 upstream pins follow the new strings: `test_setup_steps`, `test_amiibo`, `test_bottom_screen_peanuts`, and `CheatLoaderJvmTest` (`test_cheat_loader`).
+  - `peanuts/tests` per file, against the CP3.1 run: no new failure (69 before, 69 after, after the `CheatLoaderJvmTest` pin was updated).
+- **Not done in Phase 3:**
+  - the Drivers, Settings and About mockups (no longer wanted with the mockup UI withdrawn);
+  - the Phase 4+ roadmap items (graphics detection, compatibility states and the rest).
+
 
 ### Main UI, step 1: Home dashboard and landscape launcher (2026-12-16)
 
@@ -430,11 +454,16 @@ User request ("MPG dh ade update so update dulu").
 4. Branding: label "Valkryie Native", the launcher icon and the in-app badge (the user's logo, `docs/branding/valkryie-logo.png`), the name and build name ("Valkryie-Native-0.1.11-dev") in the header and About, and a blue app theme from the logo (Classic day and night) are in. The "Peanuts cracked" artwork on About is still Peanuts'. The application ID is now `dev.valkryie.android[.<suffix>]` (ADR 0002); upstream docs and adb scripts that name `dev.nxnative.android…` refer to Peanuts installs (scripts take `--app`).
 5. Committed and pushed to `main` (`6b5a97f5` import, `5a6015ce` project files, `920f708d` Phase 0/1 records). The temporary `phase1/foundation` branch was fast-forwarded into `main` and deleted at the user's request (work happens on `main` only). Upstream comparison tags and remotes stay local.
 
-## Next Action (Phase 2)
+## Next Action (Phase 4)
 
 1. ~~FC 27 frame rate against MaliPeanutGPT~~: baseline recorded from existing logs (user decision: no controlled A/B), see "Baseline on the SM-A076B".
 2. ~~Other games on the new base~~: **deferred to the community after release** (user decision, 2026-12-16: the user owns only FC 27). Until then FC 27 is the only game verified on Valkryie Native; every other title is untested, and release notes must say so.
 3. ~~Configuration persistence~~: shown by the session's force-stops and upgrades, see the baseline section.
-4. Phase 3: the main UI from the user's mockup (corrections first: the name's spelling, real driver and device facts in place of the mockup's invented ones, no unverified "All good" status, the real version, no dead links). Then the remaining artwork (About's "Peanuts cracked"), then the remaining component plan items that do not depend on Valhall (MaliPeanutGPT already carries ZeroFG and its Mali diagnostics).
+4. ~~Phase 3~~: closed 2026-12-20, see "Phase 3 close".
+5. Next, the CLAUDE.md Phase 4 gate (Testing and Stabilization), which matches README roadmap Phase 4 (Graphics and Mali Compatibility):
+   - the readiness check's GPU and driver report, and clear unsupported or unknown states (MaliPeanutGPT's `[mali-diag]` and Readiness already give the facts);
+   - a longer FC 27 run on CP3.1 to compare with the 13.1 fps baseline;
+   - the two selftest failures (`FS_COMPAT`, `m6f arch-opt`) checked against MaliPeanutGPT's own expectations.
+6. Peanuts Native 0.2.x on the MaliPeanutGPT base: postponed by the user (2026-12-20, "nantilah"). Options recorded in the session record.
 
 Each change lands as one attributed commit with notices updated.

@@ -964,7 +964,10 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
                 String maliBody = "This build uses an alternative memory management mechanism to work around the lack of placed memory support on Mali GPUs.\n\n"
                         + "Mali support is experimental and has primarily been tested on the Mali-G925 (Dimensity 9400+).\n\n"
                         + "Other Mali devices may experience reduced performance, graphical issues, or incompatibility.";
-                readinessDialog("Experimental Mali Support", maliBody, details(fails, warns, gpu), report, "Continue", true);
+                // VALKRYIE: once per GPU, driver and missing items, with "Don't show this again" (it stopped every start); Settings › Readiness check still has it
+                String maliSeen = warnKey(f, fails);
+                if (maliSeen.equals(Prefs.of(this).getString(Prefs.gameKey("mali_notice_seen", id), null))) { triedAnyway = true; start(); return; }
+                readinessDialog("Experimental Mali Support", maliBody, details(fails, warns, gpu), report, "Continue", true, Prefs.gameKey("mali_notice_seen", id), maliSeen);
                 return;
             }
             if (android12) m.append(android12Note(custom));   // PEANUTS
@@ -1010,8 +1013,12 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
      * the driver or the warnings change), Back and Details; Settings › Readiness check shows the details again at any time.
      */
     private void readinessDialog(String title, String msg, String details, String report, String go, boolean required) {
+        readinessDialog(title, msg, details, report, go, required, null, null);
+    }
+    // VALKRYIE: seenKey / seenValue: a required notice that may still be hidden ("Don't show this again" stores seenValue under seenKey)
+    private void readinessDialog(String title, String msg, String details, String report, String go, boolean required, String seenKey, String seenValue) {
         String id = titleId();
-        android.widget.CheckBox again = required ? null : new android.widget.CheckBox(this);
+        android.widget.CheckBox again = required && seenKey == null ? null : new android.widget.CheckBox(this);
         AlertDialog.Builder b = new AlertDialog.Builder(this).setTitle(title).setCancelable(false).setNeutralButton("Details", null);
         if (again == null) b.setMessage(msg);
         else {
@@ -1030,7 +1037,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             b.setView(sv);
         }
         b.setPositiveButton(go, (d, w) -> {
-            if (again != null && again.isChecked())
+            if (again != null && again.isChecked() && seenKey != null) Prefs.of(this).edit().putString(seenKey, seenValue).apply();   // VALKRYIE
+            else if (again != null && again.isChecked())
                 Prefs.of(this).edit().putString(Prefs.gameKey("readiness_seen", id), warnKey(rFacts, Readiness.of(rChecks, Readiness.Status.WARNING))).apply();
             triedAnyway = required;
             start();
