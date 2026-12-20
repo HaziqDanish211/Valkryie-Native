@@ -250,6 +250,7 @@ public final class GamePage {
         }
         CharSequence played = dev.peanuts.launch.PlayTime.line(a, f.titleId);
         if (played != null) PUi.add(col, PUi.small(a, played), 6);
+        PUi.add(col, favouriteButton(a, f), 6, PUi.wrap());   // VALKRYIE: Phase 5 favourites
         head.addView(col, PUi.weight());
         PUi.add(p, head, 8);
         View pb = f.play == null ? primaryButton(a, f) : null;
@@ -291,6 +292,24 @@ public final class GamePage {
         play = b;
         playLabel = pr.label;
         return box;
+    }
+
+    /** VALKRYIE: the game as a favourite (dev.peanuts.PeanutsPrefs.favourite): Home puts favourites first and marks their covers. The button says what it is now */
+    private static Button favouriteButton(Activity a, Facts f) {
+        Button b = PUi.button(a, "", PUi.Kind.QUIET, null);
+        Runnable label = () -> {
+            boolean on = dev.peanuts.PeanutsPrefs.favourite(a, f.titleId);
+            b.setText(on ? "★ Favourite" : "☆ Add to favourites");
+            b.setContentDescription(on ? "Favourite. Remove from favourites" : "Add to favourites");
+        };
+        label.run();
+        b.setOnClickListener(Feel.row(v -> {
+            dev.peanuts.PeanutsPrefs.favourite(a, f.titleId, !dev.peanuts.PeanutsPrefs.favourite(a, f.titleId));
+            label.run();
+            Library l = Library.now();
+            if (l != null) l.view(null, null);   // Home's order and marks follow at once (view: the filter and Find as they are, drawn again)
+        }));
+        return b;
     }
 
     private static Button playButton(Activity a, Facts f) {
@@ -362,6 +381,7 @@ public final class GamePage {
             pt.setMaxLines(2);
             PUi.add(side, pt, 6);
         }
+        PUi.add(side, favouriteButton(a, f), 6, PUi.wrap());   // VALKRYIE: Phase 5 favourites
         if (got != null && got.shader != null) PUi.add(side, shaderLine(a, got.shader), 12);   // the optional shader update: one line, not a card over the tiles
         side.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1));
         View pb = f.play == null ? primaryButton(a, f) : null;

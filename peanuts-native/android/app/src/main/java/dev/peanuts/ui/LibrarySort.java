@@ -40,6 +40,11 @@ final class LibrarySort {
         }
     }
 
+    /** VALKRYIE: favourite games first, each part in the order (Phase 5 favourites; PeanutsPrefs.favourites) */
+    static <T> Comparator<T> favouritesFirst(Comparator<T> order, java.util.function.Predicate<T> favourite) {
+        return Comparator.<T>comparingInt(x -> favourite.test(x) ? 0 : 1).thenComparing(order);
+    }
+
     /**
      * What All shows: the building games first, as they come, then the rest in the order. Grouped (Keep … apart, the default): Ready, then Build needed,
      * then Not Supported Yet, each sorted; otherwise one list. Sorts ready, build and notSupported in place, as the filters show them too.

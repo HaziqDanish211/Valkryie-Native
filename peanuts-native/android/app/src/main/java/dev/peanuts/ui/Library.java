@@ -171,6 +171,7 @@ public final class Library {
     private List<Row> showNow = Collections.emptyList();   // the games the last render showed, in their order (the jump by letter)
     private int[] stateCounts = new int[3];   // the last render's Ready, Build needed and Not Supported Yet counts: which chips L/R step through
     private String find = "";
+    private java.util.Set<String> favs = java.util.Collections.emptySet();   // VALKRYIE: the favourite games, read in render
     private boolean showHidden;   // the "Hidden: N missing games · Show/Hide" toggle (found in review): off by default, so a hidden card needs an explicit tap to reveal
     private final Map<String, TextView> tiles = new HashMap<>();   // the tiles of the covers showing, by title ID (icons land while they show)
     private final Map<String, Boolean> companions = new HashMap<>();   // title ID → a companion is installed (read once per pass; cleared by a scan and a build's end)
@@ -1341,6 +1342,8 @@ public final class Library {
         noteAdded(rows);
         String sort = PeanutsPrefs.librarySort(a);
         Comparator<Row> order = LibrarySort.order(sort, Row::name, Row::used, this::added, this::playMs);
+        favs = PeanutsPrefs.favourites(a);   // VALKRYIE: once per render, as playTimes
+        order = LibrarySort.favouritesFirst(order, r -> favs.contains(r.id().toUpperCase(java.util.Locale.ROOT)));
         List<Row> allRows = LibrarySort.all(bl, rd, bd, np, order, PeanutsPrefs.librarySortGrouped(a));   // sorts rd, bd and np too
         List<Row> show = new ArrayList<>();   // the cover grid: one grid, the filters are the sections (the Building filter shows the full cards instead)
         switch (filter) {
@@ -2210,6 +2213,7 @@ public final class Library {
         // a newer build kit changed what this game's build reads (a fix, dev.peanuts.build.Kits): the cover says so, and a tap asks (Play now asks again the next day)
         k.kitFix = !k.building && kitFix(r);
         if (k.kitFix) k.state = PUi.joined(k.state, "A fix is ready");
+        if (favs.contains(r.id().toUpperCase(java.util.Locale.ROOT))) k.state = PUi.joined("★ Favourite", k.state);   // VALKRYIE: Phase 5 favourites
 
         FrameLayout cover = new FrameLayout(a);
         int pad = PUi.dp(a, padDp);

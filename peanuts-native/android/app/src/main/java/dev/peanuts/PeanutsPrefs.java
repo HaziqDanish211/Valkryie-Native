@@ -291,6 +291,15 @@ public final class PeanutsPrefs {
     public static boolean swapScreens(Context c) { return of(c).getBoolean("swap_screens", false); }
     public static void swapScreens(Context c, boolean on) { of(c).edit().putBoolean("swap_screens", on).apply(); }
     /** Home's Sort: "last" (default: last played, then A–Z), "az", "added" (newest game file first) or "time" (most play time first) */
+    // VALKRYIE: favourite games (README Phase 5): a set of title IDs, upper case; Home puts them first in every sort, the game page sets it
+    public static java.util.Set<String> favourites(Context c) { return new java.util.HashSet<>(of(c).getStringSet("favourites", java.util.Collections.emptySet())); }
+    public static boolean favourite(Context c, String titleId) { return titleId != null && favourites(c).contains(titleId.toUpperCase(java.util.Locale.ROOT)); }
+    public static void favourite(Context c, String titleId, boolean on) {
+        java.util.Set<String> s = favourites(c);
+        String id = titleId.toUpperCase(java.util.Locale.ROOT);
+        if (on) s.add(id); else s.remove(id);
+        of(c).edit().putStringSet("favourites", s).apply();   // a new set: SharedPreferences must not be handed back the one it returned
+    }
     public static String librarySort(Context c) { return of(c).getString("library_sort", "last"); }
     public static void librarySort(Context c, String mode) { of(c).edit().putString("library_sort", mode).apply(); }
     /** Home's Sort: true (default) = Ready, Build needed and Not supported yet stay apart in All, the order applies inside each; false = one list */

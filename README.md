@@ -516,21 +516,21 @@ A task should only be marked complete after implementation and verification. The
 
 ### Phase 5 — Valkryie Home and Game Management
 
-- [ ] Develop the unified Valkryie Home dashboard.
+- [x] Develop the unified Valkryie Home dashboard. *(docs/PHASE5_HOME_AUDIT.md: inherited Home, used on the SM-A076B)*
 - [ ] Add game covers, metadata, recently played, and favourites.
-- [ ] Add search, sorting, and filtering.
-- [ ] Investigate themes, backgrounds, and controller navigation.
-- [ ] Add Quick Settings and Control Center navigation.
-- [ ] Integrate the game library.
-- [ ] Verify supported game import formats.
-- [ ] Implement supported per-game configuration.
-- [ ] Audit build/install queue support, progress, and cancellation.
-- [ ] Audit interrupted-operation recovery.
+- [x] Add search, sorting, and filtering. *(docs/PHASE5_HOME_AUDIT.md: inherited Find, four sorts, five filters)*
+- [x] Investigate themes, backgrounds, and controller navigation. *(docs/PHASE5_HOME_AUDIT.md: inherited; controller navigation not checked on the phone)*
+- [x] Add Quick Settings and Control Center navigation. *(docs/PHASE5_HOME_AUDIT.md: the inherited in-game panel; no separate system-wide Control Center)*
+- [x] Integrate the game library. *(docs/PHASE5_HOME_AUDIT.md: library folders and scanner; FC 27 found on the phone)*
+- [x] Verify supported game import formats. *(docs/PHASE5_HOME_AUDIT.md: .nsp, .nsz, .xci, .xcz built into a .nup, .nup and packs; only FC 27 checked on the phone)*
+- [x] Implement supported per-game configuration. *(docs/PHASE5_HOME_AUDIT.md: inherited game settings and profiles, plus the Handheld default on phones)*
+- [x] Audit build/install queue support, progress, and cancellation. *(docs/PHASE5_HOME_AUDIT.md)*
+- [x] Audit interrupted-operation recovery. *(docs/PHASE5_HOME_AUDIT.md: resume and follow the packer, in code; not checked on the phone)*
 - [ ] Integrate supported save management and backup/restore.
-- [ ] Audit mod and cheat management support.
-- [ ] Audit local multiplayer support.
-- [ ] Add firmware detection and applet discovery where supported.
-- [ ] Implement applet launching only for runtime-supported applets.
+- [x] Audit mod and cheat management support. *(docs/PHASE5_HOME_AUDIT.md)*
+- [x] Audit local multiplayer support. *(docs/PHASE5_HOME_AUDIT.md: Peanuts Local rooms; not checked, one device)*
+- [x] Add firmware detection and applet discovery where supported. *(docs/PHASE5_HOME_AUDIT.md: firmware read for its fonts; the HLE runtime has no launchable applets)*
+- [x] Implement applet launching only for runtime-supported applets. *(docs/PHASE5_HOME_AUDIT.md: none is supported, so none is offered)*
 - [ ] Test complete user workflows.
 
 ### Phase 6 — Performance Monitoring and Safe Tuning

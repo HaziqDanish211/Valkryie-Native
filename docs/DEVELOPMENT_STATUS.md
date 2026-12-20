@@ -543,6 +543,23 @@ User request: the stutter while loading first.
 - **README Phase 4 roadmap:** all seven items ticked with this evidence. The one device available is the only one tested.
 - **Device page:** [compatibility/SM-A076B.md](compatibility/SM-A076B.md): the phone, its three drivers, FC 27's settings compared, and the known limits.
 
+## Phase 5 — Home and game management (in progress, 2026-12-20)
+
+- **Audit:** [PHASE5_HOME_AUDIT.md](PHASE5_HOME_AUDIT.md) goes through the README's sixteen items against the code. All are inherited from Peanuts Native or MaliPeanutGPT, except two:
+  - Favourites were missing.
+  - Applet launching is not possible: the host is HLE.
+- **Added: favourites.**
+  - `PeanutsPrefs.favourites` stores a set of title IDs.
+  - The game page has a "☆ Add to favourites" / "★ Favourite" button, in both the phone and the wide layout.
+  - Home puts favourites first in every sort (`LibrarySort.favouritesFirst`), and a favourite's cover line starts "★ Favourite".
+- **Checked:**
+  - A JVM check of the order (`[Mario, Zelda, Animal, FC 27]`).
+  - `test_android_librarysort` OK; `tests/valkryie` has a Library check.
+  - `peanuts/tests`: no new failure.
+  - APK BUILD SUCCESSFUL.
+  - On the phone: for the user to check.
+- **README:** thirteen items ticked. Left open until checked on the phone: covers/…/favourites (favourites), save management, and complete user workflows.
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.

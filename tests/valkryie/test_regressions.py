@@ -169,6 +169,20 @@ class Compatibility(unittest.TestCase):
         self.assertIn('readinessDialog("Experimental Mali Support", MALI_BODY, details(fails, warns, gpu), report, "Continue", false, Prefs.gameKey("mali_notice_seen", id), maliSeen);', g)
 
 
+class Library(unittest.TestCase):
+    def test_favourites(self):
+        """Phase 5: favourites are stored, set on the game page, and put first in Home's every sort"""
+        prefs = read(JAVA / 'dev/peanuts/PeanutsPrefs.java')
+        self.assertIn('of(c).getStringSet("favourites", java.util.Collections.emptySet())', prefs)
+        sort = read(JAVA / 'dev/peanuts/ui/LibrarySort.java')
+        self.assertIn('return Comparator.<T>comparingInt(x -> favourite.test(x) ? 0 : 1).thenComparing(order);', sort)
+        lib = read(JAVA / 'dev/peanuts/ui/Library.java')
+        self.assertIn('order = LibrarySort.favouritesFirst(order, r -> favs.contains(r.id().toUpperCase(java.util.Locale.ROOT)));', lib)
+        self.assertIn('k.state = PUi.joined("★ Favourite", k.state);', lib)
+        page = read(JAVA / 'dev/peanuts/ui/GamePage.java')
+        self.assertEqual(page.count('PUi.add(col, favouriteButton(a, f), 6, PUi.wrap());') + page.count('PUi.add(side, favouriteButton(a, f), 6, PUi.wrap());'), 2)   # phone and wide
+
+
 class TouchController(unittest.TestCase):
     def test_pages_declared(self):
         m = read(MAIN / 'AndroidManifest.xml')
