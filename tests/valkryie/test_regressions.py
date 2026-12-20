@@ -155,6 +155,19 @@ class Performance(unittest.TestCase):
         self.assertIsNone(re.search(r'HANDHELD\s*=.*0100C49025D3E000', src.replace('PREFER_HANDHELD_LOW_RAM', '')), 'not a fixed mode')
 
 
+class Compatibility(unittest.TestCase):
+    def test_mali_staging_is_a_warning(self):
+        """Readiness follows the replay's rule: on Arm's driver (9) or PanVK (20) without the alias, missing placed maps are a warning (the staging path draws), elsewhere a failure"""
+        r = read(JAVA / 'dev/nxnative/android/Readiness.java')
+        self.assertIn('return ("9".equals(id) || "20".equals(id)) && !"1".equals(facts.get("memory.fdAlias"));', r)
+        self.assertIn('out.add(new Check(r.title, Status.WARNING, "Not usable on this driver; this build draws through Mali shadow/staging buffers instead.', r)
+        gfx = read(PN / 'dm/gfx/vk_android/vka_dev.c')   # the rule it mirrors, unchanged
+        self.assertIn('V.mali_staging = (!V.placed && !V.fd_alias && (pdr0.driverID == VK_DRIVER_ID_ARM_PROPRIETARY || pdr0.driverID == VK_DRIVER_ID_MESA_PANVK));', gfx)
+        g = read(JAVA / 'dev/nxnative/android/GameActivity.java')
+        self.assertIn('if (maliPath && Readiness.malistaging(f) && !dev.peanuts.build.ShaderCapture.active(this)) {', g)
+        self.assertIn('readinessDialog("Experimental Mali Support", MALI_BODY, details(fails, warns, gpu), report, "Continue", false, Prefs.gameKey("mali_notice_seen", id), maliSeen);', g)
+
+
 class TouchController(unittest.TestCase):
     def test_pages_declared(self):
         m = read(MAIN / 'AndroidManifest.xml')

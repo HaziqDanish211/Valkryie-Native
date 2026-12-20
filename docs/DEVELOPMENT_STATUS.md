@@ -520,6 +520,27 @@ User request: the stutter while loading first.
   - The CPU part is what the game-threads-in-ADPF change addresses (this run had it).
   - The other two are open: memory footprint (swap), and the new-image cost, which is in `dm/gfx` and needs a decision first.
 
+### Readiness on the Mali staging path, and the device page (2026-12-20)
+
+- **Audit of the README Phase 4 items against what the base already has:**
+  - GPU and Vulkan facts: `Readiness`, probed per driver, `vk_facts@<driver>`.
+  - Driver details in the report header: name, `v1.r56p0-…`, driver ID, version, conformance, system or custom.
+  - Capability checks with PASS, WARNING, FAIL and INFO, and "Not checked: … not known" when the probe does not answer.
+  - Custom drivers: installed only by the user, with known-bad drivers listed (`KnownDrivers`).
+- **Gap found:** on the system driver (Arm, ID 9) the check said `[FAIL] Placed memory maps: … without them nothing is drawn`, while FC 27 draws whole there. The replay draws when `placed || fd_alias || mali_staging`, and turns staging on by itself for Arm's driver and PanVK without either (`vka_dev.c`).
+- **Change:**
+  - `Readiness.malistaging(facts)` mirrors that rule. On that path the placed-maps row is a **WARNING** ("draws through Mali shadow/staging buffers … experimental … checked on a Mali-G57 with FC 27 only"), and the log line reads `WARN … missing (degraded): Placed memory maps`.
+  - Any other driver without placed maps still fails, and the alias still passes.
+  - `GameActivity` shows MaliPeanutGPT's Experimental Mali Support notice on this warning path too, with "Don't show this again" (a new key, so it shows once more). It does not count as "Try anyway".
+- **Checked:**
+  - Against the phone's own readiness facts (a JVM check): Arm r56p0 → WARNING; the same facts with driver ID 5 → FAIL; with `memory.fdAlias=1` → PASS.
+  - `ReadinessJvmTest`: ok 32 (built without `-Werror`; `test_android_readiness` fails at `javac -Werror` on JDK 25 on a doc-comment warning that was there before).
+  - `tests/valkryie` has a new `Compatibility` check.
+  - `peanuts/tests`: no new failure.
+  - APK BUILD SUCCESSFUL.
+  - On the phone: for the user to check.
+- **Device page:** [compatibility/SM-A076B.md](compatibility/SM-A076B.md): the phone, its three drivers, FC 27's settings compared, and the known limits.
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.

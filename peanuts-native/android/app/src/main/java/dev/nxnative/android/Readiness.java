@@ -119,6 +119,12 @@ final class Readiness {
         return f;
     }
 
+    /** VALKRYIE: the replay's Mali shadow/staging path applies (vka_dev.c's rule): Arm's driver or PanVK, no exported-memory alias */
+    static boolean malistaging(Map<String, String> facts) {
+        String id = facts.get("driver.id");
+        return ("9".equals(id) || "20".equals(id)) && !"1".equals(facts.get("memory.fdAlias"));
+    }
+
     /** Checked: the host's needs, then the game's rows. A degraded row of a fact whose required row failed is left out (one message per missing thing) */
     static List<Check> evaluate(Map<String, String> facts, List<Req> game) {
         List<Check> out = new ArrayList<>();
@@ -148,6 +154,16 @@ final class Readiness {
                 out.add(new Check(r.title, Status.PASS, "Guest-address memory is available through a tested exported-memory alias (memory.fdAlias=1).", null));
                 continue;
             }
+            // VALKRYIE begin: on Arm's driver (ID 9) or PanVK (ID 20) without placed maps or the alias, the replay draws through Mali shadow/staging buffers
+            // (vka_dev.c: V.mali_staging = !placed && !fd_alias && one of those drivers; vka_draw.c draws when placed || fd_alias || mali_staging). The check said
+            // FAIL "nothing is drawn", but EA SPORTS FC 27 draws whole on a Mali-G57 with Arm's r56p0 this way (2026-12-16 and 12-20): a warning, not a failure
+            if (malistaging(facts) && (r.fact.equals("ext.VK_EXT_map_memory_placed") || r.fact.equals("feature.memoryMapPlaced"))
+                    && !(have != null && compare(have, r.min) >= 0 && !"0".equals(facts.get("memory.placedUsable")))) {
+                out.add(new Check(r.title, Status.WARNING, "Not usable on this driver; this build draws through Mali shadow/staging buffers instead. Experimental: slower than placed maps, "
+                        + "and so far checked on a Mali-G57 with EA SPORTS FC 27 only. (" + label(r.fact) + " " + (have == null ? "not reported" : "reports " + have) + ")", "driver", r.fact));
+                continue;
+            }
+            // VALKRYIE end
             // PEANUTS begin: advertised placed maps that fail a real guest-buffer remap are unusable (#47).
             if (r.fact.equals("feature.memoryMapPlaced") && "0".equals(facts.get("memory.placedUsable"))) {
                 out.add(new Check(r.title, Status.FAIL, "The driver reports placed memory maps, but its guest-buffer remap test failed. " + facts.get("memory.placedProbe"), "driver", r.fact));

@@ -961,9 +961,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             // PEANUTS: Android 12 (API 31/32): the app runs there, games need Android 13 (Readiness's android.sdk row fails only below 33): said plainly, in place of the rest
             boolean android12 = Build.VERSION.SDK_INT < 33 && Readiness.failed(fails, "android.sdk");
             if (!android12 && placed && placedOnly && dev.peanuts.ui.MaliDriver.arm(f)) {
-                String maliBody = "This build uses an alternative memory management mechanism to work around the lack of placed memory support on Mali GPUs.\n\n"
-                        + "Mali support is experimental and has primarily been tested on the Mali-G925 (Dimensity 9400+).\n\n"
-                        + "Other Mali devices may experience reduced performance, graphical issues, or incompatibility.";
+                String maliBody = MALI_BODY;
                 // VALKRYIE: once per GPU, driver and missing items, with "Don't show this again" (it stopped every start); Settings › Readiness check still has it
                 String maliSeen = warnKey(f, fails);
                 if (maliSeen.equals(Prefs.of(this).getString(Prefs.gameKey("mali_notice_seen", id), null))) { triedAnyway = true; start(); return; }
@@ -980,9 +978,24 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             else m.append(custom ? ".\n\nThe game may stop or draw wrongly. A custom GPU driver (Settings › GPU driver) may help." : ".\n\nThe game may stop or draw wrongly.");
             readinessDialog("Not ready for this game", m.toString(), details(fails, warns, gpu), report, placed ? "Start anyway (black screen)" : "Try anyway", true);
         } else {   // warnings only ("Ready, with limits"): no notice at the start, it stopped every start; the log has the line (readinessLine) and Settings › Readiness check the details
+            // VALKRYIE: except the Mali staging path (Readiness.malistaging: placed maps a warning there), whose notice says it is experimental, until "Don't show this again"
+            boolean maliPath = false;
+            for (Readiness.Check c : warns) maliPath |= "ext.VK_EXT_map_memory_placed".equals(c.fact) || "feature.memoryMapPlaced".equals(c.fact);
+            if (maliPath && Readiness.malistaging(f) && !dev.peanuts.build.ShaderCapture.active(this)) {
+                String maliSeen = warnKey(f, warns);
+                if (!maliSeen.equals(Prefs.of(this).getString(Prefs.gameKey("mali_notice_seen", id), null))) {
+                    readinessDialog("Experimental Mali Support", MALI_BODY, details(fails, warns, gpu), report, "Continue", false, Prefs.gameKey("mali_notice_seen", id), maliSeen);
+                    return;
+                }
+            }
             start();
         }
     }
+
+    // MaliPeanutGPT's notice text (VALKRYIE: one constant, for the fail and the warning paths)
+    private static final String MALI_BODY = "This build uses an alternative memory management mechanism to work around the lack of placed memory support on Mali GPUs.\n\n"
+            + "Mali support is experimental and has primarily been tested on the Mali-G925 (Dimensity 9400+).\n\n"
+            + "Other Mali devices may experience reduced performance, graphical issues, or incompatibility.";
 
     // PEANUTS begin: Android 12's start-up notice (readinessDecide), after the "Missing: ..." list
     static String android12Note(boolean adreno) {
