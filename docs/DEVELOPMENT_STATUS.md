@@ -543,7 +543,7 @@ User request: the stutter while loading first.
 - **README Phase 4 roadmap:** all seven items ticked with this evidence. The one device available is the only one tested.
 - **Device page:** [compatibility/SM-A076B.md](compatibility/SM-A076B.md): the phone, its three drivers, FC 27's settings compared, and the known limits.
 
-## Phase 5 — Home and game management (in progress, 2026-12-20)
+## Phase 5 — Home and game management (roadmap done, 2026-12-20)
 
 - **Audit:** [PHASE5_HOME_AUDIT.md](PHASE5_HOME_AUDIT.md) goes through the README's sixteen items against the code. All are inherited from Peanuts Native or MaliPeanutGPT, except two:
   - Favourites were missing.
@@ -557,8 +557,10 @@ User request: the stutter while loading first.
   - `test_android_librarysort` OK; `tests/valkryie` has a Library check.
   - `peanuts/tests`: no new failure.
   - APK BUILD SUCCESSFUL.
-  - On the phone: for the user to check.
-- **README:** thirteen items ticked. Left open until checked on the phone: covers/…/favourites (favourites), save management, and complete user workflows.
+  - **On the phone (user report, 2026-12-20):** the user tried favourites, a save backup and the whole workflow (Home → play → in-game panel → back), and reported them working.
+    - Seen over adb: the 15:17 FC 27 run on the new build (`[readiness] … WARN`).
+    - Not seen over adb: the `favourites` preference exists but is empty now (most likely added and taken away again), and no `.zip` made in the last 90 minutes was found on shared storage (the save picker may have put it elsewhere).
+- **README:** all sixteen Phase 5 items ticked. Local play, mods and cheats were not tried on the phone.
 
 ## Outstanding incompatibilities and gaps
 

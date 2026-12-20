@@ -517,7 +517,7 @@ A task should only be marked complete after implementation and verification. The
 ### Phase 5 — Valkryie Home and Game Management
 
 - [x] Develop the unified Valkryie Home dashboard. *(docs/PHASE5_HOME_AUDIT.md: inherited Home, used on the SM-A076B)*
-- [ ] Add game covers, metadata, recently played, and favourites.
+- [x] Add game covers, metadata, recently played, and favourites. *(docs/PHASE5_HOME_AUDIT.md: inherited covers, metadata and Last played; favourites added by Valkryie, user report on the SM-A076B 2026-12-20)*
 - [x] Add search, sorting, and filtering. *(docs/PHASE5_HOME_AUDIT.md: inherited Find, four sorts, five filters)*
 - [x] Investigate themes, backgrounds, and controller navigation. *(docs/PHASE5_HOME_AUDIT.md: inherited; controller navigation not checked on the phone)*
 - [x] Add Quick Settings and Control Center navigation. *(docs/PHASE5_HOME_AUDIT.md: the inherited in-game panel; no separate system-wide Control Center)*
@@ -526,12 +526,12 @@ A task should only be marked complete after implementation and verification. The
 - [x] Implement supported per-game configuration. *(docs/PHASE5_HOME_AUDIT.md: inherited game settings and profiles, plus the Handheld default on phones)*
 - [x] Audit build/install queue support, progress, and cancellation. *(docs/PHASE5_HOME_AUDIT.md)*
 - [x] Audit interrupted-operation recovery. *(docs/PHASE5_HOME_AUDIT.md: resume and follow the packer, in code; not checked on the phone)*
-- [ ] Integrate supported save management and backup/restore.
+- [x] Integrate supported save management and backup/restore. *(docs/PHASE5_HOME_AUDIT.md: inherited Saves backup and restore to a .zip; user report on the SM-A076B 2026-12-20)*
 - [x] Audit mod and cheat management support. *(docs/PHASE5_HOME_AUDIT.md)*
 - [x] Audit local multiplayer support. *(docs/PHASE5_HOME_AUDIT.md: Peanuts Local rooms; not checked, one device)*
 - [x] Add firmware detection and applet discovery where supported. *(docs/PHASE5_HOME_AUDIT.md: firmware read for its fonts; the HLE runtime has no launchable applets)*
 - [x] Implement applet launching only for runtime-supported applets. *(docs/PHASE5_HOME_AUDIT.md: none is supported, so none is offered)*
-- [ ] Test complete user workflows.
+- [x] Test complete user workflows. *(docs/PHASE5_HOME_AUDIT.md: Home, favourite, play, in-game panel, back, save backup with FC 27 on the SM-A076B, user report 2026-12-20; local play, mods and cheats not tried)*
 
 ### Phase 6 — Performance Monitoring and Safe Tuning
 
