@@ -1,0 +1,27 @@
+Valkryie Native compatibility report
+format: 1
+date: 2026-12-20
+game.title: EA SPORTS FC 27
+game.id: 0100C49025D3E000
+game.version: update v524288 (1.8d)
+status: Playable
+evidence: verified
+evidence.source: the user's report of the screen (no visual glitch) and the game log of the 2026-12-20 14:22 run; docs/compatibility/SM-A076B.md
+device.model: SM-A076B
+device.name: Samsung SM-A076B
+device.soc: MediaTek MT6835 (Dimensity 6300)
+device.gpu: Mali-G57 MC2
+device.android: 17 (SDK 37)
+runtime.app: Valkryie Native 0.1.0 (dev build)
+runtime.host: MaliPeanutGPT base (ADR 0003)
+driver.name: System driver (Arm r56p0)
+driver.id: 9
+driver.custom: no
+driver.path: Mali shadow/staging buffers (no placed memory maps on this driver)
+config.console_mode: Handheld
+config.frame_cap: 60
+perf.fps: median 20.8, p10 12.8
+perf.source: the game log's [vk] fps: lines, menus, load and a match
+perf.duration: 266 s
+issues: KI-1, KI-2, KI-3
+notes: 13 frames over 250 ms, none in play. Long sessions run slower (KI-2).

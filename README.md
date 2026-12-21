@@ -175,7 +175,7 @@ The features below are development objectives, not claims that they are already 
 | 7 | Performance Tuning Center | **Not available**: no CPU/GPU control is open to an app on the tested phone, so no tuning is offered | A page that says so |
 | 8 | Firmware and System Content Manager | Partial: the firmware is read for its fonts | Firmware version detection. Applets cannot be launched, because the runtime is HLE |
 | 9 | Optional Runtime Features | Inherited: local rooms, mods, cheats (not tried on the phone) | — |
-| 10 | Community Compatibility Reports | **Not started** (Phase 7) | Everything except the readiness and compatibility reports' share |
+| 10 | Community Compatibility Reports | **Started** (Phase 7, 2026-12-21): report format 1, the app's Write a game report (Mali Compatibility Center), and the repository database [docs/compatibility/DATABASE.md](docs/compatibility/DATABASE.md) checked by `scripts/compat_db.py` | Collecting reports from other people (no upload or server: a report is shared as text) |
 
 ### 1. Valkryie Home and Control Center
 
@@ -566,12 +566,12 @@ A task should only be marked complete after implementation and verification. The
 
 ### Phase 7 — Community Compatibility Database
 
-- [ ] Define a reproducible compatibility report format.
-- [ ] Record device, SoC, GPU, Android, runtime, and driver versions.
-- [ ] Add game status labels: Not Tested, Boots, In-Game, Playable, Graphical Issues, Crashes, and Not Compatible.
-- [ ] Distinguish verified, experimental, and untested reports.
-- [ ] Add known-issues and troubleshooting references.
-- [ ] Prevent unverified performance claims from being presented as confirmed results.
+- [x] Define a reproducible compatibility report format.
+- [x] Record device, SoC, GPU, Android, runtime, and driver versions.
+- [x] Add game status labels: Not Tested, Boots, In-Game, Playable, Graphical Issues, Crashes, and Not Compatible.
+- [x] Distinguish verified, experimental, and untested reports.
+- [x] Add known-issues and troubleshooting references.
+- [x] Prevent unverified performance claims from being presented as confirmed results.
 
 ### Phase 8 — Diagnostics, Community, and Release
 

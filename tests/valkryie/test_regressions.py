@@ -13,6 +13,7 @@ What they guard:
 - Stats overlay: the 0.2.2.1 Hud keeps MaliPeanutGPT's power and Mali rows, and MaliPeanutGPT's Overlay feeds them.
 - Monitoring (Phase 6): the overlay's heat row from Android's thermal status and the CPU clock now where the phone hides the cap; the app's code never writes a
   /sys or /proc node (no tuning without a verified interface: docs/PHASE6_PERFORMANCE_AUDIT.md).
+- Compatibility database (Phase 7): every report in docs/compatibility/reports/ keeps format 1, DATABASE.md is current, and the app and the script share the rules.
 - Mali Compatibility Center: its page, Home's GPU button and the Help row; the system driver read through an instance only; detected kept apart from tested.
 - Valhall Native's removed graphics components stay removed.
 """
@@ -265,6 +266,71 @@ class Monitoring(unittest.TestCase):
                     if node.search(line) and write.search(line):
                         hits.append(f'{f.relative_to(ROOT)}:{i}: {line.strip()[:160]}')
         self.assertEqual(hits, [])
+
+
+class CompatDatabase(unittest.TestCase):
+    """README Phase 7: the report format, the database built from it, and the app's GameReport keeping the same rules"""
+    AND = JAVA / 'dev/nxnative/android'
+
+    @classmethod
+    def setUpClass(cls):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('compat_db', ROOT / 'scripts/compat_db.py')
+        cls.db = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.db)
+
+    def test_database_is_current(self):
+        r = subprocess.run(['python3', str(ROOT / 'scripts/compat_db.py'), '--check'], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_app_and_script_share_the_rules(self):
+        java = read(self.AND / 'GameReport.java')
+        lists = lambda name: re.findall(r'"([^"]+)"', re.search(name + r' = Collections.unmodifiableList\(Arrays.asList\((.*?)\)\);', java, re.S).group(1))
+        self.assertEqual(lists('STATUSES'), self.db.STATUSES)
+        self.assertEqual(lists('EVIDENCE'), self.db.EVIDENCE)
+        self.assertEqual(lists('KEYS'), self.db.KEYS)
+        self.assertEqual(lists('REQUIRED'), self.db.REQUIRED)
+        self.assertIn('static final String FIRST_LINE = "' + self.db.FIRST_LINE + '";', java)
+
+    def test_script_rules(self):
+        """The rules bite: each broken report is caught, and a performance figure is measured only with checked evidence"""
+        good = {'format': '1', 'date': '2026-12-20', 'game.title': 'A', 'game.id': '0100C49025D3E000', 'status': 'Playable', 'evidence': 'verified',
+                'evidence.source': 'log', 'device.model': 'M', 'device.gpu': 'G', 'device.android': '17', 'runtime.app': '0.1', 'driver.name': 'System'}
+        self.assertEqual(self.db.problems(good, {'KI-1': 'x'}), [])
+        self.assertEqual(self.db.level(good), 'Verified')
+        for change in ({'status': 'Perfect'}, {'evidence.source': ''}, {'evidence': 'none'}, {'status': 'Not Tested'}, {'game.id': 'FC27'},
+                       {'perf.fps': '30'}, {'perf.fps': '30', 'perf.source': 's'}, {'issues': 'KI-9'}, {'issues': 'heat'}):
+            self.assertNotEqual(self.db.problems({**good, **change}, {'KI-1': 'x'}), [], change)
+        perf = {**good, 'perf.fps': '30', 'perf.source': 's', 'perf.duration': '1 min'}
+        self.assertTrue(self.db.perf_line(perf).startswith('Measured: '))
+        self.assertTrue(self.db.perf_line({**perf, 'evidence': 'unreviewed'}).startswith('Not confirmed'))
+        self.assertEqual(self.db.level({**good, 'driver.path': 'Mali staging'}), 'Experimental (Mali staging path)')
+        self.assertEqual(self.db.level({**good, 'status': 'Not Tested', 'evidence': 'none'}), 'Untested')
+
+    def test_tested_devices_have_reports(self):
+        """Every device the Mali Compatibility Center calls tested has a report in the database"""
+        tested = re.findall(r'new Tested\("([^"]+)", "[^"]*", "[^"]*", "[^"]*", "([^"]+)"', read(self.AND / 'CompatReport.java'))
+        self.assertTrue(tested)
+        reports = [self.db.parse(p.read_text(encoding='utf-8'))[0] for p in (ROOT / 'docs/compatibility/reports').glob('*.txt')]
+        for model, game in tested:
+            self.assertTrue(any(r.get('device.model') == model and r.get('game.title') == game for r in reports), (model, game))
+
+    def test_app_report_wiring(self):
+        page = read(self.AND / 'CompatCenterActivity.java')
+        self.assertIn('"Write a game report…"', page)
+        self.assertIn('.put("evidence", tested ? "unreviewed" : "none")', page)   # the app never writes verified
+        self.assertIn('.put("perf.source", "the tester\'s own observation")', page)
+        self.assertIn('List<String> p = r.problems();', page)
+
+    @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
+    def test_game_report_jvm(self):
+        test = APP / 'src/jvmtest/java/dev/nxnative/android/GameReportJvmTest.java'
+        with tempfile.TemporaryDirectory() as d:
+            c = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', d, str(self.AND / 'GameReport.java'), str(test)], capture_output=True, text=True)
+            self.assertEqual(c.returncode, 0, c.stderr)
+            r = subprocess.run(['java', '-cp', d, 'dev.nxnative.android.GameReportJvmTest'], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.strip(), 'ok')
 
 
 class CompatCenter(unittest.TestCase):

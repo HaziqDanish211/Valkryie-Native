@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -22,7 +23,7 @@ import java.util.Map;
  * VALKRYIE: the Mali Compatibility Center (Home's GPU button, Settings › Help): one page for what this phone and its GPU drivers report, kept apart from what has
  * been tested. Cards: the phone; the system Vulkan driver read now (Native.vkSystemInfo); the driver the games use and the drawing path its readiness facts give
  * (ReadinessActivity.probe, shared in this process); the devices this app was tested on (CompatReport.TESTED); every device extension. Buttons: the Readiness check,
- * the Graphics self-test, the GPU driver page, Share and Copy report. In the readiness process (the manifest): it loads a host and asks Vulkan, which the launcher's
+ * the Graphics self-test, the GPU driver page, Share and Copy report, and Write a game report (README Phase 7: GameReport, format 1, for docs/compatibility/reports/). In the readiness process (the manifest): it loads a host and asks Vulkan, which the launcher's
  * process never does. Only reads: nothing here changes a driver or a setting.
  */
 public final class CompatCenterActivity extends Activity {
@@ -31,6 +32,7 @@ public final class CompatCenterActivity extends Activity {
     private TextView state;
     private String report = "";
     private boolean running;
+    private Data last;   // the facts the cards show, for a game report
 
     /** Opens the page (Home's header, Settings › Help) */
     public static void open(Activity a) { a.startActivity(new Intent(a, CompatCenterActivity.class)); }
@@ -143,6 +145,12 @@ public final class CompatCenterActivity extends Activity {
         });
         if (!s.extensions.isEmpty()) { Ui.add(ex, toggle, 0, Ui.wrap()); Ui.add(ex, names, 8); }
 
+        LinearLayout gr = card("Game reports", "Format 1");
+        gr.addView(Ui.body(this, "Write down how one game ran here: its status, this phone, its driver and its settings, in the report format the project keeps "
+                + "(docs/compatibility/REPORT_FORMAT.md). Your report is marked \"not reviewed\" until its log is checked, and a frame rate you type stays \"not confirmed\"."));
+        Ui.add(gr, Ui.button(this, "Write a game report…", Ui.Kind.TONAL, v -> pickGame()), 12, Ui.wrap());
+        last = d;
+
         report = CompatReport.report(ReadinessActivity.header(this, null), s, d.pickedName, d.picked, d.stale, Build.MODEL);
         state.setText(s.get("error").isEmpty() ? "Read just now. Share report sends all of it, every extension included." : "The system driver did not answer: " + s.get("error"));
     }
@@ -165,6 +173,89 @@ public final class CompatCenterActivity extends Activity {
         v.setTextIsSelectable(true);
         r.addView(v, Ui.weight());
         Ui.add(card, r, 8);
+    }
+
+    // ---- Game report (README Phase 7) ----
+
+    private void pickGame() {
+        if (last == null) return;
+        List<Game> games = Game.load(this);
+        if (games.isEmpty()) { Ui.explain(this, "No games yet", "Add a game on Home first, then write its report here.", null).setPositiveButton("OK", null).show(); return; }
+        String[] names = new String[games.size()];
+        for (int i = 0; i < names.length; i++) names[i] = games.get(i).name;
+        new PadFocus.Builder(this).setTitle("Which game?").setItems(names, (x, w) -> pickStatus(games.get(w))).setNegativeButton("Cancel", null).show();
+    }
+
+    private void pickStatus(Game g) {
+        String[] items = new String[GameReport.STATUSES.size()];
+        for (int i = 0; i < items.length; i++) items[i] = GameReport.STATUSES.get(i) + ": " + GameReport.STATUS_HELP[i];
+        new PadFocus.Builder(this).setTitle(g.name + ": how did it run?").setItems(items, (x, w) -> details(g, GameReport.STATUSES.get(w)))
+                .setNegativeButton("Cancel", null).show();
+    }
+
+    /** The tester's own words: notes, and a frame rate they saw with how long (optional; never shown as confirmed) */
+    private void details(Game g, String status) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(Ui.small(this, "Status: " + status + ". Everything below is optional."));
+        EditText notes = field(col, "What you saw (glitches, crashes, where)");
+        EditText fps = field(col, "Frame rate you saw, for example \"about 20\"");
+        EditText time = field(col, "For how long, for example \"10 min\"");
+        Ui.sheet(this, "Report for " + g.name, col).setPositiveButton("Make report", (x, w) -> made(build(g, status, notes.getText().toString(),
+                fps.getText().toString(), time.getText().toString()))).setNegativeButton("Cancel", null).show();
+    }
+
+    private EditText field(LinearLayout col, String hint) {
+        EditText e = new EditText(this);
+        e.setHint(hint);
+        e.setSingleLine(true);
+        Ui.add(col, e, 10);
+        return e;
+    }
+
+    /** The report from what this page read: the phone, the system driver, the driver the games use and its path, the game's settings, the tester's words */
+    private GameReport build(Game g, String status, String notes, String fps, String time) {
+        CompatReport.SystemInfo s = last.sys;
+        boolean custom = GpuDriver.selected(getApplicationContext()) != null;
+        boolean tested = !"Not Tested".equals(status);
+        int cap = Prefs.of(this).getInt(Prefs.gameKey("fps_cap", g.titleId), Integer.MIN_VALUE);
+        GameReport r = new GameReport().put("format", GameReport.FORMAT).put("date", java.time.LocalDate.now().toString())
+                .put("game.title", g.name).put("game.id", g.titleId.toUpperCase(Locale.ROOT)).put("status", status).put("evidence", tested ? "unreviewed" : "none")
+                .put("device.model", Build.MODEL).put("device.name", Build.MANUFACTURER + " " + Build.MODEL).put("device.soc", Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL)
+                .put("device.gpu", s.get("gpu.name").isEmpty() ? "not read" : s.get("gpu.name"))
+                .put("device.android", Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + ")")
+                .put("runtime.app", "Valkryie Native " + BuildConfig.VERSION_NAME + " (" + BuildConfig.NX_COMMIT + ")").put("runtime.host", "MaliPeanutGPT base (ADR 0003)")
+                .put("driver.name", last.pickedName).put("driver.version", custom ? "" : (s.get("driver.name") + " " + s.get("driver.info")).trim())
+                .put("driver.id", last.picked.getOrDefault("driver.id", "")).put("driver.custom", custom ? "yes" : "no")
+                .put("driver.path", CompatReport.drawPath(last.picked) == CompatReport.PATH_UNKNOWN ? "" : CompatReport.pathText(CompatReport.drawPath(last.picked)))
+                .put("config.console_mode", ScreenMode.SHORT[ScreenMode.mode(this, g.titleId)])
+                .put("config.frame_cap", cap == Integer.MIN_VALUE ? "the game's default" : Prefs.paceLabel(cap))
+                .put("notes", notes);
+        if (tested && !fps.trim().isEmpty()) r.put("perf.fps", fps).put("perf.source", "the tester's own observation").put("perf.duration", time);
+        return r;
+    }
+
+    /** The report, its level and frame-rate line, and Share or Copy; a report that breaks a rule says why and is not offered */
+    private void made(GameReport r) {
+        List<String> p = r.problems();
+        if (!p.isEmpty()) {
+            Ui.explain(this, "This report is not complete", String.join("\n", p), null).setPositiveButton("OK", null).show();
+            return;
+        }
+        String text = r.text();
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.addView(Ui.body(this, "Level: " + r.levelLine()));
+        if (!r.perfLine().isEmpty()) Ui.add(col, Ui.small(this, r.perfLine()), 6);
+        TextView t = Ui.small(this, text);
+        t.setTypeface(Typeface.MONOSPACE);
+        t.setTextIsSelectable(true);
+        Ui.add(col, t, 10);
+        Ui.sheet(this, "Game report", col).setPositiveButton("Share", (x, w) -> {
+            Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, GameReport.FIRST_LINE + ": " + r.get("game.title"))
+                    .putExtra(Intent.EXTRA_TEXT, text);
+            startActivity(Intent.createChooser(send, "Share the game report"));
+        }).setNeutralButton("Copy", (x, w) -> ReadinessActivity.copy(this, text)).setNegativeButton("Close", null).show();
     }
 
     private void share() {

@@ -599,6 +599,25 @@ User request: the stutter while loading first.
 - **Also:** the overlay's "CPU now" row lists every cluster (`9232cef0`). The user had asked why it showed 2.0 GHz: that was the six-core A55 cluster, and thread placement was not involved.
 - **On the phone (user report, 2026-12-21):** the GPU button opens the page, every card is filled, and the overlay's CPU now row shows both clusters.
 
+## Phase 7: Community Compatibility Database (2026-12-21)
+
+- **Format 1:** [compatibility/REPORT_FORMAT.md](compatibility/REPORT_FORMAT.md). A report is `key: value` lines covering the game, the status (one of the 7 README labels), the evidence, the device, the SoC, the GPU, Android, the runtime, the driver, the settings, the frame rate and the issues.
+- **Levels:** worked out, never typed.
+  - Untested: the status is Not Tested.
+  - Verified: the evidence was checked, and no experimental part was used.
+  - Experimental: every other report, with its reasons (not reviewed, custom driver, Mali staging path).
+- **Frame rates:** a frame rate needs its source and duration. It is shown as measured only in a verified report; otherwise it reads "Not confirmed, the tester's figure".
+- **Database:** [compatibility/reports/](compatibility/reports/), with one real report so far: FC 27 on the SM-A076B, 2026-12-20, Playable, Experimental (Mali staging path).
+  - `scripts/compat_db.py` checks the reports and writes [compatibility/DATABASE.md](compatibility/DATABASE.md).
+  - Known issues KI-1 to KI-3 are in [compatibility/KNOWN_ISSUES.md](compatibility/KNOWN_ISSUES.md), each from a real run.
+- **App:** Mali Compatibility Center › Write a game report. You pick a game and a status, and optionally type notes and a frame rate. The page fills in the phone, the driver, the drawing path, the console mode and the frame cap. The report is always "unreviewed"; Share or Copy sends it.
+  - The app keeps no per-run frame rate, so it never fills one in itself.
+- **Checked:**
+  - `tests/valkryie`, class CompatDatabase: the database is current, the Java and Python rules agree, the rules catch broken reports, every Tested device has a report, plus `GameReportJvmTest`.
+  - APK BUILD SUCCESSFUL.
+- **Not verified:** the Write a game report flow on the phone (user check).
+- **Not done:** no upload or server; reports from other people are added to the repository by hand.
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.
