@@ -243,14 +243,32 @@ public final class Hud {
     private static long cpuAt;
     private static boolean cpuRead;
 
-    /** VALKRYIE: the main cluster's clock now over its top clock ("1.7/2.0 GHz", DeviceStats: scaling_cur_freq, cpuinfo_max_freq), once a second; null unread */
+    private static java.io.File[] cpuPolicies;
+
+    /**
+     * VALKRYIE: every CPU cluster's clock now over its top clock, slowest cluster first ("1.7/2.0 · 2.0/2.4 GHz": scaling_cur_freq, cpuinfo_max_freq of each
+     * cpufreq policy), once a second; null when none reads. Every cluster, not only the one with the most cores: on the SM-A076B that is the six 2.0 GHz
+     * Cortex-A55, while the two 2.4 GHz Cortex-A76 are the fast ones
+     */
     static String cpuNowText() {
         long now = SystemClock.elapsedRealtime();
         if (cpuRead && now - cpuAt < 900L) return cpuNow;
         cpuAt = now;
         cpuRead = true;
-        long cur = deviceStats.cpuKHz(), max = deviceStats.cpuMaxKHz();
-        cpuNow = cur <= 0 ? null : max > 0 ? fmt("%.1f/%.1f GHz", cur / 1e6f, max / 1e6f) : fmt("%.1f GHz", cur / 1e6f);
+        if (cpuPolicies == null) {
+            java.io.File[] ps = new java.io.File("/sys/devices/system/cpu/cpufreq").listFiles((d, n) -> n.startsWith("policy"));
+            if (ps == null) ps = new java.io.File[0];
+            Arrays.sort(ps, (a, b) -> Long.compare(DeviceStats.readKHz(new java.io.File(a, "cpuinfo_max_freq")), DeviceStats.readKHz(new java.io.File(b, "cpuinfo_max_freq"))));
+            cpuPolicies = ps;
+        }
+        StringBuilder b = new StringBuilder();
+        for (java.io.File p : cpuPolicies) {
+            long cur = DeviceStats.readKHz(new java.io.File(p, "scaling_cur_freq")), max = DeviceStats.readKHz(new java.io.File(p, "cpuinfo_max_freq"));
+            if (cur <= 0) continue;
+            if (b.length() > 0) b.append(" \u00B7 ");
+            b.append(max > 0 ? fmt("%.1f/%.1f", cur / 1e6f, max / 1e6f) : fmt("%.1f", cur / 1e6f));
+        }
+        cpuNow = b.length() == 0 ? null : b.append(" GHz").toString();
         return cpuNow;
     }
 

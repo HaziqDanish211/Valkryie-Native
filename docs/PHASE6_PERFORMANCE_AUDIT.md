@@ -19,7 +19,7 @@ This is the README's Phase 6 list, checked against the code in `peanuts-native/`
 | GPU time per frame | Vulkan timestamps in the replay (`rate[5]`) | Reads (power CSV: 2198 of 2205 rows, median 78 ms, 2026-12-21) | Yes: "GPU x ms" (inherited) |
 | GPU load % and clock | Adreno only: `/sys/class/kgsl/kgsl-3d0` | **No node** (not Adreno) | Left out (inherited behaviour) |
 | GPU clock (Mali) | `/sys/class/devfreq/13000000.mali/*`, `/sys/class/misc/mali0/device/gpuinfo`, `/sys/kernel/ged/hal/*` | **Permission denied**, even to the shell | Not shown; the log says "GPU MHz not readable" |
-| CPU clock now | `cpufreq/policy*/scaling_cur_freq` | Reads (log: 1700 / 2000 MHz, and 1150 / 900 at times) | **Since 2026-12-21: "CPU now 1.7/2.0 GHz"** where the cap does not read (Valkryie) |
+| CPU clock now | `cpufreq/policy*/scaling_cur_freq` | Reads (log: 1700 / 2000 MHz, and 1150 / 900 at times) | **Since 2026-12-21: "CPU now 1.7/2.0 · 2.0/2.4 GHz"**, every cluster slowest first, where the cap does not read (Valkryie). The first build showed only the cluster with the most cores (the six 2.0 GHz A55), which hid the 2.4 GHz A76 |
 | CPU top clock | `cpuinfo_max_freq` | Reads (2000 and 2400 MHz) | Part of "CPU now" |
 | CPU clock cap | `scaling_max_freq` | **Unreadable** (the log's cap is 0) | Before: the row was left out. Now "CPU now" stands in its place |
 | Temperature (°C) | `/sys/class/thermal/thermal_zone*/temp` (`SocZones`) | **Permission denied** for all 40 zones | Before: no row at all. Now the Thermal row stands in its place (below) |

@@ -117,6 +117,9 @@ public final class DeviceStats {
 
     private static int mhz(long hz) { return hz > 0 ? (int) (hz / 1_000_000L) : -1; }
 
+    /** VALKRYIE: one cpufreq file in kHz (or any one-number node), -1 unread: for the overlay's per-cluster CPU row (Hud.cpuNowText) */
+    public static long readKHz(File f) { return readLong(f); }
+
     private static long readLong(File f) {
         String s = read(f);
         if (s == null) return -1;

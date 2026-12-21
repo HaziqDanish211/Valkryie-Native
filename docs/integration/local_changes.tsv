@@ -40,7 +40,7 @@ android/app/src/main/java/dev/peanuts/mods/CheatsPage.java	M	valkryie	branding	R
 android/app/src/main/java/dev/peanuts/mods/MncfWords.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
 android/app/src/main/java/dev/peanuts/overlay/FrameStats.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/peanuts/overlay/HistogramSpan.java	M	valkryie+peanuts-0.2.2.1	overlay	Peanuts 0.2.2.1 HistogramSpan without Bridge.graphSolid (69381c2f)
-android/app/src/main/java/dev/peanuts/overlay/Hud.java	M	valkryie+peanuts-0.2.2.1	overlay	Peanuts 0.2.2.1 Hud with MaliPeanutGPT power/Mali rows (69381c2f); Phase 6: the Thermal row from Android's thermal status where no zone reads, CPU now where the cap does not read (docs/PHASE6_PERFORMANCE_AUDIT.md)
+android/app/src/main/java/dev/peanuts/overlay/Hud.java	M	valkryie+peanuts-0.2.2.1	overlay	Peanuts 0.2.2.1 Hud with MaliPeanutGPT power/Mali rows (69381c2f); Phase 6: the Thermal row from Android's thermal status where no zone reads, CPU now for every cluster where the cap does not read (docs/PHASE6_PERFORMANCE_AUDIT.md)
 android/app/src/main/java/dev/peanuts/overlay/HudSettings.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/peanuts/overlay/IconSpan.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/peanuts/overlay/PillBg.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
@@ -63,6 +63,7 @@ android/app/src/main/java/dev/peanuts/ui/AboutData.java	M	valkryie	branding	Valk
 android/app/src/main/java/dev/peanuts/ui/AboutPage.java	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba); Points with the Valkryie logo in place of "Peanuts cracked" and its peanut
 android/app/src/main/java/dev/peanuts/ui/BottomPanel.java	M	valkryie	branding	Second display About: the Valkryie logo and "points" in place of the cracked peanut
 android/app/src/main/java/dev/peanuts/ui/BuildLogUi.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+android/app/src/main/java/dev/peanuts/ui/DeviceStats.java	M	valkryie	overlay	Phase 6: readKHz for the overlay's per-cluster CPU now row (Hud.cpuNowText)
 android/app/src/main/java/dev/peanuts/ui/GameHelp.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
 android/app/src/main/java/dev/peanuts/ui/GamePage.java	M	valkryie	library	Add to favourites / Favourite button on the game page
 android/app/src/main/java/dev/peanuts/ui/Library.java	M	valkryie	library	Home puts favourites first and marks their covers
