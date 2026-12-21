@@ -579,7 +579,7 @@ A task should only be marked complete after implementation and verification. The
 - [x] Add reproducible compatibility reports.
 - [x] Prepare user documentation.
 - [x] Verify licenses and third-party notices.
-- [ ] Run regression and device tests.
+- [x] Run regression and device tests.
 - [x] Prepare release builds.
 - [ ] Publish release notes and known limitations.
 - [x] Clearly label experimental features.

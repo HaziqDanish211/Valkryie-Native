@@ -61,4 +61,11 @@ See [RELEASE_CHECKLIST.md](../RELEASE_CHECKLIST.md). Results are filled in below
 - `peanuts/tests`: 13 failing scripts, the same as before these changes. `dm/tools/tests`: 1726 tests, 37 failures and 212 errors, the same set as before.
 - Release build with a throwaway test key (not for distribution): it built, it is not debuggable, `apksigner` OK, 29 notices, `nintendo_ext.ttf` present.
 - Signed with the owner's key: **not done**.
-- Device test of the 0.2.0 build: **not done yet**.
+- Device test of the 0.2.0 dev build: Samsung SM-A076B, system driver, 2026-12-21 17:09 run. The log reads:
+  - build `Valkryie-Native-0.2.0-dev`;
+  - FC 27, about 393 s (the last long frame at 392.66 s), stopped by the user, no crash;
+  - `[vk] fps:` median 16.9, p10 5.4 (25 samples);
+  - thermal status 2 with CPU caps;
+  - `DM_SHARED_FONT_EXT` names the extension font.
+
+  The user went through the new pages and the run ("dh"). This is one run, not compared with another.

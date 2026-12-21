@@ -637,12 +637,12 @@ User request: the stutter while loading first.
   - The real release needs the owner's key.
 - **Found and fixed:** every APK built here lacked `nintendo_ext.ttf`, so game text showed button icons as `?`, because `fontTools` was missing. It is now installed, and the release script refuses to build without it.
 - **Version:** 0.2.0 (VERSION). Release notes: [releases/RELEASE_NOTES_0.2.0.md](releases/RELEASE_NOTES_0.2.0.md). Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Device test (2026-12-21 17:09, SM-A076B, 0.2.0 dev build):** FC 27, about 393 s, no crash. `[vk] fps:` median 16.9, p10 5.4 (25 samples). Thermal status 2. The extension font is passed to the game. The user went through the new pages ("dh").
 - **Regression run (2026-12-21):**
   - `tests/valkryie` OK (38 tests).
   - `peanuts/tests`: 13 failing scripts, the same as the baseline.
   - `dm/tools/tests`: 1726 tests, 37 failures and 212 errors, the same set as the baseline.
 - **Not done:**
-  - The device test of the 0.2.0 build (user check).
   - Publishing: uploading a release is the owner's step, and it needs the owner's key.
 
 ## Outstanding incompatibilities and gaps
