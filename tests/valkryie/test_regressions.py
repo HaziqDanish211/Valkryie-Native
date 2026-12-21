@@ -13,6 +13,7 @@ What they guard:
 - Stats overlay: the 0.2.2.1 Hud keeps MaliPeanutGPT's power and Mali rows, and MaliPeanutGPT's Overlay feeds them.
 - Monitoring (Phase 6): the overlay's heat row from Android's thermal status and the CPU clock now where the phone hides the cap; the app's code never writes a
   /sys or /proc node (no tuning without a verified interface: docs/PHASE6_PERFORMANCE_AUDIT.md).
+- Diagnostics (Phase 8): Export diagnostics, its zip and its wiring.
 - Licenses (Phase 8): the license check, and the notices the APK carries.
 - Compatibility database (Phase 7): every report in docs/compatibility/reports/ keeps format 1, DATABASE.md is current, and the app and the script share the rules.
 - Mali Compatibility Center: its page, Home's GPU button and the Help row; the system driver read through an instance only; detected kept apart from tested.
@@ -267,6 +268,31 @@ class Monitoring(unittest.TestCase):
                     if node.search(line) and write.search(line):
                         hits.append(f'{f.relative_to(ROOT)}:{i}: {line.strip()[:160]}')
         self.assertEqual(hits, [])
+
+
+class Diagnostics(unittest.TestCase):
+    """README Phase 8: Export diagnostics, one zip of the newest logs and the GPU report, paths hidden by default"""
+    AND = JAVA / 'dev/nxnative/android'
+
+    def test_wiring(self):
+        prov = read(self.AND / 'LogProvider.java')
+        self.assertIn('DiagnosticsBundle.NAME.matcher(n).matches()', prov)   # only the bundle's own name, beside the logs and digests
+        self.assertIn('if (!"r".equals(mode)) throw new SecurityException("logs are read-only");', prov)
+        page = read(self.AND / 'CompatCenterActivity.java')
+        self.assertIn('.setPositiveButton("Export", (x, w) -> export(true))', page)   # hiding paths is the default
+        self.assertIn('CompatCenterActivity.openExport(this)', read(self.AND / 'MainActivity.java'))
+        self.assertIn('r("Export diagnostics", "share")', read(JAVA / 'dev/peanuts/ui/SettingsSections.java'))
+
+    @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
+    def test_bundle_jvm(self):
+        test = APP / 'src/jvmtest/java/dev/nxnative/android/DiagnosticsBundleJvmTest.java'
+        with tempfile.TemporaryDirectory() as d:
+            c = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', d, str(self.AND / 'LogExcerpt.java'), str(self.AND / 'DiagnosticsBundle.java'), str(test)],
+                               capture_output=True, text=True)
+            self.assertEqual(c.returncode, 0, c.stderr)
+            r = subprocess.run(['java', '-cp', d, 'dev.nxnative.android.DiagnosticsBundleJvmTest'], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.strip(), 'ok')
 
 
 class Licenses(unittest.TestCase):

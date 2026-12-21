@@ -39,6 +39,10 @@ public final class CompatCenterActivity extends Activity {
     /** Opens the page (Home's header, Settings › Help) */
     public static void open(Activity a) { a.startActivity(new Intent(a, CompatCenterActivity.class)); }
 
+    static final String EXTRA_EXPORT = "export";
+    /** Settings › Help › Export diagnostics: this page, which asks to export once its facts are read */
+    public static void openExport(Activity a) { a.startActivity(new Intent(a, CompatCenterActivity.class).putExtra(EXTRA_EXPORT, true)); }
+
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         FrameLayout frame = new FrameLayout(this);
@@ -51,7 +55,8 @@ public final class CompatCenterActivity extends Activity {
         state = Ui.add(top, Ui.small(this, "Reading the GPU…"), 8);
         Button share = Ui.button(this, "Share report", Ui.Kind.TONAL, v -> share());
         Ui.add(top, Ui.pair(this, Ui.button(this, "Read again", Ui.Kind.TONAL, v -> run()), share), 14);
-        Ui.add(top, Ui.button(this, "Copy report", Ui.Kind.QUIET, v -> ReadinessActivity.copy(this, report)), 6, Ui.wrap());
+        Ui.add(top, Ui.pair(this, Ui.button(this, "Copy report", Ui.Kind.QUIET, v -> ReadinessActivity.copy(this, report)),
+                Ui.button(this, "Export diagnostics", Ui.Kind.QUIET, v -> askExport())), 6);
         list = Ui.add(content, new LinearLayout(this), 0);
         list.setOrientation(LinearLayout.VERTICAL);
         ReadinessActivity.loadHost();
@@ -153,6 +158,7 @@ public final class CompatCenterActivity extends Activity {
         Ui.add(gr, Ui.pair(this, Ui.button(this, "Write a game report…", Ui.Kind.TONAL, v -> pickGame()),
                 Ui.button(this, "Check a pasted report", Ui.Kind.QUIET, v -> checkPasted())), 12);
         last = d;
+        if (getIntent().getBooleanExtra(EXTRA_EXPORT, false)) { getIntent().removeExtra(EXTRA_EXPORT); ui.post(this::askExport); }
 
         report = CompatReport.report(ReadinessActivity.header(this, null), s, d.pickedName, d.picked, d.stale, Build.MODEL);
         state.setText(s.get("error").isEmpty() ? "Read just now. Share report sends all of it, every extension included." : "The system driver did not answer: " + s.get("error"));
@@ -176,6 +182,49 @@ public final class CompatCenterActivity extends Activity {
         v.setTextIsSelectable(true);
         r.addView(v, Ui.weight());
         Ui.add(card, r, 8);
+    }
+
+    // ---- Export diagnostics (README Phase 8) ----
+
+    private void askExport() {
+        if (last == null) { android.widget.Toast.makeText(this, "Still reading the GPU: try again in a moment", android.widget.Toast.LENGTH_SHORT).show(); return; }
+        List<File> runs = DiagnosticsBundle.runs(LogProvider.dir(this), DiagnosticsBundle.MAX_RUNS);
+        String msg = "One .zip for a bug report: this page's report (the phone, its GPU drivers, the drawing path, the readiness facts) and the newest "
+                + runs.size() + " run log" + (runs.size() == 1 ? "" : "s") + ", each with its digest and power trace.\n\nNo keys, games or saves go in. "
+                + "Folder paths are hidden unless you keep them (they can name your own folders).";
+        new PadFocus.Builder(this).setTitle("Export diagnostics").setMessage(msg)
+                .setPositiveButton("Export", (x, w) -> export(true)).setNeutralButton("Keep paths", (x, w) -> export(false)).setNegativeButton("Cancel", null).show();
+    }
+
+    private void export(boolean hidePaths) {
+        String readme = ReadinessActivity.header(this, null);
+        String rep = report, facts = ReadinessActivity.facts();
+        File dir = LogProvider.dir(this);
+        new Thread(() -> {
+            String stamp = new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", Locale.ROOT).format(new java.util.Date());
+            File zip = new File(dir, DiagnosticsBundle.name(stamp));
+            File[] old = dir.listFiles((d, n) -> DiagnosticsBundle.NAME.matcher(n).matches());
+            if (old != null) for (File o : old) if (!o.delete()) o.deleteOnExit();   // one bundle at a time: the newest
+            List<File> files = new java.util.ArrayList<>();
+            for (File r : DiagnosticsBundle.runs(dir, DiagnosticsBundle.MAX_RUNS)) { files.add(r); files.addAll(DiagnosticsBundle.companions(r)); }
+            Map<String, String> texts = new java.util.LinkedHashMap<>();
+            texts.put("device-and-gpu.txt", rep);
+            if (facts != null) texts.put("readiness-facts.txt", facts);
+            String err = null;
+            try (java.io.FileOutputStream out = new java.io.FileOutputStream(zip)) {
+                DiagnosticsBundle.write(out, "Valkryie Native diagnostics, " + stamp + "\n" + readme, texts, files, hidePaths);
+            } catch (java.io.IOException e) { err = e.getMessage(); zip.delete(); }
+            String fe = err;
+            ui.post(() -> {
+                if (isFinishing()) return;
+                if (fe != null) { Ui.explain(this, "Not exported", "The zip could not be written: " + fe, null).setPositiveButton("OK", null).show(); return; }
+                android.net.Uri uri = LogProvider.uri(zip);
+                Intent send = new Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, zip.getName());
+                send.setClipData(android.content.ClipData.newRawUri(zip.getName(), uri));
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(send, "Share " + zip.getName() + " (" + (zip.length() / 1024) + " KB)"));
+            });
+        }, "diagnostics").start();
     }
 
     // ---- Game report (README Phase 7) ----

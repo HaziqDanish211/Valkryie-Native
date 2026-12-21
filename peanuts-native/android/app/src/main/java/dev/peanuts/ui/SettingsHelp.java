@@ -104,6 +104,7 @@ public final class SettingsHelp {
         put(m, "Graphics driver notice", "Part of Smooth Experience: no notice when the graphics driver left out parts of the picture.", "On");
         put(m, "Play with other apps' sound", "Off, starting a game pauses music or a video, as most games do. On, they keep playing beside the game, a video in picture-in-picture too, and a phone call still pauses the game's sound. From the next game start.", "Off");
         // Help
+        put(m, "Export diagnostics", "One .zip for a bug report: the Mali Compatibility Center's report and the newest five run logs with their digests and power traces. Folder paths are hidden unless you keep them; no keys, games or saves go in.", null);   // VALKRYIE (Phase 8)
         put(m, "Licenses and notices", "The GNU GPL the app is under, the project's notice, and the license of every part it is built on, read offline: they come with the app.", null);   // VALKRYIE (Phase 8)
         put(m, "Mali Compatibility Center", "What this phone's GPU and its drivers report: the GPU, the driver, its Vulkan extensions and the drawing path games take, beside what has been tested on Valkryie Native. Share report sends it all.", null);   // VALKRYIE
         put(m, "Readiness check", "Checks whether this device can run your games: Android, memory, file access, the GPU and its driver, and each game's needs.", null);
