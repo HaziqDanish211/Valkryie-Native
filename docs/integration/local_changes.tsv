@@ -4,20 +4,23 @@
 path	status	origin	area	reason
 android/app/build.gradle	M	valkryie	identity	Application ID dev.valkryie.android (0a5202dd), build name and VERSION (8ab614ba, docs/VERSIONING.md)
 android/app/src/jvmtest/java/dev/nxnative/android/CompatReportJvmTest.java	A	valkryie	compat	JVM test of CompatReport (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
+android/app/src/jvmtest/java/dev/nxnative/android/ConsoleNavJvmTest.java	A	valkryie	home	JVM test of ConsoleNav (Console Home (docs/CONSOLE_HOME.md))
 android/app/src/jvmtest/java/dev/peanuts/mods/CheatLoaderJvmTest.java	M	valkryie	branding	Pin follows the rebranded string
 android/app/src/jvmtest/java/dev/peanuts/overlay/FrameStatsJvmTest.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/jvmtest/java/dev/peanuts/overlay/ThermalStatusJvmTest.java	A	valkryie	overlay	Phase 6: JVM test of ThermalStatus
-android/app/src/jvmtest/java/dev/peanuts/ui/SettingsSearchJvmTest.java	M	valkryie	compat	Search for "driver" also finds the Mali Compatibility Center row
+android/app/src/jvmtest/java/dev/peanuts/ui/SettingsSearchJvmTest.java	M	valkryie	compat	Search for "driver" also finds the Mali Compatibility Center row; "console" also finds the two Console Home rows
 android/app/src/jvmtest/java/dev/peanuts/ui/SettingsSectionsJvmTest.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f)
-android/app/src/main/AndroidManifest.xml	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); CompatCenterActivity in the readiness process (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
+android/app/src/main/AndroidManifest.xml	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); CompatCenterActivity in the readiness process (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); ConsoleHomeActivity, landscape (Console Home (docs/CONSOLE_HOME.md))
 android/app/src/main/cpp/nxlaunch.c	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f); Native.vkSystemInfo: the system Vulkan driver read only (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
 android/app/src/main/java/dev/nxnative/android/BananaBackgroundView.java	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
 android/app/src/main/java/dev/nxnative/android/CompatCenterActivity.java	A	valkryie	compat	The Mali Compatibility Center page (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
 android/app/src/main/java/dev/nxnative/android/CompatReport.java	A	valkryie	compat	The center's facts, drawing path, tested devices and report, plain Java (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
+android/app/src/main/java/dev/nxnative/android/ConsoleHomeActivity.java	A	valkryie	home	The Console Home page (Console Home (docs/CONSOLE_HOME.md))
+android/app/src/main/java/dev/nxnative/android/ConsoleNav.java	A	valkryie	home	Console Home's order and keys, plain Java (Console Home (docs/CONSOLE_HOME.md))
 android/app/src/main/java/dev/nxnative/android/ControlsPainter.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/nxnative/android/EditorBackdrop.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/nxnative/android/GameActivity.java	M	valkryie	touch+branding	Wiring for the 0.2.2.1 on-screen controller (69381c2f); overlay build tag kept as Prefs.buildTag, not CP3.1's fixed text; Experimental Mali Support notice with a working "Don't show this again" (per GPU, driver and missing items)
-android/app/src/main/java/dev/nxnative/android/MainActivity.java	M	valkryie	touch+branding	On-screen controller row (69381c2f); "Valkryie Native" header (8ab614ba); "Points:" in place of "Peanuts cracked:"; GPU button on Home and a Help row (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
+android/app/src/main/java/dev/nxnative/android/MainActivity.java	M	valkryie	touch+branding	On-screen controller row (69381c2f); "Valkryie Native" header (8ab614ba); "Points:" in place of "Peanuts cracked:"; GPU button on Home and a Help row (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); Console Home (docs/CONSOLE_HOME.md): its rows, its result played through launch(), opened at the start and after a game when asked
 android/app/src/main/java/dev/nxnative/android/Native.java	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f); vkSystemInfo (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
 android/app/src/main/java/dev/nxnative/android/PadFocus.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f)
 android/app/src/main/java/dev/nxnative/android/Readiness.java	M	valkryie	compatibility	Placed memory maps a warning, not a failure, on the Mali staging path (Arm or PanVK, no alias: vka_dev.c's rule)
@@ -76,8 +79,8 @@ android/app/src/main/java/dev/peanuts/ui/Library.java	M	valkryie	library	Home pu
 android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
 android/app/src/main/java/dev/peanuts/ui/LibrarySort.java	M	valkryie	library	favouritesFirst: favourites first in every sort
 android/app/src/main/java/dev/peanuts/ui/PUi.java	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/ui/SettingsHelp.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3); the center's help text (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
-android/app/src/main/java/dev/peanuts/ui/SettingsSections.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3); the center's row in Help › Checks (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
+android/app/src/main/java/dev/peanuts/ui/SettingsHelp.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3); the center's help text (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); Console Home (docs/CONSOLE_HOME.md) help text
+android/app/src/main/java/dev/peanuts/ui/SettingsSections.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3); the center's row in Help › Checks (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); App › Console Home group (Console Home (docs/CONSOLE_HOME.md))
 android/app/src/main/java/dev/peanuts/ui/SetupPage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
 android/app/src/main/java/dev/peanuts/ui/Sheet.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/peanuts/ui/ThemePage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)

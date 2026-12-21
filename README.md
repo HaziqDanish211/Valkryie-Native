@@ -166,7 +166,7 @@ The features below are development objectives, not claims that they are already 
 
 | # | Feature | Status | Missing |
 |---|---|---|---|
-| 1 | Home and Control Center | Mostly there (inherited; favourites added; GPU button to the Mali Compatibility Center since 2026-12-21) | Home shortcuts to the Performance Monitor and System Applets; status indicators for installed components |
+| 1 | Home and Control Center | Mostly there (inherited; favourites added; GPU button to the Mali Compatibility Center and a full-screen controller Console Home ([docs/CONSOLE_HOME.md](docs/CONSOLE_HOME.md)) since 2026-12-21) | Home shortcuts to the Performance Monitor and System Applets; status indicators for installed components |
 | 2 | Mali Compatibility Center | **Added 2026-12-21** ([docs/MALI_COMPAT_CENTER.md](docs/MALI_COMPAT_CENTER.md)): phone, system driver, picked driver and drawing path, tested devices, every extension, Share report | Seen on the SM-A076B (user check, 2026-12-21); other devices untested |
 | 3 | Dual-Upstream Runtime Integration | Superseded by ADR 0003 (MaliPeanutGPT base) | — |
 | 4 | Game Management, Builds, and Saves | Mostly there (inherited): import, update and DLC detection, build queue, saves | Game content verification and duplicate detection (not found in the code) |

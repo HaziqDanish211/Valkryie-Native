@@ -131,6 +131,13 @@
             android:process=":readiness"
             android:theme="@style/Theme.Banana"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <!-- VALKRYIE: Console Home, full screen and landscape for a controller, in the launcher's process: it hands its choice back to MainActivity -->
+        <activity
+            android:name=".ConsoleHomeActivity"
+            android:exported="false"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation" />
         <!-- VALKRYIE: the Mali Compatibility Center, beside the readiness check in its process: it loads a host and asks Vulkan, and shares the check's facts -->
         <activity
             android:name=".CompatCenterActivity"
