@@ -26,6 +26,13 @@ public final class ConsoleNavJvmTest {
         check(ConsoleNav.action(21) == ConsoleNav.LEFT && ConsoleNav.action(22) == ConsoleNav.RIGHT, "D-pad");
         check(ConsoleNav.action(102) == ConsoleNav.FIRST && ConsoleNav.action(103) == ConsoleNav.LAST, "L and R");
         check(ConsoleNav.action(29) == ConsoleNav.NONE, "a letter does nothing");
+        check(ConsoleNav.action(109) == ConsoleNav.FILTER, "Select filters");
+
+        // the favourites filter: favourites only, in order; the whole row when there is none
+        check(ConsoleNav.filtered(o, true).size() == 1 && "C".equals(ConsoleNav.filtered(o, true).get(0).titleId), "favourites only");
+        check(ConsoleNav.filtered(o, false).size() == 5, "filter off: all");
+        List<ConsoleNav.Item> none = Arrays.asList(new ConsoleNav.Item("A", "Zelda", 0, false));
+        check(ConsoleNav.filtered(none, true).size() == 1, "no favourite: all, not an empty row");
 
         // moves: no wrap, clamped, empty
         check(ConsoleNav.move(0, ConsoleNav.LEFT, 5) == 0 && ConsoleNav.move(4, ConsoleNav.RIGHT, 5) == 4, "the ends stay");

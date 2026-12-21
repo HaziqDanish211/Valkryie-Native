@@ -30,14 +30,14 @@ final class ConsoleNav {
         return out;
     }
 
-    static final int NONE = 0, LEFT = 1, RIGHT = 2, PLAY = 3, PAGE = 4, FAVOURITE = 5, EXIT = 6, SETTINGS = 7, FIRST = 8, LAST = 9;
+    static final int NONE = 0, LEFT = 1, RIGHT = 2, PLAY = 3, PAGE = 4, FAVOURITE = 5, EXIT = 6, SETTINGS = 7, FIRST = 8, LAST = 9, FILTER = 10;
 
     // android.view.KeyEvent
     static final int KEYCODE_BACK = 4, KEYCODE_DPAD_LEFT = 21, KEYCODE_DPAD_RIGHT = 22, KEYCODE_DPAD_CENTER = 23, KEYCODE_ENTER = 66, KEYCODE_BUTTON_A = 96,
-            KEYCODE_BUTTON_B = 97, KEYCODE_BUTTON_X = 99, KEYCODE_BUTTON_Y = 100, KEYCODE_BUTTON_L1 = 102, KEYCODE_BUTTON_R1 = 103, KEYCODE_BUTTON_START = 108,
+            KEYCODE_BUTTON_B = 97, KEYCODE_BUTTON_X = 99, KEYCODE_BUTTON_Y = 100, KEYCODE_BUTTON_L1 = 102, KEYCODE_BUTTON_R1 = 103, KEYCODE_BUTTON_START = 108, KEYCODE_BUTTON_SELECT = 109,
             KEYCODE_ESCAPE = 111, KEYCODE_MOVE_HOME = 122, KEYCODE_MOVE_END = 123;
 
-    /** What a key does: the D-pad (or a stick's D-pad keys) moves, A or Enter plays, X opens the game's page, Y marks a favourite, B or Back leaves, Start opens Settings, L and R jump to the ends */
+    /** What a key does: the D-pad (or a stick's D-pad keys) moves, A or Enter plays, X opens the game's page, Y marks a favourite, B or Back leaves, Start opens Settings, Select shows all games or the favourites only, L and R jump to the ends */
     static int action(int keyCode) {
         switch (keyCode) {
             case KEYCODE_DPAD_LEFT: return LEFT;
@@ -47,10 +47,19 @@ final class ConsoleNav {
             case KEYCODE_BUTTON_Y: return FAVOURITE;
             case KEYCODE_BUTTON_B: case KEYCODE_BACK: case KEYCODE_ESCAPE: return EXIT;
             case KEYCODE_BUTTON_START: return SETTINGS;
+            case KEYCODE_BUTTON_SELECT: return FILTER;
             case KEYCODE_BUTTON_L1: case KEYCODE_MOVE_HOME: return FIRST;
             case KEYCODE_BUTTON_R1: case KEYCODE_MOVE_END: return LAST;
             default: return NONE;
         }
+    }
+
+    /** The row with the favourites-only filter on: the favourites in the row's order; the whole row when none is a favourite (an empty row would hide every game) */
+    static List<Item> filtered(List<Item> ordered, boolean favouritesOnly) {
+        if (!favouritesOnly) return ordered;
+        List<Item> out = new ArrayList<>();
+        for (Item i : ordered) if (i.favourite) out.add(i);
+        return out.isEmpty() ? ordered : out;
     }
 
     /** The selection after a move, kept in the row (no wrap: the ends stay the ends); -1 for an empty row */

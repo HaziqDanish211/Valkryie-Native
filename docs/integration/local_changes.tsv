@@ -87,6 +87,9 @@ android/app/src/main/java/dev/peanuts/ui/ThemePage.java	M	valkryie	branding	Rebr
 android/app/src/main/java/dev/peanuts/ui/UpdatePage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
 android/app/src/main/java/dev/peanuts/update/Problem.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
 android/app/src/main/res/drawable/ic_gpu.xml	A	valkryie	compat	Home's GPU button icon, drawn for Valkryie
+android/app/src/main/res/drawable/ic_person.xml	A	valkryie	home	Console Home dock icon for Miis, drawn for this app (docs/CONSOLE_HOME.md)
+android/app/src/main/res/drawable/ic_power.xml	A	valkryie	home	Console Home dock icon for Leave, drawn for this app (docs/CONSOLE_HOME.md)
+android/app/src/main/res/drawable/ic_star.xml	A	valkryie	home	Console Home dock icon for Favourites, drawn for this app (docs/CONSOLE_HOME.md)
 android/app/src/main/res/values-night/colors.xml	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
 android/app/src/main/res/values/colors.xml	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
 android/app/src/peanuts/res/drawable-nodpi/ic_mali_launcher_foreground.png	D	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)

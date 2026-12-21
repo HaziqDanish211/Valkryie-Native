@@ -276,6 +276,9 @@ class ConsoleHome(unittest.TestCase):
         page = read(self.AND / 'ConsoleHomeActivity.java')
         self.assertNotIn('GameActivity', page)
         self.assertIn('done("Ready".equals(st) ? PLAY : PAGE, g);', page)
+        self.assertIn('case ConsoleNav.FILTER:', page)
+        for d in ('ic_person', 'ic_star', 'ic_power'):
+            self.assertTrue((MAIN / 'res/drawable' / (d + '.xml')).is_file(), d)
         home = read(self.AND / 'MainActivity.java')
         self.assertIn('if (request == ConsoleHomeActivity.REQUEST) { consoleResult(result, data); return; }', home)
         self.assertIn('if (ConsoleHomeActivity.PLAY.equals(action) && g != null) { consoleLeft = false; consoleSkip = true; launch(g); return; }', home)
