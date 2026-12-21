@@ -1,0 +1,174 @@
+package dev.nxnative.android;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Typeface;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.View;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * VALKRYIE: the Mali Compatibility Center (Home's GPU button, Settings › Help): one page for what this phone and its GPU drivers report, kept apart from what has
+ * been tested. Cards: the phone; the system Vulkan driver read now (Native.vkSystemInfo); the driver the games use and the drawing path its readiness facts give
+ * (ReadinessActivity.probe, shared in this process); the devices this app was tested on (CompatReport.TESTED); every device extension. Buttons: the Readiness check,
+ * the Graphics self-test, the GPU driver page, Share and Copy report. In the readiness process (the manifest): it loads a host and asks Vulkan, which the launcher's
+ * process never does. Only reads: nothing here changes a driver or a setting.
+ */
+public final class CompatCenterActivity extends Activity {
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private LinearLayout list;
+    private TextView state;
+    private String report = "";
+    private boolean running;
+
+    /** Opens the page (Home's header, Settings › Help) */
+    public static void open(Activity a) { a.startActivity(new Intent(a, CompatCenterActivity.class)); }
+
+    @Override protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(Ui.col(this, R.color.bn_bg));
+        setContentView(frame);
+        LinearLayout content = Ui.page(this, frame, 640);
+        content.addView(Ui.header(this, Ui.back(this, v -> finish()), "Mali Compatibility Center", null));
+        LinearLayout top = Ui.add(content, Ui.card(this), 16);
+        top.addView(Ui.body(this, "What this phone and its GPU drivers report. Detected is not the same as tested: a game runs well only where a run says so (Tested, below)."));
+        state = Ui.add(top, Ui.small(this, "Reading the GPU…"), 8);
+        Button share = Ui.button(this, "Share report", Ui.Kind.TONAL, v -> share());
+        Ui.add(top, Ui.pair(this, Ui.button(this, "Read again", Ui.Kind.TONAL, v -> run()), share), 14);
+        Ui.add(top, Ui.button(this, "Copy report", Ui.Kind.QUIET, v -> ReadinessActivity.copy(this, report)), 6, Ui.wrap());
+        list = Ui.add(content, new LinearLayout(this), 0);
+        list.setOrientation(LinearLayout.VERTICAL);
+        ReadinessActivity.loadHost();
+        run();
+    }
+
+    private static final class Data {
+        CompatReport.SystemInfo sys;
+        Map<String, String> picked;
+        String pickedName;
+        boolean stale;
+    }
+
+    /** The Vulkan questions off the UI thread (they load the drivers), then the cards */
+    private void run() {
+        if (running) return;
+        running = true;
+        state.setText("Reading the GPU…");
+        Context app = getApplicationContext();
+        new Thread(() -> {
+            Data d = new Data();
+            String sys;
+            try { sys = Native.vkSystemInfo(); } catch (UnsatisfiedLinkError e) { sys = null; }   // no host loaded in this process (loadHost failed)
+            d.sys = CompatReport.parse(sys);
+            d.stale = ReadinessActivity.probe(app);
+            String f = ReadinessActivity.facts();
+            d.picked = Readiness.facts(f == null ? "" : f);
+            GpuDriver.Info g = GpuDriver.selected(app);
+            d.pickedName = g == null ? "System driver (the default)" : g.label() + " (a custom driver)";
+            ui.post(() -> { running = false; show(d); });
+        }, "vkcompat").start();
+    }
+
+    private void show(Data d) {
+        if (isFinishing() || isDestroyed()) return;
+        list.removeAllViews();
+        CompatReport.SystemInfo s = d.sys;
+
+        LinearLayout phone = card("This phone", "Detected");
+        line(phone, "Model", Build.MANUFACTURER + " " + Build.MODEL);
+        line(phone, "SoC", Build.SOC_MANUFACTURER + " " + Build.SOC_MODEL);
+        line(phone, "Android", Build.VERSION.RELEASE + " (SDK " + Build.VERSION.SDK_INT + "), " + Build.SUPPORTED_ABIS[0]);
+        line(phone, "Memory", String.format(Locale.ROOT, "%.1f GiB", ReadinessActivity.ramGib(this)));
+
+        LinearLayout gpu = card("GPU: the system driver", "Detected now");
+        if (!s.get("error").isEmpty()) line(gpu, "Not read", s.get("error"));
+        else {
+            line(gpu, "GPU", s.get("gpu.name") + (CompatReport.isMali(s.get("gpu.vendor")) ? " (Arm Mali)" : ""));
+            line(gpu, "IDs", "vendor " + s.get("gpu.vendor") + ", device " + s.get("gpu.device"));
+            line(gpu, "Vulkan", s.get("vk.api") + " (loader " + s.get("vk.instance") + ")");
+            line(gpu, "Driver", (s.get("driver.name") + " " + s.get("driver.info")).trim());
+            line(gpu, "Driver ID", CompatReport.driverLine(s.get("driver.id")));
+            line(gpu, "Conformance", s.get("driver.conformance").isEmpty() ? "not reported" : s.get("driver.conformance"));
+            line(gpu, "Version", s.get("driver.version"));
+        }
+
+        LinearLayout use = card("Driver the games use", d.stale ? "Changed: open this page again" : "Readiness facts");
+        line(use, "Picked", d.pickedName);
+        if (d.picked.containsKey("gpu.name")) line(use, "Reports", Readiness.gpu(d.picked));
+        int path = CompatReport.drawPath(d.picked);
+        line(use, "Drawing path", CompatReport.pathText(path));
+        if (path == CompatReport.PATH_STAGING || path == CompatReport.PATH_NONE)
+            Ui.add(use, Ui.small(this, "The readiness check before each game says the same, with what is missing. Placed memory maps: "
+                    + ("1".equals(d.picked.get("memory.placedUsable")) ? "usable" : "not usable") + "; exported memory alias: " + ("1".equals(d.picked.get("memory.fdAlias")) ? "yes" : "no") + "."), 8);
+        Ui.add(use, Ui.pair(this, Ui.button(this, "GPU driver…", Ui.Kind.TONAL, v -> startActivity(new Intent(this, dev.peanuts.ui.DriverActivity.class))),
+                Ui.button(this, "Readiness check", Ui.Kind.TONAL, v -> startActivity(new Intent(this, ReadinessActivity.class)))), 12);
+        Ui.add(use, Ui.button(this, "Graphics self-test", Ui.Kind.QUIET, v -> startActivity(new Intent(this, SelftestActivity.class))), 6, Ui.wrap());
+
+        List<CompatReport.Tested> tested = CompatReport.testedFor(Build.MODEL);
+        LinearLayout t = card("Tested with Valkryie Native", tested.isEmpty() ? "Not tested" : "Tested");
+        if (tested.isEmpty()) t.addView(Ui.body(this, "This phone has not been tested. What is detected above does not mean a game runs, or runs well."));
+        for (CompatReport.Tested x : tested) {
+            line(t, "Game", x.game);
+            line(t, "Result", x.result);
+            line(t, "With", x.gpu + ", " + x.driver);
+            line(t, "Source", x.source);
+        }
+        Ui.add(t, Ui.small(this, "Tested devices so far: " + CompatReport.TESTED.length + ". Every other device and game is untested."), 8);
+
+        LinearLayout ex = card("Device extensions", s.extensions.size() + " on the system driver");
+        TextView names = Ui.small(this, "");
+        names.setTypeface(Typeface.MONOSPACE);
+        names.setTextIsSelectable(true);
+        StringBuilder all = new StringBuilder();
+        for (String[] e : s.extensions) all.append(all.length() > 0 ? "\n" : "").append(e[0]).append(e[1].isEmpty() ? "" : "  v" + e[1]);
+        names.setText(all);
+        names.setVisibility(View.GONE);
+        Button toggle = Ui.button(this, "Show all", Ui.Kind.QUIET, null);
+        toggle.setOnClickListener(v -> {
+            boolean open = names.getVisibility() != View.VISIBLE;
+            names.setVisibility(open ? View.VISIBLE : View.GONE);
+            toggle.setText(open ? "Hide" : "Show all");
+        });
+        if (!s.extensions.isEmpty()) { Ui.add(ex, toggle, 0, Ui.wrap()); Ui.add(ex, names, 8); }
+
+        report = CompatReport.report(ReadinessActivity.header(this, null), s, d.pickedName, d.picked, d.stale, Build.MODEL);
+        state.setText(s.get("error").isEmpty() ? "Read just now. Share report sends all of it, every extension included." : "The system driver did not answer: " + s.get("error"));
+    }
+
+    /** A titled card under its section label, with a small tag (Detected, Tested) */
+    private LinearLayout card(String title, String tag) {
+        Ui.add(list, Ui.section(this, title), Ui.SECTION_GAP);
+        LinearLayout c = Ui.add(list, Ui.card(this), 8);
+        Ui.add(c, Ui.small(this, tag), 0, Ui.wrap());
+        return c;
+    }
+
+    /** One fact: its label, and the value beside it */
+    private void line(LinearLayout card, String label, String value) {
+        LinearLayout r = Ui.row(this);
+        r.setGravity(android.view.Gravity.TOP);
+        TextView l = Ui.small(this, label);
+        r.addView(l, new LinearLayout.LayoutParams(Ui.dp(this, 110), LinearLayout.LayoutParams.WRAP_CONTENT));
+        TextView v = Ui.body(this, value == null || value.isEmpty() ? "—" : value);
+        v.setTextIsSelectable(true);
+        r.addView(v, Ui.weight());
+        Ui.add(card, r, 8);
+    }
+
+    private void share() {
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "Valkryie Native compatibility report").putExtra(Intent.EXTRA_TEXT, report);
+        startActivity(Intent.createChooser(send, "Share the compatibility report"));
+    }
+}

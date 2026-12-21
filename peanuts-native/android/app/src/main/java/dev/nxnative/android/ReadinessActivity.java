@@ -91,11 +91,7 @@ public final class ReadinessActivity extends Activity {
         Ui.add(top, Ui.button(this, "Copy report", Ui.Kind.QUIET, v -> copy(this, report)), 6, Ui.wrap());
         list = Ui.add(content, new LinearLayout(this), 0);
         list.setOrientation(LinearLayout.VERTICAL);
-        try {
-            Native.load(Profile.first().titleId);   // any game's host reports the GPU: the APK's first game's
-        } catch (RuntimeException e) {   // (IllegalStateException: no host; an APK always has a game)
-            vulkan = "unchecked=" + e.getMessage();
-        }
+        loadHost();
         run();
     }
 
@@ -114,23 +110,43 @@ public final class ReadinessActivity extends Activity {
         setMark(-1);
         Context app = getApplicationContext();
         new Thread(() -> {
-            GpuDriver.Info d = GpuDriver.selected(app);
-            String drv = d == null ? "" : d.dir.getPath();
-            if (vulkan == null || !vulkan.startsWith("unchecked=")) {
-                if (probedDriver == null || probedDriver.equals(drv)) {
-                    List<String> env = new ArrayList<>();
-                    GpuDriver.env(app, null, env);
-                    String v = Native.readiness(Readiness.driverEnv(env));
-                    Prefs.rememberFacts(app, d == null ? GpuDriver.SYSTEM : d.dir.getName(), v);   // what the recommended settings match on (Recommend)
-                    vulkan = v;
-                    probedDriver = drv;
-                }
-            }
-            boolean stale = probedDriver != null && !probedDriver.equals(drv);
+            boolean stale = probe(app);
             Result r = collect(app, vulkan, stale);
             ui.post(() -> { running = false; show(r); });
         }, "nxreadiness").start();
     }
+
+    /** VALKRYIE: loads the APK's first game's host (any host reports the GPU), once per process; a failure is kept as the facts' "unchecked=" line */
+    static synchronized void loadHost() {
+        try {
+            Native.load(Profile.first().titleId);
+        } catch (RuntimeException e) {   // (IllegalStateException: no host; an APK always has a game)
+            vulkan = "unchecked=" + e.getMessage();
+        }
+    }
+
+    /**
+     * VALKRYIE: the Vulkan facts on the GPU driver picked for every game, asked once per process and driver (the driver is opened once per process), shared by this
+     * screen and CompatCenterActivity in the same process. True when the pick changed since (stale: the facts are the old driver's). Off the UI thread
+     */
+    static synchronized boolean probe(Context app) {
+        GpuDriver.Info d = GpuDriver.selected(app);
+        String drv = d == null ? "" : d.dir.getPath();
+        if (vulkan == null || !vulkan.startsWith("unchecked=")) {
+            if (probedDriver == null || probedDriver.equals(drv)) {
+                List<String> env = new ArrayList<>();
+                GpuDriver.env(app, null, env);
+                String v = Native.readiness(Readiness.driverEnv(env));
+                Prefs.rememberFacts(app, d == null ? GpuDriver.SYSTEM : d.dir.getName(), v);   // what the recommended settings match on (Recommend)
+                vulkan = v;
+                probedDriver = drv;
+            }
+        }
+        return probedDriver != null && !probedDriver.equals(drv);
+    }
+
+    /** VALKRYIE: the facts probe() left (null before the first) */
+    static synchronized String facts() { return vulkan; }
 
     private static final class Section {
         final String heading;

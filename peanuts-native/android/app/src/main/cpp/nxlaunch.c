@@ -4,6 +4,8 @@
 #define _GNU_SOURCE   // cpu_set_t and sched_setaffinity (thread placement)
 #include <android/log.h>
 #include <dirent.h>
+#include <dlfcn.h>   // VALKRYIE: Native.vkSystemInfo
+#include <stdarg.h>   // VALKRYIE: Native.vkSystemInfo
 #include <sched.h>
 #include <android/native_window_jni.h>
 #include <errno.h>
@@ -30,6 +32,8 @@ int nxhost_main(int argc, char **argv);
 #include "input_android.h"
 #include "../../../../../dm/peanuts/peanuts_local.h"   // PEANUTS: pn_local_ipv4_at (log_env)
 #include "vk_android.h"
+#define VK_NO_PROTOTYPES   // VALKRYIE: Native.vkSystemInfo asks the loader through vkGetInstanceProcAddr only
+#include <vulkan/vulkan.h>
 #pragma weak nxhost_env_changed
 void nxhost_env_changed(void);
 #pragma weak nxhost_set_window
@@ -537,6 +541,78 @@ JNIEXPORT jstring JNICALL Java_dev_nxnative_android_Native_readiness(JNIEnv *env
     jstring s = (*env)->NewStringUTF(env, buf); free(buf);
     return s;
 }
+
+// VALKRYIE begin: the Mali Compatibility Center's facts of the phone's own Vulkan driver (Native.vkSystemInfo, CompatCenterActivity in the readiness process): the
+// system loader (libvulkan.so) asked directly, never a custom driver, and only read: an instance made and destroyed here, the first GPU's properties, its driver
+// properties (Vulkan 1.2) and every device extension. "key=value" lines as the readiness facts, then one "x=<name> <spec version>" line an extension; "error=..." when
+// the loader or the GPU does not answer. Null when the buffer cannot be had
+static void vkinfo_put(char *b, size_t n, size_t *at, const char *fmt, ...) {
+    if (*at >= n - 1) return;
+    va_list ap; va_start(ap, fmt);
+    int w = vsnprintf(b + *at, n - *at, fmt, ap);
+    va_end(ap);
+    if (w > 0) *at = *at + (size_t)w < n - 1 ? *at + (size_t)w : n - 1;
+}
+static void vkinfo_str(char *b, size_t n, size_t *at, const char *key, const char *v) {   // a driver string on one line
+    char c[VK_MAX_DESCRIPTION_SIZE + 1]; size_t i = 0;
+    for (; v && v[i] && i + 1 < sizeof c; i++) c[i] = v[i] == '\n' || v[i] == '\r' ? ' ' : v[i];
+    c[i] = 0; vkinfo_put(b, n, at, "%s=%s\n", key, c);
+}
+JNIEXPORT jstring JNICALL Java_dev_nxnative_android_Native_vkSystemInfo(JNIEnv *env, jclass cls) {
+    (void)cls; size_t n = 65536, at = 0; char *b = calloc(1, n);
+    if (!b) return NULL;
+    void *lib = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
+    PFN_vkGetInstanceProcAddr gipa = lib ? (PFN_vkGetInstanceProcAddr)dlsym(lib, "vkGetInstanceProcAddr") : NULL;
+    if (!gipa) { vkinfo_put(b, n, &at, "error=the system Vulkan loader is missing\n"); goto out; }
+    PFN_vkEnumerateInstanceVersion eiv = (PFN_vkEnumerateInstanceVersion)gipa(NULL, "vkEnumerateInstanceVersion");
+    PFN_vkCreateInstance ci = (PFN_vkCreateInstance)gipa(NULL, "vkCreateInstance");
+    uint32_t iv = VK_API_VERSION_1_0;
+    if (eiv && eiv(&iv) != VK_SUCCESS) iv = VK_API_VERSION_1_0;
+    vkinfo_put(b, n, &at, "vk.instance=%u.%u.%u\n", VK_API_VERSION_MAJOR(iv), VK_API_VERSION_MINOR(iv), VK_API_VERSION_PATCH(iv));
+    VkApplicationInfo app = {VK_STRUCTURE_TYPE_APPLICATION_INFO, NULL, "Valkryie compatibility center", 1, "none", 0, iv >= VK_API_VERSION_1_1 ? VK_API_VERSION_1_1 : VK_API_VERSION_1_0};
+    VkInstanceCreateInfo ii = {VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO, NULL, 0, &app, 0, NULL, 0, NULL};
+    VkInstance inst = VK_NULL_HANDLE;
+    VkResult r = ci ? ci(&ii, NULL, &inst) : VK_ERROR_INITIALIZATION_FAILED;
+    if (r != VK_SUCCESS) { vkinfo_put(b, n, &at, "error=vkCreateInstance %d\n", (int)r); goto out; }
+    PFN_vkDestroyInstance di = (PFN_vkDestroyInstance)gipa(inst, "vkDestroyInstance");
+    PFN_vkEnumeratePhysicalDevices epd = (PFN_vkEnumeratePhysicalDevices)gipa(inst, "vkEnumeratePhysicalDevices");
+    PFN_vkGetPhysicalDeviceProperties gpp = (PFN_vkGetPhysicalDeviceProperties)gipa(inst, "vkGetPhysicalDeviceProperties");
+    PFN_vkGetPhysicalDeviceProperties2 gpp2 = (PFN_vkGetPhysicalDeviceProperties2)gipa(inst, "vkGetPhysicalDeviceProperties2");
+    PFN_vkEnumerateDeviceExtensionProperties ede = (PFN_vkEnumerateDeviceExtensionProperties)gipa(inst, "vkEnumerateDeviceExtensionProperties");
+    uint32_t nd = 1; VkPhysicalDevice pd = VK_NULL_HANDLE;
+    r = epd ? epd(inst, &nd, &pd) : VK_ERROR_INITIALIZATION_FAILED;   // the first GPU, as the replay takes (VK_INCOMPLETE: more than one)
+    if ((r != VK_SUCCESS && r != VK_INCOMPLETE) || !nd || !gpp) { vkinfo_put(b, n, &at, "error=no Vulkan GPU (%d)\n", (int)r); goto done; }
+    VkPhysicalDeviceProperties pp; gpp(pd, &pp);
+    vkinfo_str(b, n, &at, "gpu.name", pp.deviceName);
+    vkinfo_put(b, n, &at, "gpu.vendor=0x%x\ngpu.device=0x%x\nvk.api=%u.%u.%u\ndriver.version=0x%x\n", pp.vendorID, pp.deviceID,
+               VK_API_VERSION_MAJOR(pp.apiVersion), VK_API_VERSION_MINOR(pp.apiVersion), VK_API_VERSION_PATCH(pp.apiVersion), pp.driverVersion);
+    if (gpp2 && pp.apiVersion >= VK_API_VERSION_1_2) {
+        VkPhysicalDeviceDriverProperties dp = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES};
+        VkPhysicalDeviceProperties2 p2 = {.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2, .pNext = &dp};
+        gpp2(pd, &p2);
+        vkinfo_put(b, n, &at, "driver.id=%d\n", (int)dp.driverID);
+        vkinfo_str(b, n, &at, "driver.name", dp.driverName);
+        vkinfo_str(b, n, &at, "driver.info", dp.driverInfo);
+        vkinfo_put(b, n, &at, "driver.conformance=%u.%u.%u.%u\n", dp.conformanceVersion.major, dp.conformanceVersion.minor, dp.conformanceVersion.subminor, dp.conformanceVersion.patch);
+    }
+    uint32_t ne = 0;
+    if (ede && ede(pd, NULL, &ne, NULL) == VK_SUCCESS && ne) {
+        VkExtensionProperties *ex = calloc(ne, sizeof *ex);
+        VkResult er = ex ? ede(pd, NULL, &ne, ex) : VK_ERROR_OUT_OF_HOST_MEMORY;
+        if (er == VK_SUCCESS || er == VK_INCOMPLETE) {
+            vkinfo_put(b, n, &at, "ext.count=%u\n", ne);
+            for (uint32_t i = 0; i < ne; i++) vkinfo_put(b, n, &at, "x=%s %u\n", ex[i].extensionName, ex[i].specVersion);
+        }
+        free(ex);
+    }
+done:
+    if (di) di(inst, NULL);
+out:;
+    jstring s = (*env)->NewStringUTF(env, b);
+    free(b);
+    return s;   // the loader stays loaded: a driver may not unload cleanly, and this process asks again only on a new screen
+}
+// VALKRYIE end
 
 // ---- The graphics selftest (SelftestActivity, in a process of its own): no host start, only the log and nxhost_vk_selftest ----
 JNIEXPORT jint JNICALL Java_dev_nxnative_android_Native_openLog(JNIEnv *env, jclass cls, jstring log) {

@@ -166,8 +166,8 @@ The features below are development objectives, not claims that they are already 
 
 | # | Feature | Status | Missing |
 |---|---|---|---|
-| 1 | Home and Control Center | Mostly there (inherited; favourites added) | Home shortcuts to the Mali Compatibility Center, Performance Monitor and System Applets; status indicators for installed components |
-| 2 | Mali Compatibility Center | **In progress**. Parts exist separately: Readiness check (with Share report), Graphics self-test, driver page | One page that brings them together; the full Vulkan extension list |
+| 1 | Home and Control Center | Mostly there (inherited; favourites added; GPU button to the Mali Compatibility Center since 2026-12-21) | Home shortcuts to the Performance Monitor and System Applets; status indicators for installed components |
+| 2 | Mali Compatibility Center | **Added 2026-12-21** ([docs/MALI_COMPAT_CENTER.md](docs/MALI_COMPAT_CENTER.md)): phone, system driver, picked driver and drawing path, tested devices, every extension, Share report | Not yet seen on the phone; other devices untested |
 | 3 | Dual-Upstream Runtime Integration | Superseded by ADR 0003 (MaliPeanutGPT base) | — |
 | 4 | Game Management, Builds, and Saves | Mostly there (inherited): import, update and DLC detection, build queue, saves | Game content verification and duplicate detection (not found in the code) |
 | 5 | Per-Game Configuration | Mostly there (inherited); Handheld default on phones | Configuration import and export |
@@ -175,7 +175,7 @@ The features below are development objectives, not claims that they are already 
 | 7 | Performance Tuning Center | **Not available**: no CPU/GPU control is open to an app on the tested phone, so no tuning is offered | A page that says so |
 | 8 | Firmware and System Content Manager | Partial: the firmware is read for its fonts | Firmware version detection. Applets cannot be launched, because the runtime is HLE |
 | 9 | Optional Runtime Features | Inherited: local rooms, mods, cheats (not tried on the phone) | — |
-| 10 | Community Compatibility Reports | **Not started** (Phase 7) | Everything except the readiness report's share |
+| 10 | Community Compatibility Reports | **Not started** (Phase 7) | Everything except the readiness and compatibility reports' share |
 
 ### 1. Valkryie Home and Control Center
 

@@ -586,6 +586,19 @@ User request: the stutter while loading first.
 - **On the phone (user report, 2026-12-21):** the user saw the new rows in game on this build ("dah check semua ada"). Over adb: the 14:22 FC 27 run on it (Handheld, thermal status 2 throughout, headroom 0.83–0.96), ended "stopped by the user", no crash line.
 - **README:** all nine Phase 6 items ticked. Only the SM-A076B is tested; no other device's metrics are claimed.
 
+## Mali Compatibility Center (README feature 2, 2026-12-21)
+
+- The README was brought up to date first (`f9f33fea`):
+  - the MaliPeanutGPT base;
+  - a status table for each planned feature.
+- **Added:** one page that brings together the phone, the system Vulkan driver (read now, every extension), the picked driver and its drawing path, and the devices tested on Valkryie Native. Detected facts are kept apart from tested results. It opens from Home's GPU button and from Settings › Help. Details: [MALI_COMPAT_CENTER.md](MALI_COMPAT_CENTER.md).
+- **Checked:**
+  - `tests/valkryie` OK.
+  - `peanuts/tests` and `dm/tools/tests`: no new failure against a clean HEAD worktree. This environment fails 249 tool tests on HEAD as well; on 2026-12-16 it failed 7.
+  - APK BUILD SUCCESSFUL (`d432ab7a…`).
+- **Also:** the overlay's "CPU now" row lists every cluster (`9232cef0`). The user had asked why it showed 2.0 GHz: that was the six-core A55 cluster, and thread placement was not involved.
+- **Not verified:** the page on the phone.
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.

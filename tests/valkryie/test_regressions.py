@@ -13,6 +13,7 @@ What they guard:
 - Stats overlay: the 0.2.2.1 Hud keeps MaliPeanutGPT's power and Mali rows, and MaliPeanutGPT's Overlay feeds them.
 - Monitoring (Phase 6): the overlay's heat row from Android's thermal status and the CPU clock now where the phone hides the cap; the app's code never writes a
   /sys or /proc node (no tuning without a verified interface: docs/PHASE6_PERFORMANCE_AUDIT.md).
+- Mali Compatibility Center: its page, Home's GPU button and the Help row; the system driver read through an instance only; detected kept apart from tested.
 - Valhall Native's removed graphics components stay removed.
 """
 import re
@@ -264,6 +265,42 @@ class Monitoring(unittest.TestCase):
                     if node.search(line) and write.search(line):
                         hits.append(f'{f.relative_to(ROOT)}:{i}: {line.strip()[:160]}')
         self.assertEqual(hits, [])
+
+
+class CompatCenter(unittest.TestCase):
+    AND = JAVA / 'dev/nxnative/android'
+
+    def test_wiring(self):
+        """The page runs in the readiness process (it loads a host and asks Vulkan), Home and Settings › Help open it, and it shares the readiness probe"""
+        man = read(MAIN / 'AndroidManifest.xml')
+        i = man.index('android:name=".CompatCenterActivity"')
+        self.assertIn('android:process=":readiness"', man[i:i + 300])
+        home = read(self.AND / 'MainActivity.java')
+        self.assertIn('headerAction(this, R.drawable.ic_gpu, "GPU",', home)
+        self.assertIn('"Mali Compatibility Center", v -> CompatCenterActivity.open(this))', home)
+        self.assertIn('r("Mali Compatibility Center", "driver")', read(JAVA / 'dev/peanuts/ui/SettingsSections.java'))
+        page = read(self.AND / 'CompatCenterActivity.java')
+        for k in ('ReadinessActivity.probe(app)', 'Native.vkSystemInfo()', 'CompatReport.testedFor(Build.MODEL)', '"Tested with Valkryie Native"'):
+            self.assertIn(k, page)
+        self.assertIn('static synchronized boolean probe(Context app)', read(self.AND / 'ReadinessActivity.java'))
+
+    def test_system_driver_read_only(self):
+        """vkSystemInfo makes an instance and destroys it: no device, no memory, nothing set"""
+        c = read(MAIN / 'cpp/nxlaunch.c')
+        block = c[c.index('JNICALL Java_dev_nxnative_android_Native_vkSystemInfo'):c.index('// VALKRYIE end', c.index('Native_vkSystemInfo'))]
+        self.assertIn('di(inst, NULL)', block)
+        for bad in ('vkCreateDevice', 'vkAllocateMemory', 'setenv', 'DM_VK_DRIVER'):
+            self.assertNotIn(bad, block)
+
+    @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
+    def test_compat_report_jvm(self):
+        test = APP / 'src/jvmtest/java/dev/nxnative/android/CompatReportJvmTest.java'
+        with tempfile.TemporaryDirectory() as d:
+            c = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', d, str(self.AND / 'CompatReport.java'), str(test)], capture_output=True, text=True)
+            self.assertEqual(c.returncode, 0, c.stderr)
+            r = subprocess.run(['java', '-cp', d, 'dev.nxnative.android.CompatReportJvmTest'], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.strip(), 'ok')
 
 
 class ValhallRemoved(unittest.TestCase):

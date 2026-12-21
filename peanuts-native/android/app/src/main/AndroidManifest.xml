@@ -131,6 +131,13 @@
             android:process=":readiness"
             android:theme="@style/Theme.Banana"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <!-- VALKRYIE: the Mali Compatibility Center, beside the readiness check in its process: it loads a host and asks Vulkan, and shares the check's facts -->
+        <activity
+            android:name=".CompatCenterActivity"
+            android:exported="false"
+            android:process=":readiness"
+            android:theme="@style/Theme.Banana"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
         <provider
             android:name=".LogProvider"
             android:authorities="${applicationId}.logs"
