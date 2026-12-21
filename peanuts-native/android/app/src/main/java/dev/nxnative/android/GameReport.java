@@ -41,7 +41,7 @@ final class GameReport {
 
     /** Every key in the order a report is written; those in {@link #REQUIRED} must be there */
     static final List<String> KEYS = Collections.unmodifiableList(Arrays.asList(
-            "format", "date", "game.title", "game.id", "game.version", "status", "evidence", "evidence.source",
+            "format", "date", "game.title", "game.id", "game.version", "status", "evidence", "evidence.source", "evidence.log",
             "device.model", "device.name", "device.soc", "device.gpu", "device.android",
             "runtime.app", "runtime.host", "driver.name", "driver.version", "driver.id", "driver.custom", "driver.path",
             "config.console_mode", "config.frame_cap", "config.other",

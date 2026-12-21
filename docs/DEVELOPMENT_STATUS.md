@@ -611,7 +611,9 @@ User request: the stutter while loading first.
   - `scripts/compat_db.py` checks the reports and writes [compatibility/DATABASE.md](compatibility/DATABASE.md).
   - Known issues KI-1 to KI-3 are in [compatibility/KNOWN_ISSUES.md](compatibility/KNOWN_ISSUES.md), each from a real run.
 - **App:** Mali Compatibility Center › Write a game report. You pick a game and a status, and optionally type notes and a frame rate. The page fills in the phone, the driver, the drawing path, the console mode and the frame cap. The report is always "unreviewed"; Share or Copy sends it.
-  - The app keeps no per-run frame rate, so it never fills one in itself.
+  - **Log (added the same day, at the user's request):** the report reads the game's newest log. It takes the frame rate from its `[vk] fps:` lines (median, p10, with the log's name and the run's length; still "not confirmed"). It can copy the report together with a short log excerpt (`LogExcerpt`: build lines, problem lines, the last 40 lines, folder paths hidden), or share the whole log file.
+  - **Check a pasted report** validates a report from the clipboard.
+  - The excerpt was tried on a real FC 27 log from the phone: 765 lines, no folder path left.
 - **Checked:**
   - `tests/valkryie`, class CompatDatabase: the database is current, the Java and Python rules agree, the rules catch broken reports, every Tested device has a report, plus `GameReportJvmTest`.
   - APK BUILD SUCCESSFUL.

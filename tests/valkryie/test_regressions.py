@@ -321,6 +321,21 @@ class CompatDatabase(unittest.TestCase):
         self.assertIn('.put("evidence", tested ? "unreviewed" : "none")', page)   # the app never writes verified
         self.assertIn('.put("perf.source", "the tester\'s own observation")', page)
         self.assertIn('List<String> p = r.problems();', page)
+        self.assertIn('LogExcerpt.excerpt(log.getName(), text)', page)
+        self.assertIn('"Copy report + log"', page)
+        self.assertIn('"Check a pasted report"', page)
+        self.assertIn('"the game log\'s [vk] fps: lines (" + log.getName() + ")"', page)
+
+    @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
+    def test_log_excerpt_jvm(self):
+        """The log excerpt hides folder paths and reads the frame rate"""
+        test = APP / 'src/jvmtest/java/dev/nxnative/android/LogExcerptJvmTest.java'
+        with tempfile.TemporaryDirectory() as d:
+            c = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', d, str(self.AND / 'LogExcerpt.java'), str(test)], capture_output=True, text=True)
+            self.assertEqual(c.returncode, 0, c.stderr)
+            r = subprocess.run(['java', '-cp', d, 'dev.nxnative.android.LogExcerptJvmTest'], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.strip(), 'ok')
 
     @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
     def test_game_report_jvm(self):

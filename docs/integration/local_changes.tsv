@@ -5,6 +5,7 @@ path	status	origin	area	reason
 android/app/build.gradle	M	valkryie	identity	Application ID dev.valkryie.android (0a5202dd), build name and VERSION (8ab614ba, docs/VERSIONING.md)
 android/app/src/jvmtest/java/dev/nxnative/android/CompatReportJvmTest.java	A	valkryie	compat	JVM test of CompatReport (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
 android/app/src/jvmtest/java/dev/nxnative/android/GameReportJvmTest.java	A	valkryie	compat	JVM test of GameReport (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
+android/app/src/jvmtest/java/dev/nxnative/android/LogExcerptJvmTest.java	A	valkryie	compat	JVM test of LogExcerpt (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
 android/app/src/jvmtest/java/dev/peanuts/mods/CheatLoaderJvmTest.java	M	valkryie	branding	Pin follows the rebranded string
 android/app/src/jvmtest/java/dev/peanuts/overlay/FrameStatsJvmTest.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/jvmtest/java/dev/peanuts/overlay/ThermalStatusJvmTest.java	A	valkryie	overlay	Phase 6: JVM test of ThermalStatus
@@ -13,12 +14,13 @@ android/app/src/jvmtest/java/dev/peanuts/ui/SettingsSectionsJvmTest.java	M	valkr
 android/app/src/main/AndroidManifest.xml	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); CompatCenterActivity in the readiness process (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
 android/app/src/main/cpp/nxlaunch.c	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f); Native.vkSystemInfo: the system Vulkan driver read only (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
 android/app/src/main/java/dev/nxnative/android/BananaBackgroundView.java	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/main/java/dev/nxnative/android/CompatCenterActivity.java	A	valkryie	compat	The Mali Compatibility Center page (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); Write a game report (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
+android/app/src/main/java/dev/nxnative/android/CompatCenterActivity.java	A	valkryie	compat	The Mali Compatibility Center page (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); Write a game report (Compatibility database (docs/compatibility/REPORT_FORMAT.md)); copy, share and paste-check with the log excerpt
 android/app/src/main/java/dev/nxnative/android/CompatReport.java	A	valkryie	compat	The center's facts, drawing path, tested devices and report, plain Java (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
 android/app/src/main/java/dev/nxnative/android/ControlsPainter.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/nxnative/android/EditorBackdrop.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/nxnative/android/GameActivity.java	M	valkryie	touch+branding	Wiring for the 0.2.2.1 on-screen controller (69381c2f); overlay build tag kept as Prefs.buildTag, not CP3.1's fixed text; Experimental Mali Support notice with a working "Don't show this again" (per GPU, driver and missing items)
 android/app/src/main/java/dev/nxnative/android/GameReport.java	A	valkryie	compat	One game's compatibility report, format 1, and its rules (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
+android/app/src/main/java/dev/nxnative/android/LogExcerpt.java	A	valkryie	compat	A game log made short to copy beside a report: folder paths hidden, the frame rate read (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
 android/app/src/main/java/dev/nxnative/android/MainActivity.java	M	valkryie	touch+branding	On-screen controller row (69381c2f); "Valkryie Native" header (8ab614ba); "Points:" in place of "Peanuts cracked:"; GPU button on Home and a Help row (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
 android/app/src/main/java/dev/nxnative/android/Native.java	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f); vkSystemInfo (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
 android/app/src/main/java/dev/nxnative/android/PadFocus.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f)

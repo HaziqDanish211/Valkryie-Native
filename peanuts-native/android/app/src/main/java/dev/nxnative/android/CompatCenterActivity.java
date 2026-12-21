@@ -1,6 +1,7 @@
 package dev.nxnative.android;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
@@ -15,6 +16,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.io.File;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -148,7 +150,8 @@ public final class CompatCenterActivity extends Activity {
         LinearLayout gr = card("Game reports", "Format 1");
         gr.addView(Ui.body(this, "Write down how one game ran here: its status, this phone, its driver and its settings, in the report format the project keeps "
                 + "(docs/compatibility/REPORT_FORMAT.md). Your report is marked \"not reviewed\" until its log is checked, and a frame rate you type stays \"not confirmed\"."));
-        Ui.add(gr, Ui.button(this, "Write a game report…", Ui.Kind.TONAL, v -> pickGame()), 12, Ui.wrap());
+        Ui.add(gr, Ui.pair(this, Ui.button(this, "Write a game report…", Ui.Kind.TONAL, v -> pickGame()),
+                Ui.button(this, "Check a pasted report", Ui.Kind.QUIET, v -> checkPasted())), 12);
         last = d;
 
         report = CompatReport.report(ReadinessActivity.header(this, null), s, d.pickedName, d.picked, d.stale, Build.MODEL);
@@ -201,8 +204,16 @@ public final class CompatCenterActivity extends Activity {
         EditText notes = field(col, "What you saw (glitches, crashes, where)");
         EditText fps = field(col, "Frame rate you saw, for example \"about 20\"");
         EditText time = field(col, "For how long, for example \"10 min\"");
-        Ui.sheet(this, "Report for " + g.name, col).setPositiveButton("Make report", (x, w) -> made(build(g, status, notes.getText().toString(),
-                fps.getText().toString(), time.getText().toString()))).setNegativeButton("Cancel", null).show();
+        Ui.sheet(this, "Report for " + g.name, col).setPositiveButton("Make report", (x, w) -> {
+            String n = notes.getText().toString(), fp = fps.getText().toString(), tm = time.getText().toString();
+            new Thread(() -> {   // the log is read off the UI thread
+                File log = LogProvider.newest(this, g.titleId.toUpperCase(Locale.ROOT));
+                String text = log == null ? null : ExitWatch.tail(log, (int) LogDigest.TAIL_BYTES);
+                GameReport r = build(g, status, n, fp, tm, log, text);
+                String excerpt = log == null ? null : LogExcerpt.excerpt(log.getName(), text);
+                ui.post(() -> { if (!isFinishing()) made(r, log, excerpt); });
+            }, "gamereport").start();
+        }).setNegativeButton("Cancel", null).show();
     }
 
     private EditText field(LinearLayout col, String hint) {
@@ -214,7 +225,7 @@ public final class CompatCenterActivity extends Activity {
     }
 
     /** The report from what this page read: the phone, the system driver, the driver the games use and its path, the game's settings, the tester's words */
-    private GameReport build(Game g, String status, String notes, String fps, String time) {
+    private GameReport build(Game g, String status, String notes, String fps, String time, File log, String logText) {
         CompatReport.SystemInfo s = last.sys;
         boolean custom = GpuDriver.selected(getApplicationContext()) != null;
         boolean tested = !"Not Tested".equals(status);
@@ -231,12 +242,20 @@ public final class CompatCenterActivity extends Activity {
                 .put("config.console_mode", ScreenMode.SHORT[ScreenMode.mode(this, g.titleId)])
                 .put("config.frame_cap", cap == Integer.MIN_VALUE ? "the game's default" : Prefs.paceLabel(cap))
                 .put("notes", notes);
-        if (tested && !fps.trim().isEmpty()) r.put("perf.fps", fps).put("perf.source", "the tester's own observation").put("perf.duration", time);
+        LogExcerpt.Fps measured = tested && logText != null ? LogExcerpt.fps(logText) : null;
+        if (log != null) r.put("evidence.log", log.getName());
+        if (measured != null) {   // from the game's newest log: still the tester's, not confirmed, until the log is checked (GameReport.perfLine)
+            long sec = LogExcerpt.seconds(log.getName(), log.lastModified(), java.util.TimeZone.getDefault());
+            r.put("perf.fps", measured.toString()).put("perf.source", "the game log's [vk] fps: lines (" + log.getName() + ")")
+                    .put("perf.duration", sec > 0 ? sec + " s" : "the whole log");
+            if (!fps.trim().isEmpty()) r.put("notes", (notes.trim().isEmpty() ? "" : notes.trim() + " ") + "The tester saw about " + fps.trim() + " fps"
+                    + (time.trim().isEmpty() ? "." : " for " + time.trim() + "."));
+        } else if (tested && !fps.trim().isEmpty()) r.put("perf.fps", fps).put("perf.source", "the tester's own observation").put("perf.duration", time);
         return r;
     }
 
     /** The report, its level and frame-rate line, and Share or Copy; a report that breaks a rule says why and is not offered */
-    private void made(GameReport r) {
+    private void made(GameReport r, File log, String excerpt) {
         List<String> p = r.problems();
         if (!p.isEmpty()) {
             Ui.explain(this, "This report is not complete", String.join("\n", p), null).setPositiveButton("OK", null).show();
@@ -251,11 +270,49 @@ public final class CompatCenterActivity extends Activity {
         t.setTypeface(Typeface.MONOSPACE);
         t.setTextIsSelectable(true);
         Ui.add(col, t, 10);
-        Ui.sheet(this, "Game report", col).setPositiveButton("Share", (x, w) -> {
+        Ui.add(col, Ui.small(this, log == null ? "No log of this game yet: the report goes alone." : "Log: " + log.getName() + ". Copy report + log adds a short excerpt "
+                + "with folder paths hidden; Share full log sends the whole file (paths not hidden)."), 10);
+        Button shareReport = Ui.button(this, "Share report", Ui.Kind.TONAL, v -> {
             Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, GameReport.FIRST_LINE + ": " + r.get("game.title"))
-                    .putExtra(Intent.EXTRA_TEXT, text);
+                    .putExtra(Intent.EXTRA_TEXT, excerpt == null ? text : text + "\n" + excerpt);
             startActivity(Intent.createChooser(send, "Share the game report"));
-        }).setNeutralButton("Copy", (x, w) -> ReadinessActivity.copy(this, text)).setNegativeButton("Close", null).show();
+        });
+        Ui.add(col, log == null ? shareReport : Ui.pair(this, shareReport, Ui.button(this, "Share full log", Ui.Kind.QUIET, v -> shareLog(log))), 10);
+        AlertDialog.Builder b = Ui.sheet(this, "Game report", col).setNegativeButton("Close", null);
+        if (excerpt != null) b.setPositiveButton("Copy report + log", (x, w) -> copy("Game report and log", text + "\n" + excerpt))
+                .setNeutralButton("Copy report", (x, w) -> copy("Game report", text));
+        else b.setPositiveButton("Copy report", (x, w) -> copy("Game report", text));
+        b.show();
+    }
+
+    private void copy(String what, String text) {
+        android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+        if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText(what, text));
+        android.widget.Toast.makeText(this, what + " copied", android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    /** The whole log file, as Home's Share log sends it (LogProvider: read-only) */
+    private void shareLog(File log) {
+        android.net.Uri uri = LogProvider.uri(log);
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_SUBJECT, "Valkryie Native log " + log.getName());
+        send.setClipData(android.content.ClipData.newRawUri(log.getName(), uri));
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivity(Intent.createChooser(send, "Share " + log.getName()));
+    }
+
+    /** A report from the clipboard (its log excerpt, if any, left out): its level and frame-rate line, or what breaks the format's rules */
+    private void checkPasted() {
+        android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+        android.content.ClipData clip = cm == null ? null : cm.getPrimaryClip();
+        CharSequence cs = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).coerceToText(this);
+        String text = cs == null ? "" : cs.toString();
+        int cut = text.indexOf("\n--- log excerpt:");
+        GameReport r = GameReport.parse(cut >= 0 ? text.substring(0, cut) : text);
+        List<String> p = text.trim().isEmpty() ? java.util.Collections.singletonList("the clipboard is empty: copy a report first") : r.problems();
+        String msg = p.isEmpty() ? r.get("game.title") + ": " + r.get("status") + " on " + r.get("device.model") + "\nLevel: " + r.levelLine()
+                + (r.perfLine().isEmpty() ? "" : "\n" + r.perfLine()) + (cut >= 0 ? "\nA log excerpt follows it." : "")
+                : "This is not a whole report in format 1:\n• " + String.join("\n• ", p);
+        Ui.explain(this, p.isEmpty() ? "The pasted report keeps the rules" : "The pasted report has problems", msg, null).setPositiveButton("OK", null).show();
     }
 
     private void share() {

@@ -22,7 +22,7 @@ FIRST_LINE = 'Valkryie Native compatibility report'
 FORMAT = '1'
 STATUSES = ['Not Tested', 'Boots', 'In-Game', 'Playable', 'Graphical Issues', 'Crashes', 'Not Compatible']
 EVIDENCE = ['verified', 'unreviewed', 'none']
-KEYS = ['format', 'date', 'game.title', 'game.id', 'game.version', 'status', 'evidence', 'evidence.source',
+KEYS = ['format', 'date', 'game.title', 'game.id', 'game.version', 'status', 'evidence', 'evidence.source', 'evidence.log',
         'device.model', 'device.name', 'device.soc', 'device.gpu', 'device.android',
         'runtime.app', 'runtime.host', 'driver.name', 'driver.version', 'driver.id', 'driver.custom', 'driver.path',
         'config.console_mode', 'config.frame_cap', 'config.other',

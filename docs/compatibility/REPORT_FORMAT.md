@@ -19,6 +19,7 @@ A compatibility report records one game on one device and one setup, with the ev
 | `status` | yes | One of the seven labels below |
 | `evidence` | yes | `verified`, `unreviewed` or `none` (below) |
 | `evidence.source` | for `verified` | What was checked: the log, the run's record, the tester's report of the screen |
+| `evidence.log` | | The game log's file name (`<title ID>-<date>-<time>.log`) the app read for this report |
 | `device.model`, `device.gpu`, `device.android` | yes | Android's model name (`Build.MODEL`), the GPU, and the Android version |
 | `device.name`, `device.soc` | | The device's full name and its SoC |
 | `runtime.app` | yes | Valkryie Native's version and build |
@@ -57,5 +58,17 @@ The level is worked out from the report, never typed:
 
 - `perf.fps` needs `perf.source` and `perf.duration`; a report with only a number is rejected.
 - A frame rate counts as **measured** only in a report with `evidence: verified`. In any other report, the app and DATABASE.md show it as "Not confirmed, the tester's figure".
-- The app does not keep a frame rate for each run, so a report it writes carries only the frame rate the tester typed. That figure stays unconfirmed until the log is checked.
+- When the game's newest log has at least 3 `[vk] fps:` lines, the app reads the frame rate from them: the median and 10th percentile, with the log's name as `perf.source` and the run's length as `perf.duration`. Otherwise it uses the figure the tester typed. Either way the figure stays unconfirmed until a maintainer checks the log.
+
+## Log excerpt
+
+Write a game report can copy the report together with a short excerpt of the game's newest log (`LogExcerpt`). The excerpt contains:
+
+- the build lines;
+- the frame rate;
+- the count of long frames;
+- every line that names an error, a crash or the run's end (at most 60);
+- the last 40 lines.
+
+Each line is cut to 300 characters and the whole excerpt to 24,000. Folder paths are hidden as `<storage>/…` or `<app data>/…`, because they can name the player's own folders. Share full log sends the whole file instead, and the whole file does **not** hide paths. **Check a pasted report** reads a report from the clipboard (with or without its excerpt) and shows its level or what is wrong with it.
 - One run is one run: no report claims a speed-up, and a comparison needs a matched run.
