@@ -581,7 +581,7 @@ A task should only be marked complete after implementation and verification. The
 - [x] Verify licenses and third-party notices.
 - [x] Run regression and device tests.
 - [x] Prepare release builds.
-- [ ] Publish release notes and known limitations.
+- [x] Publish release notes and known limitations.
 - [x] Clearly label experimental features.
 
 ---

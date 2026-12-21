@@ -634,7 +634,7 @@ User request: the stutter while loading first.
   - `scripts/build_release.sh` and [RELEASING.md](RELEASING.md).
   - The release no longer needs the upstream's private prewarm seeds, and it is named `valkryie-native-<version>.apk`.
   - A build with a throwaway test key (not distributed, deleted) was 0.2.0 (200000), not debuggable, with 29 notices and the extension font.
-  - The real 0.2.0 release was built and signed with the owner's key on 2026-12-21 (commit `609469f5`; certificate and checksums in the release notes). It is not published.
+  - The real 0.2.0 release was built and signed with the owner's key on 2026-12-21 (commit `609469f5`; certificate and checksums in the release notes). Published at the owner's go-ahead as the GitHub release [valkryie-v0.2.0](https://github.com/HaziqDanish211/Valkryie-Native/releases/tag/valkryie-v0.2.0).
 - **Found and fixed:** every APK built here lacked `nintendo_ext.ttf`, so game text showed button icons as `?`, because `fontTools` was missing. It is now installed, and the release script refuses to build without it.
 - **Version:** 0.2.0 (VERSION). Release notes: [releases/RELEASE_NOTES_0.2.0.md](releases/RELEASE_NOTES_0.2.0.md). Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
 - **Device test (2026-12-21 17:09, SM-A076B, 0.2.0 dev build):** FC 27, about 393 s, no crash. `[vk] fps:` median 16.9, p10 5.4 (25 samples). Thermal status 2. The extension font is passed to the game. The user went through the new pages ("dh").
@@ -643,7 +643,6 @@ User request: the stutter while loading first.
   - `peanuts/tests`: 13 failing scripts, the same as the baseline.
   - `dm/tools/tests`: 1726 tests, 37 failures and 212 errors, the same set as the baseline.
 - **Not done:**
-  - Publishing: uploading a release is the owner's step, and it needs the owner's key.
 
 ## Outstanding incompatibilities and gaps
 
