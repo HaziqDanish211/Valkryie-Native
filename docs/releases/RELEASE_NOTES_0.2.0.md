@@ -1,4 +1,4 @@
-# Valkryie Native 0.2.0 (prepared 2026-12-21, not yet published)
+# Valkryie Native 0.2.0 (built and signed 2026-12-21, not yet published)
 
 This is the first version with Valkryie Native's own features on top of MaliPeanutGPT Community Preview 3.1 (`5fda9d8b`). The version follows [VERSIONING.md](../VERSIONING.md): Y is raised for new features. Everything below was built and tested as described. Anything not tested is marked so.
 
@@ -60,7 +60,10 @@ See [RELEASE_CHECKLIST.md](../RELEASE_CHECKLIST.md). Results are filled in below
 - `check_licenses.py --check` and `compat_db.py --check`: ok.
 - `peanuts/tests`: 13 failing scripts, the same as before these changes. `dm/tools/tests`: 1726 tests, 37 failures and 212 errors, the same set as before.
 - Release build with a throwaway test key (not for distribution): it built, it is not debuggable, `apksigner` OK, 29 notices, `nintendo_ext.ttf` present.
-- Signed with the owner's key: **not done**.
+- Signed with the owner's key: done 2026-12-21 by `scripts/build_release.sh` at commit `609469f5`. Signing certificate SHA-256 `e3f5154a5bdd4f5e97a6f89d17822ee97004f561f47fb16f9a89ec439151dd83` (CN=Valkryie Native). The key is kept outside the repository by the owner.
+  - `valkryie-native-0.2.0.apk`: SHA-256 `c4fa9941db0889f85728c3588825217e0923519b951b1da785e52b4836320915`
+  - `valkryie-native-0.2.0-source.tar.gz`: SHA-256 `b4e4ac0ff77b929646f1529f00cc9bcadf1cb12ac01f281e9da522a338d4abb0`
+- Published: **no**. It waits for the owner's decision.
 - Device test of the 0.2.0 dev build: Samsung SM-A076B, system driver, 2026-12-21 17:09 run. The log reads:
   - build `Valkryie-Native-0.2.0-dev`;
   - FC 27, about 393 s (the last long frame at 392.66 s), stopped by the user, no crash;
