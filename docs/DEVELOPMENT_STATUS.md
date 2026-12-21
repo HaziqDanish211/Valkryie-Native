@@ -597,7 +597,7 @@ User request: the stutter while loading first.
   - `peanuts/tests` and `dm/tools/tests`: no new failure against a clean HEAD worktree. This environment fails 249 tool tests on HEAD as well; on 2026-12-16 it failed 7.
   - APK BUILD SUCCESSFUL (`d432ab7a…`).
 - **Also:** the overlay's "CPU now" row lists every cluster (`9232cef0`). The user had asked why it showed 2.0 GHz: that was the six-core A55 cluster, and thread placement was not involved.
-- **Not verified:** the page on the phone.
+- **On the phone (user report, 2026-12-21):** the GPU button opens the page, every card is filled, and the overlay's CPU now row shows both clusters.
 
 ## Outstanding incompatibilities and gaps
 

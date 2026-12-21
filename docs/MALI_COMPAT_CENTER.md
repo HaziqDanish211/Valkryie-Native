@@ -59,7 +59,10 @@ All are listed in `docs/integration/local_changes.tsv`.
 - `nxlaunch.c` syntax-checked with the NDK's clang (`-Wall -Wextra`): no warning.
 - APK: BUILD SUCCESSFUL, 131.2 MB, SHA-256 `d432ab7a…fa95`, `apksigner` OK. `libnxlaunch.so` exports `Java_dev_nxnative_android_Native_vkSystemInfo`, and the manifest puts the page in `:readiness`.
 
+## Verified on the phone
+
+- SM-A076B, 2026-12-21 (user report: "dah check semua ada"): Home's GPU button opens the page and every card is filled; the overlay's CPU now row shows both clusters.
+
 ## Not verified
 
-- The page on the phone's screen (user check).
 - Any phone other than the SM-A076B. Any custom driver's own extension list: the page lists the system driver's extensions, while the Readiness check covers the picked driver.
