@@ -398,7 +398,7 @@ public final class MainActivity extends Activity {
         drsRow = new Ui.Setting(this, "📐", "Dynamic resolution", v -> DrsSlider.dialog(this, "", Prefs.drs(this), null, true, w -> Prefs.drsDefault(this, w),
                 this::refreshSettings)).chevron(this);
         perf.addView(drsRow.view);
-        lsfgRow = new Ui.Setting(this, "✨", "Frame generation", v -> frameGen()).chevron(this);
+        lsfgRow = new Ui.Setting(this, "✨", "Frame generation", v -> frameGen()).badge("Experimental").chevron(this);   // VALKRYIE (Phase 8): docs/EXPERIMENTAL.md
         perf.addView(lsfgRow.view);
         TextView hint = Ui.small(this, "A game's own settings (tap its tile) override these.");
         hint.setPadding(dp(4), 0, dp(4), 0);
@@ -489,7 +489,7 @@ public final class MainActivity extends Activity {
         drsRow.value(Prefs.DRS_NAMES[Prefs.drs(this)]);
         lsfgRow.value(!BuildConfig.NX_LSFG ? "Not in this build" : Lsfg.on(this) ? "On · " + Lsfg.multiplier(this) + "x" + (Lsfg.find(this) == null ? " · Lossless.dll missing" : "") : "Off");
         GpuDriver.Info d = GpuDriver.selected(this);
-        gpuRow.value(d == null ? "System" : d.label());
+        gpuRow.value(d == null ? "System" : d.label()).badge(d == null ? null : "Experimental");   // VALKRYIE (Phase 8): a custom driver is experimental (docs/EXPERIMENTAL.md)
         timeRow.value(TimeOfDay.label(this));
     }
 

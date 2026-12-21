@@ -1,1 +1,4 @@
 __pycache__/
+
+# release output (scripts/build_release.sh)
+/dist/

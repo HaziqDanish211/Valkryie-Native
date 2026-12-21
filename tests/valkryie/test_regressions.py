@@ -13,6 +13,7 @@ What they guard:
 - Stats overlay: the 0.2.2.1 Hud keeps MaliPeanutGPT's power and Mali rows, and MaliPeanutGPT's Overlay feeds them.
 - Monitoring (Phase 6): the overlay's heat row from Android's thermal status and the CPU clock now where the phone hides the cap; the app's code never writes a
   /sys or /proc node (no tuning without a verified interface: docs/PHASE6_PERFORMANCE_AUDIT.md).
+- Experimental labels and the release build (Phase 8).
 - Diagnostics (Phase 8): Export diagnostics, its zip and its wiring.
 - Licenses (Phase 8): the license check, and the notices the APK carries.
 - Compatibility database (Phase 7): every report in docs/compatibility/reports/ keeps format 1, DATABASE.md is current, and the app and the script share the rules.
@@ -268,6 +269,39 @@ class Monitoring(unittest.TestCase):
                     if node.search(line) and write.search(line):
                         hits.append(f'{f.relative_to(ROOT)}:{i}: {line.strip()[:160]}')
         self.assertEqual(hits, [])
+
+
+class Experimental(unittest.TestCase):
+    """README Phase 8: each feature docs/EXPERIMENTAL.md lists still says Experimental in the app"""
+
+    def test_labels(self):
+        AND = JAVA / 'dev/nxnative/android'
+        want = {
+            'MainActivity.java': ['"Frame generation", v -> frameGen()).badge("Experimental")', '.badge(d == null ? null : "Experimental")'],
+            'GameSettings.java': ['.badge(GpuDriver.selected(a, id) == null ? null : "Experimental")', 'hid.badge("Experimental")', 'cap.badge("Experimental")'],
+            'GameActivity.java': ['"Experimental Mali Support"', 'Above 60 fps is experimental'],
+            'CompatReport.java': ['Mali shadow/staging buffers: experimental'],
+            'Prefs.java': ['" (experimental)"', '"ASTC 4x4 (Experimental)"'],
+            'CpuAffinity.java': ['"Performance (experimental)"'],
+            'CheatsUi.java': ['sw.badge("Experimental")'],
+            'AdvancedPage.java': ['s.badge("Experimental")'],
+        }
+        for f, labels in want.items():
+            text = read(AND / f)
+            for l in labels:
+                self.assertIn(l, text, f)
+        doc = read(ROOT / 'docs/EXPERIMENTAL.md')
+        for feature in ('Custom GPU drivers', 'Frame generation', 'Mali shadow/staging path', 'Cheats', 'CPU modes other than Auto'):
+            self.assertIn(feature, doc)
+
+    def test_release_build(self):
+        """The release names itself Valkryie Native and needs no upstream private seeds; the script checks before it builds"""
+        g = read(APP / 'build.gradle')
+        self.assertIn('rename { nxRelease ? "valkryie-native-${nxVersion}.apk"', g)
+        self.assertIn("inputs.property('requireReleaseSeeds', !seedDir.isEmpty())", g)
+        sh = read(ROOT / 'scripts/build_release.sh')
+        for want in ('git status --porcelain', "import fontTools", 'check_licenses.py --check', 'compat_db.py --check', 'apksigner', 'git archive', 'SHA256SUMS'):
+            self.assertIn(want, sh)
 
 
 class Diagnostics(unittest.TestCase):

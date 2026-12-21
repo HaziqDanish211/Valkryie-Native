@@ -620,6 +620,31 @@ User request: the stutter while loading first.
 - **Seen on the phone:** the user went through Write a game report, Copy report + log and Check a pasted report on the SM-A076B (2026-12-21 16:32 build, user report: "dah").
 - **Not done:** no upload or server; reports from other people are added to the repository by hand.
 
+## Phase 8: Diagnostics, Community, and Release (2026-12-21)
+
+- **Diagnostic export:** Settings › Help › Export diagnostics, or the Mali Compatibility Center. It makes one zip with the GPU report, the readiness facts and the newest 5 run logs, with their digests and power traces. Folder paths are hidden by default (`DiagnosticsBundle`, `LogProvider` serves it by name only).
+- **Reproducible reports:** Phase 7's format 1. Each report names the app build and commit, the driver, the drawing path and the settings.
+- **User documentation:** [USER_GUIDE.md](USER_GUIDE.md).
+- **Licenses:**
+  - The APK carried no GPL text and no NOTICE before this. It now carries 29 notices (`nxNoticeAssets`), shown offline in Settings › Help › Licenses and notices.
+  - `scripts/check_licenses.py` checks every third-party directory, collects the in-file notices and checks the NOTICE pin.
+  - NOTICE was updated to the current base.
+- **Experimental labels:** [EXPERIMENTAL.md](EXPERIMENTAL.md). Frame generation and a custom GPU driver now carry a badge, and `tests/valkryie` checks every listed label.
+- **Release builds:**
+  - `scripts/build_release.sh` and [RELEASING.md](RELEASING.md).
+  - The release no longer needs the upstream's private prewarm seeds, and it is named `valkryie-native-<version>.apk`.
+  - A build with a throwaway test key (not distributed, deleted) was 0.2.0 (200000), not debuggable, with 29 notices and the extension font.
+  - The real release needs the owner's key.
+- **Found and fixed:** every APK built here lacked `nintendo_ext.ttf`, so game text showed button icons as `?`, because `fontTools` was missing. It is now installed, and the release script refuses to build without it.
+- **Version:** 0.2.0 (VERSION). Release notes: [releases/RELEASE_NOTES_0.2.0.md](releases/RELEASE_NOTES_0.2.0.md). Checklist: [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+- **Regression run (2026-12-21):**
+  - `tests/valkryie` OK (38 tests).
+  - `peanuts/tests`: 13 failing scripts, the same as the baseline.
+  - `dm/tools/tests`: 1726 tests, 37 failures and 212 errors, the same set as the baseline.
+- **Not done:**
+  - The device test of the 0.2.0 build (user check).
+  - Publishing: uploading a release is the owner's step, and it needs the owner's key.
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.

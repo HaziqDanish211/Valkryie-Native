@@ -604,7 +604,7 @@ tasks.register('apk', Copy) {
     dependsOn 'assembleRelease'
     from(layout.buildDirectory.dir('outputs/apk/release')) { include '*.apk' }
     into layout.projectDirectory.dir('out')
-    rename { nxRelease ? "peanuts-native-${nxVersion}.apk" :   /* PEANUTS: nxRelease */ nxLive ? "banana-native-${nxVersion}.apk" : nxPlay ? 'nxnative-android-play.apk' : nxApp ? "nxnative-android-${nxApp}.apk" : 'nxnative-android.apk' }
+    rename { nxRelease ? "valkryie-native-${nxVersion}.apk" :   /* VALKRYIE: Valkryie Native's release name */   /* PEANUTS: nxRelease */ nxLive ? "banana-native-${nxVersion}.apk" : nxPlay ? 'nxnative-android-play.apk' : nxApp ? "nxnative-android-${nxApp}.apk" : 'nxnative-android.apk' }
 }
 
 // The on-device packer's native side (android/ONDEVICE.md "In the APK"; not with -PnxPackEngine=fake). android/ondevice/build.sh makes its stage on the Mac;
@@ -810,7 +810,7 @@ if (nxGenericHost) {
             [(title): seed]
         }
         inputs.file(manifest)
-        inputs.property('requireReleaseSeeds', nxRelease || !seedDir.isEmpty())
+        inputs.property('requireReleaseSeeds', !seedDir.isEmpty())   // VALKRYIE: the upstream's private release seeds are not ours; a release without PN_PREWARM_SEEDS makes the seeds as a dev build does (docs/RELEASING.md)
         inputs.files(releaseSeeds.values().findAll { it.isFile() })
         outputs.dir(genDir)
         doLast {
@@ -835,7 +835,7 @@ if (nxGenericHost) {
                     def digest = java.security.MessageDigest.getInstance('SHA-256').digest(bytes).encodeHex().toString()
                     if (digest != expectedSeeds[g]) throw new GradleException("Prewarm seed for $g has SHA-256 $digest, expected ${expectedSeeds[g]}")
                     output.bytes = bytes
-                } else if (seed != null && (nxRelease || seedDir)) {
+                } else if (seed != null && seedDir) {   // VALKRYIE: only when PN_PREWARM_SEEDS is given (above)
                     throw new GradleException("Missing release prewarm seed for $g. Set PN_PREWARM_SEEDS to the folder containing ${g}.seed")
                 } else {
                     run(['seed', g, output.path])

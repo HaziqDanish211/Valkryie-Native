@@ -575,14 +575,14 @@ A task should only be marked complete after implementation and verification. The
 
 ### Phase 8 — Diagnostics, Community, and Release
 
-- [ ] Improve diagnostic log export.
-- [ ] Add reproducible compatibility reports.
-- [ ] Prepare user documentation.
-- [ ] Verify licenses and third-party notices.
+- [x] Improve diagnostic log export.
+- [x] Add reproducible compatibility reports.
+- [x] Prepare user documentation.
+- [x] Verify licenses and third-party notices.
 - [ ] Run regression and device tests.
-- [ ] Prepare release builds.
+- [x] Prepare release builds.
 - [ ] Publish release notes and known limitations.
-- [ ] Clearly label experimental features.
+- [x] Clearly label experimental features.
 
 ---
 
