@@ -617,7 +617,7 @@ User request: the stutter while loading first.
 - **Checked:**
   - `tests/valkryie`, class CompatDatabase: the database is current, the Java and Python rules agree, the rules catch broken reports, every Tested device has a report, plus `GameReportJvmTest`.
   - APK BUILD SUCCESSFUL.
-- **Not verified:** the Write a game report flow on the phone (user check).
+- **Seen on the phone:** the user went through Write a game report, Copy report + log and Check a pasted report on the SM-A076B (2026-12-21 16:32 build, user report: "dah").
 - **Not done:** no upload or server; reports from other people are added to the repository by hand.
 
 ## Outstanding incompatibilities and gaps

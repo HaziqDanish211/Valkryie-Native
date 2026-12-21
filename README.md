@@ -175,7 +175,7 @@ The features below are development objectives, not claims that they are already 
 | 7 | Performance Tuning Center | **Not available**: no CPU/GPU control is open to an app on the tested phone, so no tuning is offered | A page that says so |
 | 8 | Firmware and System Content Manager | Partial: the firmware is read for its fonts | Firmware version detection. Applets cannot be launched, because the runtime is HLE |
 | 9 | Optional Runtime Features | Inherited: local rooms, mods, cheats (not tried on the phone) | — |
-| 10 | Community Compatibility Reports | **Started** (Phase 7, 2026-12-21): report format 1, the app's Write a game report (Mali Compatibility Center), and the repository database [docs/compatibility/DATABASE.md](docs/compatibility/DATABASE.md) checked by `scripts/compat_db.py` | Collecting reports from other people (no upload or server: a report is shared as text) |
+| 10 | Community Compatibility Reports | **Started** (Phase 7, 2026-12-21; seen on the phone): report format 1, the app's Write a game report (Mali Compatibility Center), and the repository database [docs/compatibility/DATABASE.md](docs/compatibility/DATABASE.md) checked by `scripts/compat_db.py` | Collecting reports from other people (no upload or server: a report is shared as text) |
 
 ### 1. Valkryie Home and Control Center
 
