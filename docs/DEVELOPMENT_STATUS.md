@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-21
+Last updated: 2026-12-21 (0.2.0 released; README Phase 8 complete)
 
 ## Phase Summary
 
