@@ -92,7 +92,10 @@ Checked by a search of every `/sys` and `/proc` path in `android/app/src/main`, 
 
 The classic overlay style is unchanged. It still prints "TEMP ?" where no zone reads; its throttle dot already uses the thermal status.
 
+## Verified on the phone
+
+- The user saw the Thermal and CPU now rows in game on the new build (user report, 2026-12-21); the 14:22 run's log shows thermal status 2, so the row read Moderate.
+
 ## Not verified
 
-- The new rows have not been seen on the phone's screen yet (APK installed 2026-12-21; the user checks the overlay).
 - Any other device, and any metric on an Adreno phone (the kgsl rows).

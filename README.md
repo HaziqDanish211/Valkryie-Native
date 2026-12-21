@@ -535,9 +535,9 @@ A task should only be marked complete after implementation and verification. The
 
 ### Phase 6 — Performance Monitoring and Safe Tuning
 
-- [ ] Implement reliable performance monitoring.
+- [x] Implement reliable performance monitoring. *(inherited overlay, power CSV and log, each value named by its source; on the SM-A076B the Thermal and CPU now rows stand in for denied nodes, user check 2026-12-21; docs/PHASE6_PERFORMANCE_AUDIT.md)*
 - [x] Identify which CPU/GPU metrics are exposed on each device. *(docs/PHASE6_PERFORMANCE_AUDIT.md: the SM-A076B, read over adb and from the app's log; other devices not tested)*
-- [ ] Implement thermal status reporting.
+- [x] Implement thermal status reporting. *(the overlay's Thermal row and pill word from Android's thermal status, Moderate yellow, Severe and worse red; seen on the SM-A076B by the user 2026-12-21)*
 - [x] Audit supported kernel control interfaces. *(docs/PHASE6_PERFORMANCE_AUDIT.md: the app only reads /sys and /proc; on the SM-A076B no CPU/GPU control is open to an app)*
 - [x] Keep tuning unavailable when support cannot be verified. *(no kernel tuning is offered; tests/valkryie fails on any write to a kernel node)*
 - [x] Implement warning and acknowledgement flows. *(docs/PHASE6_PERFORMANCE_AUDIT.md: no tuning control exists to warn about; inherited confirmations for Reset all and the Experimental Mali Support notice)*
