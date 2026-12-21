@@ -16,11 +16,12 @@ Foundation and upstream code
 
 peanuts-native/
     MaliPeanutGPT, https://github.com/Elphari97/MaliPeanutGPT
-    Imported unchanged at commit 8f39825153d2b9904620ca1e6c65af334fd70651
-    (branch cp2-src, "release(cp2): integrate locked G5B Mali baseline")
-    with its full git history, by the user's decision of 2026-12-16
-    (docs/decisions/0003-malipeanutgpt-base.md). MaliPeanutGPT is
-    Peanuts Native 0.1.11 (663e598b) plus 190 commits by Lydang.
+    Imported at commit 8f39825153d2b9904620ca1e6c65af334fd70651 (branch
+    cp2-src, Community Preview 2) with its full git history, by the user's
+    decision of 2026-12-16 (docs/decisions/0003-malipeanutgpt-base.md), then
+    updated to 5fda9d8b (tag community-preview-3.1-src-5fda9d8b, Community
+    Preview 3.1; merges e0d6455d and 079b1e6e, docs/VERSIONING.md).
+    MaliPeanutGPT is Peanuts Native 0.1.11 (663e598b) plus commits by Lydang.
     Copyright (C) 2026 Lydang, igawa6, davdxpx, Peanuts Native and Banana
     Native contributors. GPL-3.0-or-later as a whole, as its README states.
     Its own notices are authoritative and preserved verbatim:
@@ -29,13 +30,27 @@ peanuts-native/
         Native; the APK is GPL-3.0-or-later as a whole)
       - peanuts-native/android/NOTICE.md
         (per-component and third-party notices)
-      - peanuts-native/dm/third_party/*/ and
-        peanuts-native/dm/peanuts/third_party/*/ license files, among them
-        ZeroFG (Apache-2.0 OR GPL-2.0-or-later, used under GPL)
+      - peanuts-native/dm/third_party/README.md and the license file in each
+        directory of peanuts-native/dm/third_party/ and
+        peanuts-native/dm/peanuts/third_party/, among them ZeroFG
+        (Apache-2.0 OR GPL-2.0-or-later, used under GPL). Five directories
+        there carry their notice in the files themselves (SPDX headers):
+        docs/licenses/IN_FILE_NOTICES.txt collects them.
 
-    Valkryie changes on top, each recorded in
-    docs/integration/FOUNDATIONS.md: the application ID
-    dev.valkryie.android (ADR 0002).
+Peanuts Native 0.2.2.1 (igawa6, https://github.com/igawa6/peanuts-native,
+GPL-3.0-or-later), at b208b0cc: the on-screen controller, the stats overlay
+and the touch feel in input_map.c, brought in at 69381c2f.
+
+Valkryie Native's own changes (GPL-3.0-or-later), each listed with its
+origin in docs/integration/local_changes.tsv and marked VALKRYIE in the code:
+the application ID dev.valkryie.android (ADR 0002), the Mali Compatibility
+Center, the compatibility reports and their log excerpt, the performance
+rows of the overlay, the offline licenses page, and the icons drawn for this
+app (ic_gpu and the launcher icon from docs/branding/valkryie-logo.png).
+Icons marked "Material Icons" in their files are Google's (Apache-2.0).
+
+All of these texts travel in every APK: assets/notices/, shown offline in
+Settings > Help > Licenses and notices.
 
 Replaced on 2026-12-16 (history kept in git, see FOUNDATIONS.md):
     - Peanuts Native v0.2.2.1-1 (b208b0cc), the previous base.

@@ -13,6 +13,7 @@ What they guard:
 - Stats overlay: the 0.2.2.1 Hud keeps MaliPeanutGPT's power and Mali rows, and MaliPeanutGPT's Overlay feeds them.
 - Monitoring (Phase 6): the overlay's heat row from Android's thermal status and the CPU clock now where the phone hides the cap; the app's code never writes a
   /sys or /proc node (no tuning without a verified interface: docs/PHASE6_PERFORMANCE_AUDIT.md).
+- Licenses (Phase 8): the license check, and the notices the APK carries.
 - Compatibility database (Phase 7): every report in docs/compatibility/reports/ keeps format 1, DATABASE.md is current, and the app and the script share the rules.
 - Mali Compatibility Center: its page, Home's GPU button and the Help row; the system driver read through an instance only; detected kept apart from tested.
 - Valhall Native's removed graphics components stay removed.
@@ -266,6 +267,26 @@ class Monitoring(unittest.TestCase):
                     if node.search(line) and write.search(line):
                         hits.append(f'{f.relative_to(ROOT)}:{i}: {line.strip()[:160]}')
         self.assertEqual(hits, [])
+
+
+class Licenses(unittest.TestCase):
+    """README Phase 8: every third-party part has its license, NOTICE names the pinned base, and the APK carries the notices (offline page)"""
+
+    def test_check_licenses(self):
+        r = subprocess.run(['python3', str(ROOT / 'scripts/check_licenses.py'), '--check'], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_apk_carries_the_notices(self):
+        g = read(APP / 'build.gradle')
+        i = g.index("def nxNotices = tasks.register('nxNoticeAssets', Sync)")
+        task = g[i:g.index("tasks.named('preBuild') { dependsOn nxNotices }")]
+        for want in ("include 'LICENSE', 'NOTICE'", "include 'IN_FILE_NOTICES.txt'", "from(repo) { include 'LICENSE'", "include 'NOTICE.md'",
+                     "include 'README.md'", "include 'LICENSE.md', 'COPYING'", "'*/LICENSE*', '*/COPYING*'"):
+            self.assertIn(want, task)
+        self.assertIn("def top = file('../../..')", task)
+        self.assertIn('LicensesActivity.open(this)', read(JAVA / 'dev/nxnative/android/MainActivity.java'))
+        self.assertIn('r("Licenses and notices", "info")', read(JAVA / 'dev/peanuts/ui/SettingsSections.java'))
+        self.assertIn('android:name=".LicensesActivity"', read(MAIN / 'AndroidManifest.xml'))
 
 
 class CompatDatabase(unittest.TestCase):

@@ -547,6 +547,24 @@ def nxFontAssets = tasks.register('nxFontAssets', Sync) {
 android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/nxfonts/assets'))
 tasks.named('preBuild') { dependsOn nxFontAssets }
 
+// VALKRYIE (README Phase 8): every license and notice the APK must carry, copied at every build into assets/notices/ and shown offline by LicensesActivity
+// (Settings › Help › Licenses and notices): Valkryie Native's LICENSE (GPL-3.0) and NOTICE, the foundation's LICENSE and NOTICE.md, the third-party README and
+// each component's own license file, LSFG's, and the in-file notices scripts/check_licenses.py collects (tests/valkryie checks the list)
+def nxNotices = tasks.register('nxNoticeAssets', Sync) {
+    def top = file('../../..')   // the Valkryie Native repository (repo is its peanuts-native/)
+    from(top) { include 'LICENSE', 'NOTICE'; rename { "Valkryie Native ${it}.txt" } }
+    from(new File(top, 'docs/licenses')) { include 'IN_FILE_NOTICES.txt'; rename { 'Third-party notices in the source files.txt' } }
+    from(repo) { include 'LICENSE'; rename { 'MaliPeanutGPT and nxnative LICENSE.txt' } }
+    from(new File(repo, 'android')) { include 'NOTICE.md'; rename { 'Android build NOTICE.md' } }
+    from(new File(repo, 'dm/third_party')) { include 'README.md'; rename { 'Third-party components README.md' } }
+    from(new File(repo, 'dm/gfx/vk_android/lsfg')) { include 'LICENSE.md', 'COPYING'; into 'third_party/lsfg' }
+    from(new File(repo, 'dm/third_party')) { include '*/LICENSE*', '*/COPYING*', '*/PATENTS', '*/OFL.txt', 'libadrenotools/lib/linkernsbypass/LICENSE', 'ryujinx/src/Spv.Generator/LICENSE'; into 'third_party' }
+    from(new File(repo, 'dm/peanuts/third_party')) { include '*/LICENSE*', '*/COPYING*'; into 'third_party' }
+    into layout.buildDirectory.dir('generated/nxnotices/assets/notices')
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/nxnotices/assets'))
+tasks.named('preBuild') { dependsOn nxNotices }
+
 // The Nintendo extension shared font's stand-in (button icons in game text, e.g. "Press L + R"): dm/tools/make_ext_font.py makes assets/fonts/nintendo_ext.ttf at
 // every build where its inputs changed (no font file in the sources); GameFonts places it beside standard.ttf in DM_FONT_DIR (hle_sdk16.c, shared-font type 5).
 // Its letters come from the bundled Noto Sans above (SIL OFL, so the APK ships no system font's glyphs); -PnxLetterFont=<a .ttf> names another. It needs a python3
