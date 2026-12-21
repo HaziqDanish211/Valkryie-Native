@@ -57,19 +57,21 @@ The project will preserve upstream attribution and history wherever practical. I
 
 ## Upstream Foundations
 
-Valkryie Native follows a **dual-upstream foundation strategy**. Both projects below are first-class foundations for the project; neither is described as merely an optional inspiration or a secondary reference.
+Valkryie Native started from a **dual-upstream foundation strategy**: both projects below were studied as first-class foundations.
+
+> **Current base (since 2026-12-16, [ADR 0003](docs/decisions/0003-malipeanutgpt-base.md)):** the whole MaliPeanutGPT tree is the base. Valhall Native's graphics were dropped after testing on a Mali device. The on-screen controller and the stats overlay were taken from Peanuts Native 0.2.2.1. Every local change is listed in `docs/integration/local_changes.tsv`.
 
 ### 1. Valhall Native
 
 Repository: https://github.com/NeeKinG-bot/valhall-native
 
-Valhall Native is one of the two primary upstream foundations being evaluated for reusable Android emulation functionality, Mali-oriented work, and related application/runtime components.
+Valhall Native was one of the two primary upstream foundations evaluated for reusable Android emulation functionality, Mali-oriented work, and related application/runtime components. Its graphics components are not part of the current tree (ADR 0003).
 
 ### 2. MaliPeanutGPT
 
 Repository: https://github.com/Elphari97/MaliPeanutGPT
 
-MaliPeanutGPT is the second primary upstream foundation. It is an experimental ARM Mali-focused fork in the Peanuts Native ecosystem and is relevant to Mali compatibility work, driver handling, and related Android emulation features.
+MaliPeanutGPT is an experimental ARM Mali-focused fork in the Peanuts Native ecosystem, relevant to Mali compatibility work, driver handling, and related Android emulation features. It is the current base: Community Preview 3.1 (`5fda9d8b`).
 
 ### Dual-Upstream Integration Policy
 
@@ -160,6 +162,21 @@ Preserve copyright notices, license texts, source obligations, and third-party a
 
 The features below are development objectives, not claims that they are already implemented or available in a release.
 
+**Status on 2026-12-21.** The status comes from the code and from tests on one device, the Samsung SM-A076B (Mali-G57). "Inherited" means the feature came from MaliPeanutGPT or Peanuts Native. Details: [Phase 5 audit](docs/PHASE5_HOME_AUDIT.md), [Phase 6 audit](docs/PHASE6_PERFORMANCE_AUDIT.md).
+
+| # | Feature | Status | Missing |
+|---|---|---|---|
+| 1 | Home and Control Center | Mostly there (inherited; favourites added) | Home shortcuts to the Mali Compatibility Center, Performance Monitor and System Applets; status indicators for installed components |
+| 2 | Mali Compatibility Center | **In progress**. Parts exist separately: Readiness check (with Share report), Graphics self-test, driver page | One page that brings them together; the full Vulkan extension list |
+| 3 | Dual-Upstream Runtime Integration | Superseded by ADR 0003 (MaliPeanutGPT base) | — |
+| 4 | Game Management, Builds, and Saves | Mostly there (inherited): import, update and DLC detection, build queue, saves | Game content verification and duplicate detection (not found in the code) |
+| 5 | Per-Game Configuration | Mostly there (inherited); Handheld default on phones | Configuration import and export |
+| 6 | Performance Monitor and Diagnostics HUD | There: overlay, power CSV, Share log; heat and CPU rows for phones that hide sysfs (Valkryie) | Mali GPU clock and load: not readable by an app on the tested phone |
+| 7 | Performance Tuning Center | **Not available**: no CPU/GPU control is open to an app on the tested phone, so no tuning is offered | A page that says so |
+| 8 | Firmware and System Content Manager | Partial: the firmware is read for its fonts | Firmware version detection. Applets cannot be launched, because the runtime is HLE |
+| 9 | Optional Runtime Features | Inherited: local rooms, mods, cheats (not tried on the phone) | — |
+| 10 | Community Compatibility Reports | **Not started** (Phase 7) | Everything except the readiness report's share |
+
 ### 1. Valkryie Home and Control Center
 
 A console-inspired Android home experience and the central entry point for the Valkryie Native ecosystem.
@@ -207,6 +224,8 @@ Planned capabilities:
 - Maintain a unified application configuration and user experience.
 
 No component should be described as integrated until it is present in the codebase and verified.
+
+*Status: superseded. Since ADR 0003 the tree is MaliPeanutGPT's, with Peanuts Native 0.2.2.1's on-screen controller and stats overlay. The audit and overlap records are in `docs/integration/`.*
 
 ### 4. Game Management, Builds, and Saves
 
@@ -723,8 +742,8 @@ This project does not provide copyrighted Nintendo games, firmware, encryption k
 
 Current project direction:
 
-- Dual-upstream architecture based on Valhall Native and MaliPeanutGPT.
-- Audit and selective integration before large-scale source changes.
+- MaliPeanutGPT base (ADR 0003), after a dual-upstream audit of Valhall Native and MaliPeanutGPT.
+- Focused, listed local changes on top of the base; no broad refactors.
 - Android system Vulkan driver as the default graphics path.
 - Mali compatibility and diagnostics as major priorities.
 - Performance monitoring first; CPU/GPU tuning only where device support and safety can be verified.
