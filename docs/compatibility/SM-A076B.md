@@ -39,8 +39,20 @@ Other games: **not tested** (the user owns only FC 27).
 | 2026-12-19 19:07 | Docked, PanVK FristOneRR, cap 60 | 10.6 (5.2) | 62 in 173 s |
 | 2026-12-20 14:22 | Handheld, cap 60, game threads in ADPF | **20.8 (12.8)** | 13 in 266 s |
 | 2026-12-20 14:30 | Handheld, cap 30, game threads in ADPF | 16.8 (9.6) | 17 in 303 s |
+| 2026-12-21 10:04 | Handheld, about 40 min, charging most of it | 9.4 (5.5) | not counted |
 
 None of these is a controlled A/B: scenes and lengths differ.
+
+The 2026-12-21 run is long, and the phone sat at thermal status 2 throughout and 3 (Severe) for 395 s: a long session here runs at about half of a short one's rate. Not a controlled comparison.
+
+## What the app can read here (Phase 6)
+
+- **Readable:** CPU clock now and top clock; Android's thermal status and headroom; battery level, temperature, current and voltage; the game's own frame and GPU times.
+- **Not readable:** Mali GPU clock and load (devfreq, `gpuinfo`, `ged`: permission denied); the CPU cap (`scaling_max_freq`); every thermal zone.
+- The overlay shows "Thermal <status>" and "CPU now" in their place (2026-12-21).
+- No CPU or GPU control is writable by an app, so no tuning is offered.
+
+Details: [PHASE6_PERFORMANCE_AUDIT.md](../PHASE6_PERFORMANCE_AUDIT.md).
 
 ## Known limits on this phone
 

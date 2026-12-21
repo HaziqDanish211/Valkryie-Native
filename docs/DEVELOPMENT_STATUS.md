@@ -1,6 +1,6 @@
 # Development Status
 
-Last updated: 2026-12-20
+Last updated: 2026-12-21
 
 ## Phase Summary
 
@@ -10,7 +10,7 @@ Last updated: 2026-12-20
 | Phase 1 — Foundation Establishment | ✅ Complete (with recorded gaps below) | `docs/integration/FOUNDATIONS.md`, `docs/decisions/0001-foundation-and-integration-layer.md` |
 | Phase 2 — Core Integration | ✅ Complete (with recorded gaps below) | Base: MaliPeanutGPT `5fda9d8b`, Community Preview 3.1 (first `8f398251`; [ADR 0003](decisions/0003-malipeanutgpt-base.md)); on-screen controller and overlay from Peanuts 0.2.2.1; FC 27 verified on the SM-A076B (user report); boundaries in [integration/BOUNDARIES.md](integration/BOUNDARIES.md), enforced by `tests/valkryie`; version in `VERSION` ([VERSIONING.md](VERSIONING.md)). Session record: [sessions/2026-12-16.md](sessions/2026-12-16.md) |
 | Phase 3 — Application Development | ✅ Complete (2026-12-20, with recorded gaps below) | Peanuts Native's UI in the Valkryie brand (blue theme, logo, name in every place that means this app), the Mali notice that can be hidden, on MaliPeanutGPT CP3.1; the mockup UI was tried and withdrawn (user decision). See "Phase 3 close" |
-| Phase 4 — Testing and Stabilization | 🟡 In progress | README roadmap Phase 4 (Graphics and Mali Compatibility) done on the SM-A076B: readiness on the Mali staging path, game threads in ADPF, FC 27 Handheld on phones; [compatibility/SM-A076B.md](compatibility/SM-A076B.md). Testing beyond one phone and one game is open |
+| Phase 4 — Testing and Stabilization | 🟡 In progress | README roadmap Phase 4 (Graphics and Mali Compatibility) and Phase 5 done on the SM-A076B; README Phase 6 (Performance Monitoring and Safe Tuning) in progress: [PHASE6_PERFORMANCE_AUDIT.md](PHASE6_PERFORMANCE_AUDIT.md); [compatibility/SM-A076B.md](compatibility/SM-A076B.md). Testing beyond one phone and one game is open |
 | Phase 5 — Release Preparation | Blocked | Requires a tested application |
 
 ## Phase 0 checklist
@@ -561,6 +561,30 @@ User request: the stutter while loading first.
     - Seen over adb: the 15:17 FC 27 run on the new build (`[readiness] … WARN`).
     - Not seen over adb: the `favourites` preference exists but is empty now (most likely added and taken away again), and no `.zip` made in the last 90 minutes was found on shared storage (the save picker may have put it elsewhere).
 - **README:** all sixteen Phase 5 items ticked. Local play, mods and cheats were not tried on the phone.
+
+## Phase 6 — Performance monitoring and safe tuning (in progress, 2026-12-21)
+
+- **Audit:** [PHASE6_PERFORMANCE_AUDIT.md](PHASE6_PERFORMANCE_AUDIT.md) lists each metric, its source and whether the SM-A076B exposes it. It was read over adb (no screen use) and from the app's own 10:04 log and power CSV.
+  - **Readable:** CPU clock now and top clock, Android's thermal status and headroom, battery, and frame and GPU times.
+  - **Denied, even to the shell:** Mali GPU clock and load, the CPU cap, and all 40 thermal zones.
+- **Gap found and fixed:** in the overlay's default table style, the Temp and CPU clock rows were silently left out on this phone, and heat was not shown at all. Fixed in `Hud.java`:
+  - a **Thermal** row and pill word come from `PowerManager.getCurrentThermalStatus()` (new pure class `ThermalStatus`; Moderate yellow, Severe and worse red);
+  - **CPU now** (clock now/top) appears where the cap does not read.
+
+  Both are read only.
+- **Kernel controls:** every `/sys` and `/proc` access in the app, host and packer is a read. No tuning is offered, because no control is open to an app here. A new `tests/valkryie` guard fails on any write to a kernel node; it was mutation-checked.
+- **Checked:**
+  - `tests/valkryie`: 22 tests OK, including `ThermalStatusJvmTest`.
+  - `dm/tools/tests` `test_android_hud`, `test_android_soc`, `test_android_stats_cap`: the same 3 failures as with HEAD's `Hud.java` (2 upstream wiring and label checks, 1 JDK 25 lint in `Pack.java`), none new.
+  - APK: `./gradlew --no-daemon apk -PnxApp=peanuts -PnxAppId=valkryie -PnxLabel="Valkryie Native" -PnxPackStage=<stage>` (JDK 17) → BUILD SUCCESSFUL in 3m 22s. 131.2 MB, SHA-256 `75a00882…9697`, `apksigner` OK. `ThermalStatus` and "CPU now" are in the dex.
+  - Installed over adb at 14:19 while the app was closed.
+- **2026-12-21 10:04 run (user, before this build):**
+  - Handheld, about 40 min, charging most of the time.
+  - Median 9.4 fps (p10 5.5), against 20.8 in the 266 s run of 12-20.
+  - Thermal status 2 for the whole run, and 3 for 395 s.
+  - Ended "stopped by the user", no crash.
+- **Not verified:** the new rows on the phone's screen. The user checks Settings › Overlay with the Table style in game.
+- **README:** seven of nine Phase 6 items ticked. "Reliable performance monitoring" and "thermal status reporting" wait for the user's check.
 
 ## Outstanding incompatibilities and gaps
 

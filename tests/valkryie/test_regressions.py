@@ -11,10 +11,14 @@ What they guard:
 - Branding: launcher and in-app icons are Valkryie's, MaliPeanutGPT's pictures are gone, the app's colours are the logo's blues.
 - On-screen controller (from Peanuts Native 0.2.2.1): the pages are declared, and the touch calls go from Java through JNI to the host.
 - Stats overlay: the 0.2.2.1 Hud keeps MaliPeanutGPT's power and Mali rows, and MaliPeanutGPT's Overlay feeds them.
+- Monitoring (Phase 6): the overlay's heat row from Android's thermal status and the CPU clock now where the phone hides the cap; the app's code never writes a
+  /sys or /proc node (no tuning without a verified interface: docs/PHASE6_PERFORMANCE_AUDIT.md).
 - Valhall Native's removed graphics components stay removed.
 """
 import re
+import shutil
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -220,6 +224,46 @@ class Overlay(unittest.TestCase):
             self.assertIn(row, hud)
         self.assertIn('Hud.powerInfo(pwr, resScale, cpuAffinity, maliBackend)', read(JAVA / 'dev/nxnative/android/Overlay.java'))
         self.assertTrue((JAVA / 'dev/nxnative/android/PowerMonitor.java').is_file())
+
+
+class Monitoring(unittest.TestCase):
+    OVL = JAVA / 'dev/peanuts/overlay'
+
+    def test_heat_row_from_android_thermal_status(self):
+        """Phase 6: where no thermal zone reads (the SM-A076B), the table and the pill show Android's thermal status as a word; the cap's row falls back to the clock now"""
+        hud = read(self.OVL / 'Hud.java')
+        self.assertIn('pm.getCurrentThermalStatus()', hud)
+        self.assertIn('if (ThermalStatus.shown(th, t != SocZones.NONE, has.test("soc")))', hud)
+        self.assertIn('rows.add(row(1, "Thermal", ThermalStatus.word(th), IconSpan.TEMP, ThermalStatus.level(th)));', hud)
+        self.assertIn('if (ThermalStatus.shown(th, false, has.test("soc"))) { icon(d, IconSpan.TEMP, lv); put(d, ThermalStatus.word(th)', hud)
+        self.assertIn('if (now != null) rows.add(row(0, "CPU now", now, -1, 0));', hud)
+        for bad in ('setThermal', 'THERMAL_STATUS_OVERRIDE', 'override-status'):   # read only: nothing sets or overrides the system's state
+            self.assertNotIn(bad, hud)
+
+    @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
+    def test_thermal_status_jvm(self):
+        test = APP / 'src/jvmtest/java/dev/peanuts/overlay/ThermalStatusJvmTest.java'
+        with tempfile.TemporaryDirectory() as d:
+            c = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', d, str(self.OVL / 'ThermalStatus.java'), str(test)], capture_output=True, text=True)
+            self.assertEqual(c.returncode, 0, c.stderr)
+            r = subprocess.run(['java', '-cp', d, 'dev.peanuts.overlay.ThermalStatusJvmTest'], capture_output=True, text=True)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.strip(), 'ok')
+
+    def test_no_writes_to_kernel_nodes(self):
+        """Phase 6 safety rule: the app, the host and the packer only read /sys and /proc; a line that names one of them with a write mode fails"""
+        trees = [MAIN / 'java', MAIN / 'cpp', APP / 'src/ondevice', PN / 'android/ondevice', PN / 'dm/host', PN / 'dm/gfx/vk_android', PN / 'dm/peanuts']
+        node = re.compile(r'"/(sys|proc)/|cpufreq/|scaling_(governor|min_freq|max_freq|setspeed)|/devfreq/|thermal_zone')
+        write = re.compile(r'O_WRONLY|O_RDWR|O_TRUNC|fopen\([^;]*"(w|a|r\+)|FileOutputStream|FileWriter|Files\.write|RandomAccessFile\([^;]*"rw|PrintWriter|>\s*/sys/')
+        hits = []
+        for t in trees:
+            for f in t.rglob('*'):
+                if f.suffix not in ('.c', '.h', '.cpp', '.java', '.kt', '.sh') or '/tests/' in f.as_posix():
+                    continue
+                for i, line in enumerate(f.read_text(encoding='utf-8', errors='replace').splitlines(), 1):
+                    if node.search(line) and write.search(line):
+                        hits.append(f'{f.relative_to(ROOT)}:{i}: {line.strip()[:160]}')
+        self.assertEqual(hits, [])
 
 
 class ValhallRemoved(unittest.TestCase):

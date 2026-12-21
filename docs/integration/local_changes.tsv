@@ -5,6 +5,7 @@ path	status	origin	area	reason
 android/app/build.gradle	M	valkryie	identity	Application ID dev.valkryie.android (0a5202dd), build name and VERSION (8ab614ba, docs/VERSIONING.md)
 android/app/src/jvmtest/java/dev/peanuts/mods/CheatLoaderJvmTest.java	M	valkryie	branding	Pin follows the rebranded string
 android/app/src/jvmtest/java/dev/peanuts/overlay/FrameStatsJvmTest.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
+android/app/src/jvmtest/java/dev/peanuts/overlay/ThermalStatusJvmTest.java	A	valkryie	overlay	Phase 6: JVM test of ThermalStatus
 android/app/src/jvmtest/java/dev/peanuts/ui/SettingsSectionsJvmTest.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f)
 android/app/src/main/AndroidManifest.xml	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f)
 android/app/src/main/cpp/nxlaunch.c	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f)
@@ -39,11 +40,12 @@ android/app/src/main/java/dev/peanuts/mods/CheatsPage.java	M	valkryie	branding	R
 android/app/src/main/java/dev/peanuts/mods/MncfWords.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
 android/app/src/main/java/dev/peanuts/overlay/FrameStats.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/peanuts/overlay/HistogramSpan.java	M	valkryie+peanuts-0.2.2.1	overlay	Peanuts 0.2.2.1 HistogramSpan without Bridge.graphSolid (69381c2f)
-android/app/src/main/java/dev/peanuts/overlay/Hud.java	M	valkryie+peanuts-0.2.2.1	overlay	Peanuts 0.2.2.1 Hud with MaliPeanutGPT power/Mali rows (69381c2f)
+android/app/src/main/java/dev/peanuts/overlay/Hud.java	M	valkryie+peanuts-0.2.2.1	overlay	Peanuts 0.2.2.1 Hud with MaliPeanutGPT power/Mali rows (69381c2f); Phase 6: the Thermal row from Android's thermal status where no zone reads, CPU now where the cap does not read (docs/PHASE6_PERFORMANCE_AUDIT.md)
 android/app/src/main/java/dev/peanuts/overlay/HudSettings.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/peanuts/overlay/IconSpan.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/peanuts/overlay/PillBg.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/peanuts/overlay/RowSpan.java	A	peanuts-0.2.2.1	overlay	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
+android/app/src/main/java/dev/peanuts/overlay/ThermalStatus.java	A	valkryie	overlay	Phase 6: the overlay's heat row from PowerManager.getCurrentThermalStatus (read only), for phones whose thermal zones do not read
 android/app/src/main/java/dev/peanuts/touch/Armsx2Import.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/peanuts/touch/AutoHide.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
 android/app/src/main/java/dev/peanuts/touch/Colors.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)

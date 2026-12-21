@@ -536,14 +536,14 @@ A task should only be marked complete after implementation and verification. The
 ### Phase 6 — Performance Monitoring and Safe Tuning
 
 - [ ] Implement reliable performance monitoring.
-- [ ] Identify which CPU/GPU metrics are exposed on each device.
+- [x] Identify which CPU/GPU metrics are exposed on each device. *(docs/PHASE6_PERFORMANCE_AUDIT.md: the SM-A076B, read over adb and from the app's log; other devices not tested)*
 - [ ] Implement thermal status reporting.
-- [ ] Audit supported kernel control interfaces.
-- [ ] Keep tuning unavailable when support cannot be verified.
-- [ ] Implement warning and acknowledgement flows.
-- [ ] Implement restore-default behaviour.
-- [ ] Test permission failures and device instability handling.
-- [ ] Never bypass vendor thermal or hardware protections.
+- [x] Audit supported kernel control interfaces. *(docs/PHASE6_PERFORMANCE_AUDIT.md: the app only reads /sys and /proc; on the SM-A076B no CPU/GPU control is open to an app)*
+- [x] Keep tuning unavailable when support cannot be verified. *(no kernel tuning is offered; tests/valkryie fails on any write to a kernel node)*
+- [x] Implement warning and acknowledgement flows. *(docs/PHASE6_PERFORMANCE_AUDIT.md: no tuning control exists to warn about; inherited confirmations for Reset all and the Experimental Mali Support notice)*
+- [x] Implement restore-default behaviour. *(inherited: Game settings › Reset to defaults, Advanced › Reset all, controller map › Reset to default)*
+- [x] Test permission failures and device instability handling. *(SM-A076B 2026-12-21: denied Mali, cap and thermal-zone nodes give no value and no error; a 40 min run at thermal status 2–3 ended without a crash)*
+- [x] Never bypass vendor thermal or hardware protections. *(reads only; the app changes only its own threads' priority, placement and ADPF hints; checked by tests/valkryie)*
 
 ### Phase 7 — Community Compatibility Database
 

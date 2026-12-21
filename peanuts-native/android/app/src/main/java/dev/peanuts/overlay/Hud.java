@@ -164,10 +164,15 @@ public final class Hud {
         }
         // the main cluster's clock cap (Overlay.mainCap), not its load: never coloured, as a cap is not a fault (the fps, frame and graph show when it slows the game)
         if (has.test("cpu") && !Float.isNaN(cap)) rows.add(row(0, "CPU clock", fmt("%.0f%%", cap * 100f), -1, 0));
-        if (has.test("soc")) {
-            int t = SocTemp.celsius();
-            if (t != SocZones.NONE) rows.add(row(1, "Temp", t + "°", IconSpan.TEMP, t >= SocTemp.HOT ? 2 : t >= 70 ? 1 : 0));
+        else if (has.test("cpu")) {   // VALKRYIE: no cap to read (scaling_max_freq denied, the SM-A076B): the main cluster's clock now over its top clock, named "now"
+            String now = cpuNowText();
+            if (now != null) rows.add(row(0, "CPU now", now, -1, 0));
         }
+        int t = has.test("soc") ? SocTemp.celsius() : SocZones.NONE;   // VALKRYIE: the heat row below needs to know whether a temperature shows
+        if (t != SocZones.NONE) rows.add(row(1, "Temp", t + "°", IconSpan.TEMP, t >= SocTemp.HOT ? 2 : t >= 70 ? 1 : 0));
+        int th = thermalStatus(c);   // VALKRYIE: Android's thermal status (ThermalStatus), where the phone gives no temperature or it is warm
+        if (ThermalStatus.shown(th, t != SocZones.NONE, has.test("soc")))
+            rows.add(row(1, "Thermal", ThermalStatus.word(th), IconSpan.TEMP, ThermalStatus.level(th)));
         if (has.test("power")) {
             float w = power(c, charging);
             if (!Float.isNaN(w)) rows.add(row(1, "Power", (charging ? "+" : "") + fmt("%.1f W", w), IconSpan.POWER, 0));
@@ -214,6 +219,39 @@ public final class Hud {
             gpuMhz = deviceStats.gpuMhz();
         }
         return FrameStats.gpuText(ms, fresh, gpuBusy, gpuMhz);
+    }
+
+    private static int thermal = -1;
+    private static long thermalAt;
+    private static boolean thermalRead;
+
+    /**
+     * VALKRYIE: Android's thermal status (PowerManager.getCurrentThermalStatus), asked at most once a second: -1 where there is none. A read of the system's
+     * own state; nothing is set and the system's thermal management is left as it is
+     */
+    static int thermalStatus(Context c) {
+        long now = SystemClock.elapsedRealtime();
+        if (thermalRead && now - thermalAt < 900L) return thermal;
+        thermalAt = now;
+        thermalRead = true;
+        android.os.PowerManager pm = c.getSystemService(android.os.PowerManager.class);
+        try { thermal = pm == null ? -1 : pm.getCurrentThermalStatus(); } catch (RuntimeException e) { thermal = -1; }
+        return thermal;
+    }
+
+    private static String cpuNow;
+    private static long cpuAt;
+    private static boolean cpuRead;
+
+    /** VALKRYIE: the main cluster's clock now over its top clock ("1.7/2.0 GHz", DeviceStats: scaling_cur_freq, cpuinfo_max_freq), once a second; null unread */
+    static String cpuNowText() {
+        long now = SystemClock.elapsedRealtime();
+        if (cpuRead && now - cpuAt < 900L) return cpuNow;
+        cpuAt = now;
+        cpuRead = true;
+        long cur = deviceStats.cpuKHz(), max = deviceStats.cpuMaxKHz();
+        cpuNow = cur <= 0 ? null : max > 0 ? fmt("%.1f/%.1f GHz", cur / 1e6f, max / 1e6f) : fmt("%.1f GHz", cur / 1e6f);
+        return cpuNow;
     }
 
     private static float watts = Float.NaN;
@@ -455,6 +493,9 @@ public final class Hud {
         if (t != SocZones.NONE) {
             int lv = t >= SocTemp.HOT ? 2 : t >= 70 ? 1 : 0;
             if (has.test("soc") || lv > 0) { icon(d, IconSpan.TEMP, lv); put(d, t + "°", secondary(lv), SECONDARY_SIZE, false); }
+        } else {   // VALKRYIE: no temperature: Android's thermal status in its place (ThermalStatus), as a word
+            int th = thermalStatus(c), lv = ThermalStatus.level(th);
+            if (ThermalStatus.shown(th, false, has.test("soc"))) { icon(d, IconSpan.TEMP, lv); put(d, ThermalStatus.word(th), secondary(lv), SECONDARY_SIZE, false); }
         }
         if (batLevel >= 0) {
             int lv = FrameStats.batteryLevel(batTemp);
