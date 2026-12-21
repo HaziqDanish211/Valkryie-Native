@@ -424,11 +424,6 @@ public final class MainActivity extends Activity {
         sys.addView(new Ui.Setting(this, "🔆", "Keep the screen on while preparing", null).toggle(this, Prefs.keepScreenPreparing(this), (b, on) -> Prefs.keepScreenPreparing(this, on))
                 .value("While Home shows a game being prepared").view);   // the game, pack and save folders, kept across updates (Folders.java)
 
-        // VALKRYIE: Console Home (ConsoleHomeActivity); SettingsSections puts both rows under App › Console Home
-        sys.addView(new Ui.Setting(this, "🎮", "Console Home", v -> { consoleLeft = false; openConsole(); }).value("Full screen, for a controller").chevron(this).view);
-        sys.addView(new Ui.Setting(this, "🎮", "Start in Console Home", null).toggle(this, ConsoleHomeActivity.atStart(this), (b, on) -> ConsoleHomeActivity.atStart(this, on))
-                .value("At the start and after a game").view);
-
         Ui.add(content, Ui.section(this, "Help"), Ui.SECTION_GAP);
         LinearLayout help = settingsCard(content);
         help.addView(new Ui.Setting(this, "🖥️", "Mali Compatibility Center", v -> CompatCenterActivity.open(this))   // VALKRYIE
@@ -558,35 +553,9 @@ public final class MainActivity extends Activity {
         gamePicked(game);
     }
 
-    // VALKRYIE begin: Console Home (ConsoleHomeActivity). consoleLeft: the player left it this session (Leave, Settings, a game's page): Home stays until it is
-    // opened again; consoleSkip: the one resume right after its Play, before the game's screen is up, does not open it again
-    private boolean consoleLeft, consoleSkip;
-
-    void openConsole() { startActivityForResult(new Intent(this, ConsoleHomeActivity.class), ConsoleHomeActivity.REQUEST); }
-
-    private void consoleResult(int result, Intent data) {
-        String action = result == RESULT_OK && data != null ? data.getStringExtra(ConsoleHomeActivity.EXTRA_ACTION) : ConsoleHomeActivity.EXIT;
-        String key = data == null ? null : data.getStringExtra(ConsoleHomeActivity.EXTRA_KEY);
-        Game g = null;
-        if (key != null) for (Game x : Game.load(this)) if (Game.key(x).equals(key)) g = x;
-        if (ConsoleHomeActivity.PLAY.equals(action) && g != null) { consoleLeft = false; consoleSkip = true; launch(g); return; }
-        consoleLeft = true;
-        if (ConsoleHomeActivity.PAGE.equals(action) && g != null) manage(g);
-        else if (ConsoleHomeActivity.SETTINGS.equals(action)) page(true);
-    }
-
-    /** Opens Console Home where Settings › App › Start in Console Home asks for it: at the start and back from a game, with games to show and Home in front */
-    private void consoleAtResume() {
-        if (consoleSkip) { consoleSkip = false; return; }
-        if (consoleLeft || settingsPage || settingsGame != null || !ConsoleHomeActivity.atStart(this) || Game.load(this).isEmpty()) return;
-        openConsole();
-    }
-    // VALKRYIE end
-
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
-        consoleAtResume();   // VALKRYIE
         if (gameBox != null && Game.load(this).size() != games.size()) refresh();   // a card FrontendLaunch added while Home was in the background
         onResumeViews();
         Ondevice.resume(this);
@@ -1149,7 +1118,6 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
-        if (request == ConsoleHomeActivity.REQUEST) { consoleResult(result, data); return; }   // VALKRYIE: Console Home's choice
         if (dev.peanuts.ui.LibrarySettings.result(this, request, result, data)) return;   // PEANUTS: the library's pickers (keys, folders, the sheet's files)
         if (Ondevice.activityResult(this, request, result, data)) return;
         if (request == ReadinessActivity.REQUEST) { if (result == ReadinessActivity.FIX_DRIVER) dev.peanuts.ui.DriverActivity.open(this); return; }   // its "Pick a GPU driver"; PEANUTS: the GPU driver page

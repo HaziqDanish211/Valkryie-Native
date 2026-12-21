@@ -13,7 +13,6 @@ What they guard:
 - Stats overlay: the 0.2.2.1 Hud keeps MaliPeanutGPT's power and Mali rows, and MaliPeanutGPT's Overlay feeds them.
 - Monitoring (Phase 6): the overlay's heat row from Android's thermal status and the CPU clock now where the phone hides the cap; the app's code never writes a
   /sys or /proc node (no tuning without a verified interface: docs/PHASE6_PERFORMANCE_AUDIT.md).
-- Console Home: the full-screen controller Home hands its choice to MainActivity's own launch; its rows and keys.
 - Mali Compatibility Center: its page, Home's GPU button and the Help row; the system driver read through an instance only; detected kept apart from tested.
 - Valhall Native's removed graphics components stay removed.
 """
@@ -266,38 +265,6 @@ class Monitoring(unittest.TestCase):
                     if node.search(line) and write.search(line):
                         hits.append(f'{f.relative_to(ROOT)}:{i}: {line.strip()[:160]}')
         self.assertEqual(hits, [])
-
-
-class ConsoleHome(unittest.TestCase):
-    AND = JAVA / 'dev/nxnative/android'
-
-    def test_wiring(self):
-        """Console Home starts no game itself: MainActivity plays its choice through launch(), with Home's checks; Settings › App › Console Home opens it"""
-        page = read(self.AND / 'ConsoleHomeActivity.java')
-        self.assertNotIn('GameActivity', page)
-        self.assertIn('done("Ready".equals(st) ? PLAY : PAGE, g);', page)
-        self.assertIn('case ConsoleNav.FILTER:', page)
-        for d in ('ic_person', 'ic_star', 'ic_power'):
-            self.assertTrue((MAIN / 'res/drawable' / (d + '.xml')).is_file(), d)
-        home = read(self.AND / 'MainActivity.java')
-        self.assertIn('if (request == ConsoleHomeActivity.REQUEST) { consoleResult(result, data); return; }', home)
-        self.assertIn('if (ConsoleHomeActivity.PLAY.equals(action) && g != null) { consoleLeft = false; consoleSkip = true; launch(g); return; }', home)
-        self.assertIn('consoleAtResume();   // VALKRYIE', home)
-        self.assertIn('new Group("Console Home", r("Console Home", "play"), r("Start in Console Home", "play"))', read(JAVA / 'dev/peanuts/ui/SettingsSections.java'))
-        man = read(MAIN / 'AndroidManifest.xml')
-        i = man.index('android:name=".ConsoleHomeActivity"')
-        self.assertIn('android:screenOrientation="sensorLandscape"', man[i:i + 300])
-        self.assertNotIn('android:process', man[i:i + 300])   # the launcher's process: its result goes to MainActivity
-
-    @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
-    def test_console_nav_jvm(self):
-        test = APP / 'src/jvmtest/java/dev/nxnative/android/ConsoleNavJvmTest.java'
-        with tempfile.TemporaryDirectory() as d:
-            c = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', d, str(self.AND / 'ConsoleNav.java'), str(test)], capture_output=True, text=True)
-            self.assertEqual(c.returncode, 0, c.stderr)
-            r = subprocess.run(['java', '-cp', d, 'dev.nxnative.android.ConsoleNavJvmTest'], capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertEqual(r.stdout.strip(), 'ok')
 
 
 class CompatCenter(unittest.TestCase):

@@ -599,18 +599,6 @@ User request: the stutter while loading first.
 - **Also:** the overlay's "CPU now" row lists every cluster (`9232cef0`). The user had asked why it showed 2.0 GHz: that was the six-core A55 cluster, and thread placement was not involved.
 - **On the phone (user report, 2026-12-21):** the GPU button opens the page, every card is filled, and the overlay's CPU now row shows both clusters.
 
-## Console Home (README feature 1, 2026-12-21)
-
-- **What it is:** a full-screen, landscape Home for a controller, in Valkryie's own look. It is not qlaunch: the runtime is HLE.
-- **What it does:** shows a row of covers (favourites, then the last played), with the clock and battery. A plays through MainActivity's own `launch()`. It opens from Settings › App › Console Home, and optionally at the start and after a game.
-- Details: [CONSOLE_HOME.md](CONSOLE_HOME.md).
-- **Checked:**
-  - `tests/valkryie` OK.
-  - `peanuts/tests` the same as HEAD.
-  - `dm/tools/tests` the same as HEAD, except one flaky RomFS test that passes alone.
-  - APK BUILD SUCCESSFUL.
-- **Not verified:** on the phone.
-
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.
