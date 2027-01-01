@@ -37,7 +37,7 @@ peanuts-native/
         there carry their notice in the files themselves (SPDX headers):
         docs/licenses/IN_FILE_NOTICES.txt collects them.
 
-Peanuts Native 0.2.2.1 (igawa6, https://github.com/igawa6/peanuts-native,
+Peanuts Native 0.2.3.1 (bea51f357; igawa6, the base since 2027-01-01, https://github.com/igawa6/peanuts-native,
 GPL-3.0-or-later), at b208b0cc: the on-screen controller, the stats overlay
 and the touch feel in input_map.c, brought in at 69381c2f.
 

@@ -1,132 +1,460 @@
-# Every file under peanuts-native/ that differs from MaliPeanutGPT 5fda9d8b (Community Preview 3.1, the base since 079b1e6e; first 8f398251, ADR 0003). tests/valkryie/test_regressions.py checks that this list
-# matches `git diff --name-status 5fda9d8b^{tree} HEAD:peanuts-native`. origin: valkryie (our change), peanuts-0.2.2.1 (taken from Peanuts Native 0.2.2.1 b208b0cc),
-# valkryie+peanuts-0.2.2.1 (taken and adapted). status: A added, M modified, D deleted. See docs/integration/BOUNDARIES.md
+# Every file under peanuts-native/ that differs from Peanuts Native 0.2.3.1 bea51f357 (the base since 2027-01-01, ADR 0004). tests/valkryie/test_regressions.py checks that this list
+# matches `git diff --name-status bea51f357^{tree} HEAD:peanuts-native`. origin: valkryie (our change), malipeanutgpt (MaliPeanutGPT 5fda9d8b, Community Preview 3.1),
+# valkryie+malipeanutgpt (both). status: A added, M modified, D deleted. See docs/integration/BOUNDARIES.md
 path	status	origin	area	reason
-android/app/build.gradle	M	valkryie	identity	Application ID dev.valkryie.android (0a5202dd), build name and VERSION (8ab614ba, docs/VERSIONING.md); nxNoticeAssets: the notices into assets/notices/ (Licenses and notices, offline (README Phase 8; NOTICE)); Valkryie release: valkryie-native-<version>.apk, no upstream private seeds required (docs/RELEASING.md)
-android/app/src/jvmtest/java/dev/nxnative/android/CompatReportJvmTest.java	A	valkryie	compat	JVM test of CompatReport (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
-android/app/src/jvmtest/java/dev/nxnative/android/DiagnosticsBundleJvmTest.java	A	valkryie	diagnostics	JVM test of DiagnosticsBundle (Export diagnostics (README Phase 8; docs/USER_GUIDE.md))
-android/app/src/jvmtest/java/dev/nxnative/android/GameReportJvmTest.java	A	valkryie	compat	JVM test of GameReport (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
-android/app/src/jvmtest/java/dev/nxnative/android/LogExcerptJvmTest.java	A	valkryie	compat	JVM test of LogExcerpt (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
-android/app/src/jvmtest/java/dev/peanuts/mods/CheatLoaderJvmTest.java	M	valkryie	branding	Pin follows the rebranded string
-android/app/src/jvmtest/java/dev/peanuts/overlay/FrameStatsJvmTest.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/jvmtest/java/dev/peanuts/overlay/ThermalStatusJvmTest.java	A	valkryie	overlay	Phase 6: JVM test of ThermalStatus
-android/app/src/jvmtest/java/dev/peanuts/ui/SettingsSearchJvmTest.java	M	valkryie	compat	Search for "driver" also finds the Mali Compatibility Center row
-android/app/src/jvmtest/java/dev/peanuts/ui/SettingsSectionsJvmTest.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f)
-android/app/src/main/AndroidManifest.xml	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); CompatCenterActivity in the readiness process (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); LicensesActivity (Licenses and notices, offline (README Phase 8; NOTICE))
-android/app/src/main/cpp/nxlaunch.c	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f); Native.vkSystemInfo: the system Vulkan driver read only (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
-android/app/src/main/java/dev/nxnative/android/BananaBackgroundView.java	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/main/java/dev/nxnative/android/CompatCenterActivity.java	A	valkryie	compat	The Mali Compatibility Center page (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); Write a game report (Compatibility database (docs/compatibility/REPORT_FORMAT.md)); copy, share and paste-check with the log excerpt; Export diagnostics (README Phase 8; docs/USER_GUIDE.md)
-android/app/src/main/java/dev/nxnative/android/CompatReport.java	A	valkryie	compat	The center's facts, drawing path, tested devices and report, plain Java (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
-android/app/src/main/java/dev/nxnative/android/ControlsPainter.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/nxnative/android/DiagnosticsBundle.java	A	valkryie	diagnostics	The diagnostics zip (Export diagnostics (README Phase 8; docs/USER_GUIDE.md))
-android/app/src/main/java/dev/nxnative/android/EditorBackdrop.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/nxnative/android/GameActivity.java	M	valkryie	touch+branding	Wiring for the 0.2.2.1 on-screen controller (69381c2f); overlay build tag kept as Prefs.buildTag, not CP3.1's fixed text; Experimental Mali Support notice with a working "Don't show this again" (per GPU, driver and missing items)
-android/app/src/main/java/dev/nxnative/android/GameReport.java	A	valkryie	compat	One game's compatibility report, format 1, and its rules (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
-android/app/src/main/java/dev/nxnative/android/GameSettings.java	M	valkryie	release	Experimental badge on a game's custom GPU driver (docs/EXPERIMENTAL.md)
-android/app/src/main/java/dev/nxnative/android/LicensesActivity.java	A	valkryie	licenses	The offline licenses page (Licenses and notices, offline (README Phase 8; NOTICE))
-android/app/src/main/java/dev/nxnative/android/LogExcerpt.java	A	valkryie	compat	A game log made short to copy beside a report: folder paths hidden, the frame rate read (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
-android/app/src/main/java/dev/nxnative/android/LogProvider.java	M	valkryie	diagnostics	Serves the diagnostics zip by its name only (Export diagnostics (README Phase 8; docs/USER_GUIDE.md))
-android/app/src/main/java/dev/nxnative/android/MainActivity.java	M	valkryie	touch+branding	On-screen controller row (69381c2f); "Valkryie Native" header (8ab614ba); "Points:" in place of "Peanuts cracked:"; GPU button on Home and a Help row (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); Help › Licenses and notices (Licenses and notices, offline (README Phase 8; NOTICE)); Help › Export diagnostics (Export diagnostics (README Phase 8; docs/USER_GUIDE.md)); Experimental badges on Frame generation and a custom GPU driver (docs/EXPERIMENTAL.md)
-android/app/src/main/java/dev/nxnative/android/Native.java	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f); vkSystemInfo (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
-android/app/src/main/java/dev/nxnative/android/PadFocus.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f)
-android/app/src/main/java/dev/nxnative/android/Readiness.java	M	valkryie	compatibility	Placed memory maps a warning, not a failure, on the Mali staging path (Arm or PanVK, no alias: vka_dev.c's rule)
-android/app/src/main/java/dev/nxnative/android/ReadinessActivity.java	M	valkryie	compat	The Vulkan probe shared with the Mali Compatibility Center (loadHost, probe, facts), behaviour unchanged
-android/app/src/main/java/dev/nxnative/android/ScreenMode.java	M	valkryie	performance	EA SPORTS FC 27 Handheld by default on a phone of 12 GB or less (PREFER_HANDHELD_LOW_RAM), from the SM-A076B runs
-android/app/src/main/java/dev/nxnative/android/Skins.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/nxnative/android/StickFloat.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/nxnative/android/TouchColors.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/nxnative/android/TouchControls.java	M	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/nxnative/android/TouchEditor.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/nxnative/android/TouchPage.java	A	valkryie+peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/nxnative/android/TouchSkins.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/nxnative/android/Ui.java	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/nxnative/android/Updater.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/CompanionPage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/PeanutsPrefs.java	M	valkryie	library	Favourite games: a set of title IDs
-android/app/src/main/java/dev/peanuts/amiibo/AmiiboPage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/amiibo/AmiiboSwitch.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/build/BuildLogShare.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/local/LocalStart.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/mods/CheatFile.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/mods/CheatImportUi.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/mods/CheatStatus.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/mods/CheatsPage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/mods/MncfWords.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/overlay/FrameStats.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/overlay/HistogramSpan.java	M	valkryie+peanuts-0.2.2.1	overlay	Peanuts 0.2.2.1 HistogramSpan without Bridge.graphSolid (69381c2f)
-android/app/src/main/java/dev/peanuts/overlay/Hud.java	M	valkryie+peanuts-0.2.2.1	overlay	Peanuts 0.2.2.1 Hud with MaliPeanutGPT power/Mali rows (69381c2f); Phase 6: the Thermal row from Android's thermal status where no zone reads, CPU now for every cluster where the cap does not read (docs/PHASE6_PERFORMANCE_AUDIT.md)
-android/app/src/main/java/dev/peanuts/overlay/HudSettings.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/overlay/IconSpan.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/overlay/PillBg.java	M	peanuts-0.2.2.1	overlay	Stats overlay from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/overlay/RowSpan.java	A	peanuts-0.2.2.1	overlay	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/overlay/ThermalStatus.java	A	valkryie	overlay	Phase 6: the overlay's heat row from PowerManager.getCurrentThermalStatus (read only), for phones whose thermal zones do not read
-android/app/src/main/java/dev/peanuts/touch/Armsx2Import.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/touch/AutoHide.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/touch/Colors.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/touch/ControllerSettings.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/touch/ControlsDoc.java	A	valkryie+peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/touch/Defaults.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/touch/EditorModel.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/touch/GameLayouts.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/touch/LegacyLayout.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/touch/OverlayImport.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/touch/Pnc.java	A	valkryie+peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/touch/Presets.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/touch/SkinZip.java	A	valkryie+peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/ui/AboutData.java	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/main/java/dev/peanuts/ui/AboutPage.java	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba); Points with the Valkryie logo in place of "Peanuts cracked" and its peanut
-android/app/src/main/java/dev/peanuts/ui/AppScreens.java	M	valkryie	compat	The center is a launcher page for the second display; LicensesActivity a page (Licenses and notices, offline (README Phase 8; NOTICE))
-android/app/src/main/java/dev/peanuts/ui/BottomPanel.java	M	valkryie	branding	Second display About: the Valkryie logo and "points" in place of the cracked peanut
-android/app/src/main/java/dev/peanuts/ui/BuildLogUi.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/ui/DeviceStats.java	M	valkryie	overlay	Phase 6: readKHz for the overlay's per-cluster CPU now row (Hud.cpuNowText)
-android/app/src/main/java/dev/peanuts/ui/GameHelp.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/ui/GamePage.java	M	valkryie	library	Add to favourites / Favourite button on the game page
-android/app/src/main/java/dev/peanuts/ui/Library.java	M	valkryie	library	Home puts favourites first and marks their covers
-android/app/src/main/java/dev/peanuts/ui/LibrarySettings.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/ui/LibrarySort.java	M	valkryie	library	favouritesFirst: favourites first in every sort
-android/app/src/main/java/dev/peanuts/ui/PUi.java	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/ui/SettingsHelp.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3); the center's help text (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); Licenses and notices help text (Licenses and notices, offline (README Phase 8; NOTICE)); Export diagnostics help text (Export diagnostics (README Phase 8; docs/USER_GUIDE.md))
-android/app/src/main/java/dev/peanuts/ui/SettingsSections.java	M	valkryie	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3); the center's row in Help › Checks (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); Help › Licenses and notices row (Licenses and notices, offline (README Phase 8; NOTICE)); Help › Export diagnostics row (Export diagnostics (README Phase 8; docs/USER_GUIDE.md))
-android/app/src/main/java/dev/peanuts/ui/SetupPage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/ui/Sheet.java	A	peanuts-0.2.2.1	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f)
-android/app/src/main/java/dev/peanuts/ui/ThemePage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/ui/UpdatePage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/java/dev/peanuts/update/Problem.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
-android/app/src/main/res/drawable/ic_gpu.xml	A	valkryie	compat	Home's GPU button icon, drawn for Valkryie
-android/app/src/main/res/values-night/colors.xml	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/main/res/values/colors.xml	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/drawable-nodpi/ic_mali_launcher_foreground.png	D	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/drawable-nodpi/ic_malipeanutgpt_badge.png	D	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/drawable-nodpi/ic_malipeanutgpt_inapp.png	D	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/drawable-nodpi/ic_valkryie_inapp.png	A	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/drawable-nodpi/ic_valkryie_launcher_foreground.png	A	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/drawable-nodpi/ic_valkryie_launcher_mono.png	A	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/drawable/ic_launcher_foreground.xml	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/drawable/ic_launcher_monochrome.xml	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/mipmap-hdpi/ic_launcher.png	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/mipmap-hdpi/ic_launcher_round.png	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/mipmap-mdpi/ic_launcher.png	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/mipmap-mdpi/ic_launcher_round.png	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/mipmap-xhdpi/ic_launcher.png	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/mipmap-xhdpi/ic_launcher_round.png	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/mipmap-xxhdpi/ic_launcher.png	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/mipmap-xxhdpi/ic_launcher_round.png	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/mipmap-xxxhdpi/ic_launcher.png	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/mipmap-xxxhdpi/ic_launcher_round.png	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/values-night/peanuts_classic_colors.xml	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/values/mali_branding.xml	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-android/app/src/peanuts/res/values/peanuts_classic_colors.xml	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
-dm/host/android/input_android.c	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f)
-dm/host/android/input_android.h	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f)
-dm/host/android/input_map.c	M	peanuts-0.2.2.1	input	Touch feel (input_map) from Peanuts Native 0.2.2.1 (69381c2f)
-dm/host/android/input_map.h	M	peanuts-0.2.2.1	input	Touch feel (input_map) from Peanuts Native 0.2.2.1 (69381c2f)
-dm/host/android/jni_android.c	M	valkryie+peanuts-0.2.2.1	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f)
-dm/host/hle_thread.c	M	valkryie	performance	Busy game threads (>= 30 % of a CPU over 1 s, at most 6) join the ADPF performance hint session (guest_adpf; DM_ADPF_GUEST=0 off)
-dm/host/tests/t_android_input.c	M	peanuts-0.2.2.1	input	Touch feel (input_map) from Peanuts Native 0.2.2.1 (69381c2f)
-dm/peanuts/pack_worker/pack_worker.c	M	valkryie	identity	Application ID support in tools and the pack worker (0a5202dd)
-dm/tools/log_digest.py	M	valkryie	identity	Application ID support in tools and the pack worker (0a5202dd)
-dm/tools/tests/test_android_hud.py	M	valkryie	overlay	HUD test updated for the 0.2.2.1 Hud (69381c2f)
-dm/tools/tests/test_pack_worker_game.py	A	valkryie	identity	Application ID support in tools and the pack worker (0a5202dd)
-peanuts/tests/test_amiibo.py	M	valkryie	branding	Pin follows the rebranded string
-peanuts/tests/test_bottom_screen_peanuts.py	M	valkryie	branding	Pin follows "Points: " (was "Peanuts cracked: ")
-peanuts/tests/test_setup_steps.py	M	valkryie	branding	Pin follows the rebranded string
+.agents/rules/mali.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+.github/ISSUE_TEMPLATE/0_mali_bug_report.yml	A	malipeanutgpt	github	MaliPeanutGPT's issue forms
+.github/ISSUE_TEMPLATE/crash-report.md	A	malipeanutgpt	github	MaliPeanutGPT's issue forms
+.github/ISSUE_TEMPLATE/driver-compatibility.md	A	malipeanutgpt	github	MaliPeanutGPT's issue forms
+.github/ISSUE_TEMPLATE/game-compatibility.md	A	malipeanutgpt	github	MaliPeanutGPT's issue forms
+.github/ISSUE_TEMPLATE/graphical-issue.md	A	malipeanutgpt	github	MaliPeanutGPT's issue forms
+.github/ISSUE_TEMPLATE/performance-power.md	A	malipeanutgpt	github	MaliPeanutGPT's issue forms
+.github/ISSUE_TEMPLATE/settings-ui-bug.md	A	malipeanutgpt	github	MaliPeanutGPT's issue forms
+.gitignore	M	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+AGENTS.md	M	valkryie	docs	MaliPeanutGPT's documents, kept
+BUG_REPORT_TEMPLATE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+CHANGELOG.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+COMMUNITY_PREVIEW_DOCUMENTATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+COMMUNITY_PREVIEW_FINAL_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+COMMUNITY_PREVIEW_RELEASE_NOTES.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+COMPATIBILITY.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+CREDITS.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+DEVELOPMENT_HISTORY_COVERAGE_MATRIX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+FINAL_PUBLIC_MERGE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+GAME_COMPATIBILITY.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+KNOWN_ISSUES.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+OPERATION_CHRONICLE_AUDIT_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+OPERATION_CHRONICLE_FINAL_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+OPERATION_COMPLIANCE_FINAL_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+OPERATION_COMPLIANCE_REMEDIATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+PUBLIC_DOCUMENTATION_UPDATE_MATRIX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+README.md	M	valkryie+malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+RESEARCH_EVIDENCE_INDEX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+ROADMAP.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+TECHNICAL_DEVELOPMENT_CHRONICLE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+UPSTREAM_DIVERGENCES.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+app/NOTICE.md	M	valkryie+malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/build.gradle	M	valkryie	identity	Application ID dev.valkryie.android (0a5202dd), build name and VERSION (8ab614ba, docs/VERSIONING.md); nxNoticeAssets: the notices into assets/notices/ (Licenses and notices, offline (README Phase 8; NOTICE)); Valkryie release: valkryie-native-<version>.apk, no upstream private seeds required (docs/RELEASING.md)
+app/host/CMakeLists.txt	M	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/images/malipeanutgpt-logo.png	A	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/jvmtest/java/dev/peanuts/app/CompatReportJvmTest.java	A	valkryie+malipeanutgpt	compat	JVM test of CompatReport (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
+app/src/jvmtest/java/dev/peanuts/app/DiagnosticsBundleJvmTest.java	A	valkryie+malipeanutgpt	diagnostics	JVM test of DiagnosticsBundle (Export diagnostics (README Phase 8; docs/USER_GUIDE.md))
+app/src/jvmtest/java/dev/peanuts/app/GameReportJvmTest.java	A	valkryie+malipeanutgpt	compat	JVM test of GameReport (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
+app/src/jvmtest/java/dev/peanuts/app/LogExcerptJvmTest.java	A	valkryie	compat	JVM test of LogExcerpt (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
+app/src/jvmtest/java/dev/peanuts/mods/CheatLoaderJvmTest.java	M	valkryie	branding	Pin follows the rebranded string
+app/src/jvmtest/java/dev/peanuts/overlay/ThermalStatusJvmTest.java	A	valkryie	overlay	Phase 6: JVM test of ThermalStatus
+app/src/jvmtest/java/dev/peanuts/ui/SettingsSearchJvmTest.java	M	valkryie	compat	Search for "driver" also finds the Mali Compatibility Center row
+app/src/main/AndroidManifest.xml	M	valkryie+malipeanutgpt	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); CompatCenterActivity in the readiness process (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); LicensesActivity (Licenses and notices, offline (README Phase 8; NOTICE))
+app/src/main/cpp/nxlaunch.c	M	valkryie+malipeanutgpt	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f); Native.vkSystemInfo: the system Vulkan driver read only (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
+app/src/main/java/dev/peanuts/PeanutsPrefs.java	M	valkryie	library	Favourite games: a set of title IDs
+app/src/main/java/dev/peanuts/amiibo/AmiiboPage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/amiibo/AmiiboSwitch.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/app/CompatCenterActivity.java	A	valkryie+malipeanutgpt	compat	The Mali Compatibility Center page (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); Write a game report (Compatibility database (docs/compatibility/REPORT_FORMAT.md)); copy, share and paste-check with the log excerpt; Export diagnostics (README Phase 8; docs/USER_GUIDE.md)
+app/src/main/java/dev/peanuts/app/CompatReport.java	A	valkryie+malipeanutgpt	compat	The center's facts, drawing path, tested devices and report, plain Java (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
+app/src/main/java/dev/peanuts/app/CpuAffinity.java	A	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/app/DiagnosticsBundle.java	A	valkryie+malipeanutgpt	diagnostics	The diagnostics zip (Export diagnostics (README Phase 8; docs/USER_GUIDE.md))
+app/src/main/java/dev/peanuts/app/DriverFetch.java	M	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/app/GameActivity.java	M	valkryie+malipeanutgpt	touch+branding	Wiring for the 0.2.2.1 on-screen controller (69381c2f); overlay build tag kept as Prefs.buildTag, not CP3.1's fixed text; Experimental Mali Support notice with a working "Don't show this again" (per GPU, driver and missing items)
+app/src/main/java/dev/peanuts/app/GamePagePort.java	M	valkryie+malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/app/GameReport.java	A	valkryie+malipeanutgpt	compat	One game's compatibility report, format 1, and its rules (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
+app/src/main/java/dev/peanuts/app/GameSettings.java	M	valkryie+malipeanutgpt	release	Experimental badge on a game's custom GPU driver (docs/EXPERIMENTAL.md)
+app/src/main/java/dev/peanuts/app/LicensesActivity.java	A	valkryie	licenses	The offline licenses page (Licenses and notices, offline (README Phase 8; NOTICE))
+app/src/main/java/dev/peanuts/app/LogExcerpt.java	A	valkryie+malipeanutgpt	compat	A game log made short to copy beside a report: folder paths hidden, the frame rate read (Compatibility database (docs/compatibility/REPORT_FORMAT.md))
+app/src/main/java/dev/peanuts/app/LogProvider.java	M	valkryie	diagnostics	Serves the diagnostics zip by its name only (Export diagnostics (README Phase 8; docs/USER_GUIDE.md))
+app/src/main/java/dev/peanuts/app/MainActivity.java	M	valkryie+malipeanutgpt	touch+branding	On-screen controller row (69381c2f); "Valkryie Native" header (8ab614ba); "Points:" in place of "Peanuts cracked:"; GPU button on Home and a Help row (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); Help › Licenses and notices (Licenses and notices, offline (README Phase 8; NOTICE)); Help › Export diagnostics (Export diagnostics (README Phase 8; docs/USER_GUIDE.md)); Experimental badges on Frame generation and a custom GPU driver (docs/EXPERIMENTAL.md)
+app/src/main/java/dev/peanuts/app/Native.java	M	valkryie+malipeanutgpt	input	nxhost_input_touch2 / nxhost_touch_tune and their JNI (69381c2f); vkSystemInfo (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md))
+app/src/main/java/dev/peanuts/app/Overlay.java	M	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/app/PeanutBackgroundView.java	M	valkryie	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/app/PowerMonitor.java	A	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/app/Prefs.java	M	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/app/Readiness.java	M	valkryie+malipeanutgpt	compatibility	Placed memory maps a warning, not a failure, on the Mali staging path (Arm or PanVK, no alias: vka_dev.c's rule)
+app/src/main/java/dev/peanuts/app/ReadinessActivity.java	M	valkryie	compat	The Vulkan probe shared with the Mali Compatibility Center (loadHost, probe, facts), behaviour unchanged
+app/src/main/java/dev/peanuts/app/RecommendedProfiles.java	A	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/app/SelftestActivity.java	M	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/app/SidePanel.java	M	valkryie+malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/app/Signer.java	M	valkryie	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/app/TouchPage.java	M	valkryie	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/app/Ui.java	M	valkryie+malipeanutgpt	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/app/Updater.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/build/BuildLogShare.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/build/Kits.java	M	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/companion/CompanionPage.java	M	valkryie	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/ingame/Session.java	M	valkryie	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/ingame/SessionCard.java	M	valkryie	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/local/LocalStart.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/mods/CheatFile.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/mods/CheatImportUi.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/mods/CheatStatus.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/mods/CheatsPage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/mods/MncfWords.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/mods/ModShareActivity.java	M	valkryie	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/overlay/Hud.java	M	valkryie+malipeanutgpt	overlay	Peanuts 0.2.2.1 Hud with MaliPeanutGPT power/Mali rows (69381c2f); Phase 6: the Thermal row from Android's thermal status where no zone reads, CPU now for every cluster where the cap does not read (docs/PHASE6_PERFORMANCE_AUDIT.md)
+app/src/main/java/dev/peanuts/overlay/ThermalStatus.java	A	valkryie	overlay	Phase 6: the overlay's heat row from PowerManager.getCurrentThermalStatus (read only), for phones whose thermal zones do not read
+app/src/main/java/dev/peanuts/touch/ControlsDoc.java	M	valkryie	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/touch/Pnc.java	M	valkryie	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/touch/SkinZip.java	M	valkryie	touch	On-screen controller from Peanuts Native 0.2.2.1 (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/ui/AboutData.java	M	valkryie+malipeanutgpt	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
+app/src/main/java/dev/peanuts/ui/AboutPage.java	M	valkryie+malipeanutgpt	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba); Points with the Valkryie logo in place of "Peanuts cracked" and its peanut
+app/src/main/java/dev/peanuts/ui/AppScreens.java	M	valkryie+malipeanutgpt	compat	The center is a launcher page for the second display; LicensesActivity a page (Licenses and notices, offline (README Phase 8; NOTICE))
+app/src/main/java/dev/peanuts/ui/BottomPanel.java	M	valkryie	branding	Second display About: the Valkryie logo and "points" in place of the cracked peanut
+app/src/main/java/dev/peanuts/ui/BuildLogUi.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/ui/DeviceStats.java	M	valkryie	overlay	Phase 6: readKHz for the overlay's per-cluster CPU now row (Hud.cpuNowText)
+app/src/main/java/dev/peanuts/ui/DriverActivity.java	M	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/ui/GameAreas.java	M	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/ui/GameHelp.java	M	valkryie+malipeanutgpt	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/ui/GamePage.java	M	valkryie+malipeanutgpt	library	Add to favourites / Favourite button on the game page
+app/src/main/java/dev/peanuts/ui/Library.java	M	valkryie	library	Home puts favourites first and marks their covers
+app/src/main/java/dev/peanuts/ui/LibrarySettings.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/ui/LibrarySort.java	M	valkryie	library	favouritesFirst: favourites first in every sort
+app/src/main/java/dev/peanuts/ui/MaliDriver.java	M	valkryie+malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/ui/PUi.java	M	valkryie+malipeanutgpt	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/ui/SettingsHelp.java	M	valkryie+malipeanutgpt	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3); the center's help text (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); Licenses and notices help text (Licenses and notices, offline (README Phase 8; NOTICE)); Export diagnostics help text (Export diagnostics (README Phase 8; docs/USER_GUIDE.md))
+app/src/main/java/dev/peanuts/ui/SettingsPage.java	M	valkryie	app	Mali settings, Valkryie features and name on the new launcher
+app/src/main/java/dev/peanuts/ui/SettingsSections.java	M	valkryie+malipeanutgpt	touch	Wiring for the 0.2.2.1 on-screen controller (69381c2f); rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3); the center's row in Help › Checks (Mali Compatibility Center (docs/MALI_COMPAT_CENTER.md)); Help › Licenses and notices row (Licenses and notices, offline (README Phase 8; NOTICE)); Help › Export diagnostics row (Export diagnostics (README Phase 8; docs/USER_GUIDE.md))
+app/src/main/java/dev/peanuts/ui/SetupPage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/ui/ThemePage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/ui/UpdatePage.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/java/dev/peanuts/update/Problem.java	M	valkryie	branding	Rebrand: strings that mean this app say Valkryie Native or "the app" (Phase 3)
+app/src/main/res/drawable-nodpi/ic_valkryie_inapp.png	A	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/drawable-nodpi/ic_valkryie_launcher_foreground.png	A	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/drawable-nodpi/ic_valkryie_launcher_mono.png	A	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/drawable/ic_gpu.xml	A	valkryie+malipeanutgpt	compat	Home's GPU button icon, drawn for Valkryie
+app/src/main/res/drawable/ic_launcher_foreground.xml	M	valkryie+malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/drawable/ic_launcher_monochrome.xml	M	valkryie	branding	Valkryie name, logo and blue theme
+app/src/main/res/mipmap-hdpi/ic_launcher.png	M	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/mipmap-hdpi/ic_launcher_round.png	M	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/mipmap-mdpi/ic_launcher.png	M	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/mipmap-mdpi/ic_launcher_round.png	M	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/mipmap-xhdpi/ic_launcher.png	M	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/mipmap-xhdpi/ic_launcher_round.png	M	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/mipmap-xxhdpi/ic_launcher.png	M	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png	M	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/mipmap-xxxhdpi/ic_launcher.png	M	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png	M	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/values-night/peanuts_classic_colors.xml	M	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/main/res/values/colors.xml	M	valkryie	branding	Valkryie icon, badge, name and blue theme (9730801f, 8ab614ba)
+app/src/main/res/values/peanuts_classic_colors.xml	M	malipeanutgpt	branding	Valkryie name, logo and blue theme
+app/src/ondevice/java/dev/peanuts/app/Job.java	M	malipeanutgpt	app	Mali settings, Valkryie features and name on the new launcher
+engine/gfx/nvn/nvn_dirty.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/nvn/nvn_gpu.h	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/nvn/nvn_pool.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/tests/Makefile	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/tests/t_vk_bc_alias.c	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/tests/t_vk_clip_emu.c	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/astc_ref_dec.c	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/astc_ref_dec.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/astc_spv/astc_4x4.comp	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/astc_spv/astc_4x4_spv.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/astc_spv/astc_sample_test.comp	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/astc_spv/astc_sample_test_spv.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/bcn_spv/bc6.comp	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/bcn_spv/bc6_spv.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/bcn_spv/bc7.comp	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/bcn_spv/bc7_spv.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/bcn_spv/bitextract.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/bcn_spv/rgtc.comp	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/bcn_spv/rgtc.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/bcn_spv/rgtc_spv.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/bcn_spv/s3tc.comp	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/bcn_spv/s3tc_spv.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/selftest/rt_fs_flt.frag	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/selftest/rt_fs_sint.frag	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/selftest/rt_fs_uint.frag	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/selftest/rt_vs_full.vert	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vk_android.h	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka.h	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_astc_gpu.c	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_astc_gpu.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_bc_alias.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_bc_dec.cpp	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_bc_dec.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_bc_gpu.c	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_bc_gpu.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_crumb.c	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_crumb.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_ctl.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_dev.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_draw.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_draw_int.h	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_drawdiag.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_dstate.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_enc.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_exec.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_gbar.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_gprof.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_mem.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_memu.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_present.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_pso.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_readiness.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_resscale.inc	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_selftest.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_selftest_rt_spv.h	A	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_shader.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_spvpatch.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_spvpatch.h	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_t2tpath.h	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_tbuf.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_tex.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_tex_desc.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_tex_fmt.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_tex_gw.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_tex_int.h	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_tex_sync.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_tex_upload.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_tf.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_tf.h	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/gfx/vk_android/vka_worker.c	M	malipeanutgpt	graphics	MaliPeanutGPT's Mali work carried into the split replay files
+engine/host/crash.c	M	malipeanutgpt	host	MaliPeanutGPT's or Valkryie's host changes carried over
+engine/host/hle_codec_video.c	M	malipeanutgpt	host	MaliPeanutGPT's or Valkryie's host changes carried over
+engine/host/hle_fs.c	M	malipeanutgpt	host	MaliPeanutGPT's or Valkryie's host changes carried over
+engine/host/hle_thread.c	M	valkryie+malipeanutgpt	performance	Busy game threads (>= 30 % of a CPU over 1 s, at most 6) join the ADPF performance hint session (guest_adpf; DM_ADPF_GUEST=0 off)
+engine/host/tests/t_android_t2tpath.c	M	malipeanutgpt	host	MaliPeanutGPT's or Valkryie's host changes carried over
+engine/host/tests/t_swkbd.c	M	malipeanutgpt	host	MaliPeanutGPT's or Valkryie's host changes carried over
+engine/peanuts/pack_worker/pack_worker.c	M	valkryie	identity	Application ID support in tools and the pack worker (0a5202dd)
+games/010035F022078000/README.md	M	malipeanutgpt	game-profile	Game notes or profile rows kept
+games/010056B015FE8000/README.md	M	malipeanutgpt	game-profile	Game notes or profile rows kept
+games/0100C49025D3E000/game.tsv	M	valkryie+malipeanutgpt	game-profile	Game notes or profile rows kept
+games/0100F7E00C70E000/README.md	M	malipeanutgpt	game-profile	Game notes or profile rows kept
+games/game.py	M	malipeanutgpt	game-profile	Game notes or profile rows kept
+packer/diagnostics/ic_g15_clip.py	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/diagnostics/ic_g18_depth.cpp	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/diagnostics/ic_g18_fixtures.py	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/diagnostics/ic_g18_run.ps1	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/diagnostics/ic_g18e_build.py	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/diagnostics/ic_g18e_compare.py	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/diagnostics/ic_g18e_logs.py	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/diagnostics/ic_g18e_run.py	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/diagnostics/ic_g18v_audit.py	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/diagnostics/ic_g18v_probe.cpp	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/diagnostics/ic_g18v_run.py	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/diagnostics/test_ic_g15_clip.py	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/log_digest.py	M	valkryie+malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/tests/test_pack_worker_game.py	A	valkryie	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+packer/verify_apk.py	A	malipeanutgpt	packer	MaliPeanutGPT's diagnostics, and the log tools' package name
+peanuts-docs/ARCHITECTURE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/DEVELOPMENT_CHRONICLE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/ENVIRONMENT_VARIABLES.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/ENV_REFERENCE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/FEATURE_STATUS.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/RESEARCH_INDEX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/TEST_METHODOLOGY.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/TEST_RESULTS.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/archive/MALI_PLAN.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/archive/PROJECT_CONTEXT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/images/malipeanutgpt-logo.png	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/BASELINE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/BUILD_GUIDE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/CHANGELOG.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/CODEX_TO_GEMINI_HANDOVER.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/COMMUNITY_PREVIEW_READINESS_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/COMPATIBILITY_LAB.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/CROSS_PROJECT_RESEARCH.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/CURRENT_STATUS.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/DECISIONS.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/ECLIPSE_EXTERNAL_RESEARCH.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/F1A_MALI_CAPABILITY_MATRIX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/F1A_ZEROFG_RESEARCH.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/F1B_PRESENTATION_AUDIT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/F1C_ZEROFG_STANDALONE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_COMBINED_ARCHITECTURE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_FG_BENCHMARK_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_FG_IMPLEMENTATION_PLAN.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_FG_IMPLEMENTATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_FG_KNOWN_ISSUES.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_FLUIDMOTION_BENCHMARK.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_FLUIDMOTION_KNOWN_ISSUES.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_FLUIDMOTION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_FUSION_BENCHMARK.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_GRAPHICS_UNIFICATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_TSR_BENCHMARK.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_TSR_KNOWN_ISSUES.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_TSR_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FIDELITY_TSR_RESEARCH.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/FM_A_MOTION_LATENCY_AUDIT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/GRAPHICS_AUDIT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/GUARDIAN_HOGWARTS_REVERSE_VALIDATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/GUARDIAN_IMPLEMENTATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/GUARDIAN_PROFILE_MIGRATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/GUARDIAN_RECOMMENDATION_PRECEDENCE_AUDIT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/GUARDIAN_REGRESSION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/GUARDIAN_SETTINGS_MAPPING.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/H2A_FINAL_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/H2B_BASELINE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/H2B_FINAL_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_A_BASELINE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_B_ASTC_CRASH_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_E_DEEP_BACKEND_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_F_DIAGNOSTIC_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G10_NOCLIP_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G11B_NINTH_STORE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G11_SUNLIGHT_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G12_CLIP_SEMANTICS_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G13_GUEST_CLIP_STATE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G14_FOUR_DRIVERS_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G15_CLIPPING_EMULATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G16_GUEST_CLIP_RECOVERY_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G17_HLE_CLIP_PROVENANCE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18B_EMULATION_EQUIVALENCE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18C_NATIVE_CONTROL_GUEST_SEMANTICS_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18D_GUEST_REFERENCE_ACQUISITION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18E_EDEN_DIFFERENTIAL_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18F_ANDROID_CAPTURE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18F_ANDROID_HANDOVER_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18F_AUTOMATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18F_CLOSURE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18F_EVIDENCE_MATRIX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18F_GEMINI_INDEPENDENT_REVIEW_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18F_GUEST_CAPTURE_PROPOSAL.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18F_LINUX_CHECKPOINT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18F_RESUME_CHECKPOINT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18GR_0650_PROVENANCE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18GR_FINAL_RESEARCH_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18GR_PIPELINE_TEST_MATRIX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18GR_RENDERING_EQUIVALENCE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18GR_SHADER_INVENTORY.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18V_EVIDENCE_MATRIX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18V_INDEPENDENT_VERIFICATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G18_CLIPPING_EQUIVALENCE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G19A_SPIRV_LOWERING_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G19B_PRODUCTION_INTEGRATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G19_ALL_RUNS_MATRIX.csv	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G19_COMPREHENSIVE_AUDIT_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G19_FINAL_VALIDATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G19_IMPLEMENTATION_PROPOSAL.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G19_RECOMMENDED_SETTINGS.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G19_REMAINING_TESTS.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G1_GRAPHICS_PIPELINE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G2_PIPELINE_IDENTITY_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G3_FINAL_LOCK_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G4_NICHIRIN_BLADE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G5_BLUE_SPIDER_LILY_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G6_BLUE_SPIDER_LILY_ANALYSIS.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G7_SUN_BREATHING_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G8_THIRTEENTH_FORM_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G9B_CLIP_CULL_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_G9_EXTERNAL_ERRATA_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/IC_TEST_MATRIX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10A_ADAPTIVE_BACKEND_DESIGN.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10A_ARCHITECTURE_AUDIT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10A_COMMUNITY_TEST_PLAN.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10A_DRIVER_ERRATA.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10A_FG_READINESS.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10A_GPU_CAPABILITY_MATRIX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10A_IMPLEMENTATION_PLAN.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10A_MEMORY_EFFICIENCY.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10A_MULTI_REPO_RESEARCH.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10B_CUSTOM_DRIVER_RESEARCH.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10B_IMPLEMENTATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10C_ASTC_BENCHMARK_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10C_FRAMEBUFFER_VALIDATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10C_IMPLEMENTATION_PLAN.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10C_IMPLEMENTATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M10U_UPSTREAM_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11A_BASELINE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11B_BCRT_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11C_GBUFFER_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11D_BOTW_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11D_CROSS_GAME_BASELINE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11R_ARCHITECTURE_COMPARISON.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11R_BOTW_FIX_CANDIDATES.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11R_DRIVER_COMPATIBILITY_NOTES.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11R_FRAMEGEN_RESEARCH.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11R_HANDOVER.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11R_OPERATION_4W_CANDIDATES.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11R_RESEARCH_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11R_TECHNIQUE_MATRIX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M11_CLOSEOUT_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M4A_AB_TEST_MATRIX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M4A_BASELINE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M4B_INTEGER_RT_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M4C_UI_TEXTURE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5B_BENCHMARK.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5B_GPU_STALL_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5B_READBACK_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5B_SYNC_CACHE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5B_TEXTURE_REUPLOAD_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5C_BCN_READBACK_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5C_BENCHMARK.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5C_GPU_STALL_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5C_TEXTURE_DIRTY_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5C_TEXTURE_PREPARE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5D_MEMORY_CORRECTNESS_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5D_RESOURCE_LIFETIME_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5D_SELFTEST_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M5E_STABILITY_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6A_BOTTLENECK_RANKING.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6A_OPTIMIZATION_DECISION.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6A_PERFORMANCE_BASELINE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6A_SYNC_HOTSPOTS.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6B_BENCHMARK.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6B_HOST_CACHED_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6C_BENCHMARK.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6C_READBACK_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6D_BENCHMARK.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6D_FINAL_RELEASE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6D_F_FAULT_ISOLATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6D_MEMORY_OWNERSHIP_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6D_R_STABILIZATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6D_V_EXTERNAL_RESEARCH.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6D_V_FINAL_VALIDATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6E_BENCHMARK.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6E_UPLOAD_ATTRIBUTION.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6E_UPLOAD_OPTIMIZATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6F_ARCHITECTURE_ATTRIBUTION.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6F_BENCHMARK.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M6F_OPTIMIZATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M7A_ENV_AUDIT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M7A_MALI_FEATURE_MATRIX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M7A_MERGE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M7A_PREPARATION_AUDIT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M7A_PREPARATION_MIGRATION.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M7A_SHADER_TRANSLATOR_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M7A_UPSTREAM_AUDIT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M7A_VERIFICATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M7B_PERFORMANCE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M7B_PROFILE_AUDIT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M7C_VERIFICATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M8A_DEEP_SCAN_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M8B_BENCHMARK_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M8B_CPU_AFFINITY_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M8B_EXECUTION_PLAN.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M8B_LIGHTING_FLICKER_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M8B_OPTIMIZATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M8B_POWER_TELEMETRY_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M8B_PROFILE_RESTORATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M8B_RESOLUTION_SCALE_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9B4_GEMINI_ARCHITECTURE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9B4_GEMINI_IMPLEMENTATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9B4_GEMINI_VERIFICATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9B4_IMPLEMENTATION_COMPARISON.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9C_ARCHITECTURE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9C_C_ENCODER_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9C_D_EXTENDED_VALIDATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9C_D_INTEGRATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9C_RESEARCH.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9U_INTEGRATION_REPORT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9U_UPSTREAM_AUDIT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9_ARCHITECTURE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9_BCN_RESEARCH.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/M9_IMPLEMENTATION_PLAN.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/MEMORY_AUDIT.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/NEXT_TASK.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/README.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/RELEASE_NOTES.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/ROADMAP.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/STATE.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/TEST_MATRIX.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/mali-port/UPSTREAM_DIFF.md	A	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/reference/advanced_settings.tsv	M	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+peanuts-docs/reference/env_switches.tsv	M	malipeanutgpt	docs	MaliPeanutGPT's documents, kept
+scripts/mali_build.ps1	A	malipeanutgpt	scripts	MaliPeanutGPT's or adapted build scripts
+scripts/mali_diag_install.ps1	A	malipeanutgpt	scripts	MaliPeanutGPT's or adapted build scripts
+scripts/mali_fault_watch.ps1	A	malipeanutgpt	scripts	MaliPeanutGPT's or adapted build scripts
+tests/test_amiibo.py	M	valkryie	tests	Expectations for the changes above
+tests/test_bottom_screen_peanuts.py	M	valkryie	tests	Expectations for the changes above
+tests/test_peanuts_cracked.py	M	malipeanutgpt	tests	Expectations for the changes above
+tests/test_setup_steps.py	M	valkryie	tests	Expectations for the changes above
+tests/test_unoodle.py	M	malipeanutgpt	tests	Expectations for the changes above
+tests/test_upstream_check.py	A	malipeanutgpt	tests	Expectations for the changes above
+third_party/rust-vendor/curve25519-dalek-4.1.3/tests/build_tests.sh	M	malipeanutgpt	third-party	Code MaliPeanutGPT brings (BC decoder)

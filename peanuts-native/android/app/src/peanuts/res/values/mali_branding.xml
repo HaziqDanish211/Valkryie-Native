@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Valkryie: white behind the Valkryie Native "V" logo (was MaliPeanutGPT's black) -->
-    <color name="ic_launcher_background">#FFFFFFFF</color>
-</resources>

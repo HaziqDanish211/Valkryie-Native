@@ -2,7 +2,7 @@ In-file license notices of the third-party code that has no license file of its 
 Written by scripts/check_licenses.py from the files named below: do not edit by hand.
 
 ===============================================================================
-peanuts-native/dm/peanuts/third_party/ankerl/unordered_dense.h
+peanuts-native/third_party/ankerl/unordered_dense.h
 ===============================================================================
 ///////////////////////// ankerl::unordered_dense::{map, set} /////////////////////////
 
@@ -33,7 +33,7 @@ peanuts-native/dm/peanuts/third_party/ankerl/unordered_dense.h
 // SOFTWARE.
 
 ===============================================================================
-peanuts-native/dm/peanuts/third_party/astc/video_core/textures/astc.cpp
+peanuts-native/third_party/astc/video_core/textures/astc.cpp
 ===============================================================================
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
@@ -45,13 +45,13 @@ peanuts-native/dm/peanuts/third_party/astc/video_core/textures/astc.cpp
 // <http://gamma.cs.unc.edu/FasTC/>
 
 ===============================================================================
-peanuts-native/dm/peanuts/third_party/bc_decoder/bc_decoder.h
+peanuts-native/third_party/bc_decoder/bc_decoder.h
 ===============================================================================
 // SPDX-License-Identifier: MPL-2.0
 // Copyright © 2022 Skyline Team and Contributors (https://github.com/skyline-emu/)
 
 ===============================================================================
-peanuts-native/dm/peanuts/third_party/nlohmann/json.hpp
+peanuts-native/third_party/nlohmann/json.hpp
 ===============================================================================
 //     __ _____ _____ _____
 //  __|  |   __|     |   | |  JSON for Modern C++
@@ -71,7 +71,7 @@ peanuts-native/dm/peanuts/third_party/nlohmann/json.hpp
 \****************************************************************************/
 
 ===============================================================================
-peanuts-native/dm/peanuts/third_party/stb/stb_image.h
+peanuts-native/third_party/stb/stb_image.h
 ===============================================================================
 This software is available under 2 licenses -- choose whichever you prefer.
 ------------------------------------------------------------------------------

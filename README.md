@@ -59,7 +59,9 @@ The project will preserve upstream attribution and history wherever practical. I
 
 Valkryie Native started from a **dual-upstream foundation strategy**: both projects below were studied as first-class foundations.
 
-> **Current base (since 2026-12-16, [ADR 0003](docs/decisions/0003-malipeanutgpt-base.md)):** the whole MaliPeanutGPT tree is the base. Valhall Native's graphics were dropped after testing on a Mali device. The on-screen controller and the stats overlay were taken from Peanuts Native 0.2.2.1. Every local change is listed in `docs/integration/local_changes.tsv`.
+> **Current base (since 2027-01-01, [ADR 0004](docs/decisions/0004-peanuts-0231-base.md)):** Peanuts Native 0.2.3.1 with MaliPeanutGPT's Mali work merged in. Not yet tested on the phone; release 0.2.0 is the last one on MaliPeanutGPT's whole tree.
+>
+> **Base until 0.2.0 (since 2026-12-16, [ADR 0003](docs/decisions/0003-malipeanutgpt-base.md)):** the whole MaliPeanutGPT tree is the base. Valhall Native's graphics were dropped after testing on a Mali device. The on-screen controller and the stats overlay were taken from Peanuts Native 0.2.2.1. Every local change is listed in `docs/integration/local_changes.tsv`.
 
 ### 1. Valhall Native
 

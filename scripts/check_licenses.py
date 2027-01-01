@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Valkryie Native's license check (README Phase 8).
 
-- Every directory of peanuts-native/dm/third_party/ and peanuts-native/dm/peanuts/third_party/ has a license file, or is listed in IN_FILE with the file
+- Every directory of peanuts-native/third_party/ has a license file, or is listed in IN_FILE with the file
   whose header carries its notice.
 - docs/licenses/IN_FILE_NOTICES.txt holds those in-file notices word for word (the APK carries it: assets/notices/).
 - NOTICE names the MaliPeanutGPT commit docs/VERSIONING.md pins, and every notice the APK must carry exists.
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PN = ROOT / 'peanuts-native'
-THIRD_PARTY = [PN / 'dm/third_party', PN / 'dm/peanuts/third_party']
+THIRD_PARTY = [PN / 'third_party']
 OUT = ROOT / 'docs/licenses/IN_FILE_NOTICES.txt'
 LICENSE_NAMES = re.compile(r'^(LICEN[CS]E.*|COPYING.*|OFL\.txt|PATENTS)$', re.I)
 
@@ -29,8 +29,8 @@ IN_FILE = {
 }
 
 # What every APK carries in assets/notices/ besides the third-party license files (paths from the repository root)
-BUNDLED = ['LICENSE', 'NOTICE', 'peanuts-native/LICENSE', 'peanuts-native/android/NOTICE.md', 'peanuts-native/dm/third_party/README.md',
-           'peanuts-native/dm/gfx/vk_android/lsfg/LICENSE.md', 'peanuts-native/dm/gfx/vk_android/lsfg/COPYING', 'docs/licenses/IN_FILE_NOTICES.txt']
+BUNDLED = ['LICENSE', 'NOTICE', 'peanuts-native/LICENSE', 'peanuts-native/app/NOTICE.md', 'peanuts-native/third_party/README.md',
+           'peanuts-native/engine/gfx/vk_android/lsfg/LICENSE.md', 'peanuts-native/engine/gfx/vk_android/lsfg/COPYING', 'docs/licenses/IN_FILE_NOTICES.txt']
 
 
 def head_notice(text):
@@ -72,7 +72,7 @@ def in_file_notices():
              'Written by scripts/check_licenses.py from the files named below: do not edit by hand.', '']
     problems = []
     for name, (rel, how) in sorted(IN_FILE.items()):
-        d = PN / 'dm/peanuts/third_party' / name
+        d = PN / 'third_party' / name
         f = d / rel
         if not f.is_file():
             problems.append(f'{f.relative_to(ROOT)}: missing')
@@ -90,6 +90,9 @@ def check():
     for root in THIRD_PARTY:
         for d in sorted(p for p in root.iterdir() if p.is_dir()):
             has = any(LICENSE_NAMES.match(f.name) for f in d.iterdir() if f.is_file())
+            if d.name == 'rust-vendor':   # one crate a folder, each with its own license files
+                problems += [f'{c.relative_to(ROOT)}: no license file' for c in sorted(d.iterdir()) if c.is_dir() and not any(re.match(r'(licen[cs]e|copying|unlicense)', f.name, re.I) for f in c.iterdir())]
+                continue
             if not has and d.name not in IN_FILE:
                 problems.append(f'{d.relative_to(ROOT)}: no license file, and not in IN_FILE')
     for rel in BUNDLED:

@@ -13,7 +13,7 @@ VERSION=$(tr -d ' \n' < VERSION)
 : "${NX_SIGN_STORE:?NX_SIGN_STORE: the release keystore (kept outside the repository)}"
 : "${NX_SIGN_ALIAS:?NX_SIGN_ALIAS: the key alias}"
 : "${NX_SIGN_PASS:?NX_SIGN_PASS: the key password}"
-: "${NX_PACK_STAGE:?NX_PACK_STAGE: the on-device packer stage (peanuts-native/android/ondevice/build.sh)}"
+: "${NX_PACK_STAGE:?NX_PACK_STAGE: the on-device packer stage (peanuts-native/scripts/ondevice-stage.sh)}"
 case "$NX_SIGN_STORE" in "$ROOT"/*) echo "the keystore must live outside the repository" >&2; exit 1 ;; esac
 if [ -n "$(git status --porcelain)" ]; then echo "the tree has changes: commit them first, so the source archive is the APK's source" >&2; exit 1; fi
 python3 -c 'import fontTools' 2>/dev/null || { echo "fontTools is missing: the APK would draw button icons in game text as ? (pip install fonttools)" >&2; exit 1; }
@@ -23,8 +23,8 @@ python3 -m unittest discover -s tests/valkryie
 COMMIT=$(git rev-parse HEAD)
 OUT="$ROOT/dist/$VERSION"
 rm -rf "$OUT"; mkdir -p "$OUT"
-(cd peanuts-native/android/app && ./gradlew --no-daemon apk -PnxApp=peanuts -PnxAppId=valkryie -PnxLabel="Valkryie Native" -PnxRelease=true -PnxPackStage="$NX_PACK_STAGE")
-APK=peanuts-native/android/app/out/valkryie-native-$VERSION.apk
+(cd peanuts-native/app && ./gradlew --no-daemon apk -PnxApp=peanuts -PnxAppId=valkryie -PnxLabel="Valkryie Native" -PnxRelease=true -PnxPackStage="$NX_PACK_STAGE")
+APK=peanuts-native/app/out/valkryie-native-$VERSION.apk
 SDK=${ANDROID_HOME:-$HOME/android-sdk}
 SIGNER=$(ls -d "$SDK"/build-tools/*/apksigner | sort -V | tail -1)
 "$SIGNER" verify "$APK"

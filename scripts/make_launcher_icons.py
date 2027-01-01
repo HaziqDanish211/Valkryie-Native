@@ -3,7 +3,7 @@
 
 Usage: python3 scripts/make_launcher_icons.py [logo.png]   (needs Pillow)
 
-Writes into peanuts-native/android/app/src/peanuts/res/:
+Writes into peanuts-native/app/src/main/res/:
 - drawable-nodpi/ic_valkryie_launcher_foreground.png: the adaptive icon's foreground, 432 px (108 dp at xxxhdpi), with the
   logo's longest side at 56 % (inside the 66 dp safe zone; the background colour is ic_launcher_background in
   values/mali_branding.xml);
@@ -18,7 +18,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
-RES = ROOT / 'peanuts-native/android/app/src/peanuts/res'
+RES = ROOT / 'peanuts-native/app/src/main/res'
 src = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'docs/branding/valkryie-logo.png'
 
 logo = Image.open(src).convert('RGBA')

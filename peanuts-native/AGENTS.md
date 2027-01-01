@@ -1,35 +1,118 @@
-# Notes for agents
+> Valkryie Native: the rules of `../CLAUDE.md` come first. What follows is Peanuts Native's own guide to this tree.
 
-## MaliPeanutGPT (ARM Mali-G925 / Stock System Driver)
+# Peanuts Native: notes for agents
 
-- **Resume here first**: read [docs/mali-port/README.md](docs/mali-port/README.md), [STATE.md](docs/mali-port/STATE.md), [ROADMAP.md](docs/mali-port/ROADMAP.md), and [DECISIONS.md](docs/mali-port/DECISIONS.md) before any code change.
-- **Target**: Xiaomi 15T Pro (Dimensity 9400+, ARM Mali-G925, stock Vulkan driver, no root/SELinux/kernel changes). Preserve Adreno/Turnip compatibility.
-- **Rules**: never fake Vulkan capabilities, skip readiness checks, or silently skip unsupported draws/ops; never assume source matches an external APK without verifying; keep changes reversible (`DM_VK_MALI_STAGING=1` or capability-gated); follow the 10-step milestone workflow one milestone at a time; **explain all manual operations in Vietnamese**.
+Peanuts Native runs Switch games natively on Android. It is not an emulator: the game's own ARM64 code runs on the
+phone's CPU, rewritten only where the phone needs it (`packer/patch_nso.py`). A host answers Horizon's SVCs and the
+SDK's services (`engine/host`), NVN is replayed on Vulkan (`engine/gfx/vk_android`), and the game's shaders are translated on
+the device (`packer`). The app (`app`) builds a game from the player's own dump on the phone. On a
+dual-screen handheld a companion for the game runs on the second screen (`engine/peanuts`, `dev.peanuts`).
 
-## Upstream Banana Native Rules
+The project lives at `github.com/igawa6/peanuts-native`. Pull requests go to `dev`; `main` moves only at a release.
+`CLAUDE.md` links to this file. The contributor guide for people is [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- Banana Native is moceure's Android compatibility layer for Switch 2 titles built on [nxnative](https://github.com/seedds/nxnative): guest ARM64 code runs natively (`dm/tools/patch_nso.py --target android`), host answers SVCs/SDK services (`dm/host`, `android/host`), NVN translates to Vulkan (`dm/gfx/vk_android`), shaders compile ahead of time to SPIR-V (`dm/gfx/tools`). Launcher: `android/app`; packer: `scripts/pack_android.py`. Android internals: [android/README.md](android/README.md); games table: [dm/games/README.md#games](dm/games/README.md#games).
-- Inputs: only user-made console dump folders or `.nup` packages. No keys, Nintendo code, or instructions to obtain games.
-- Where to start:
-  | Task | Read first |
-  |---|---|
-  | Crash, hang, `[RED]`, wrong picture | [`issue_digest.py`](docs/agents/05-debugging.md#players-issues-and-logs), [symptoms.md](docs/agents/symptoms.md), [05-debugging.md](docs/agents/05-debugging.md) |
-  | Phone run, logs, switches, saves | [android/TESTING.md](android/TESTING.md) |
-  | Does not reach frame loop | [03-bringup.md](docs/agents/03-bringup.md), symptom index |
-  | Rendering or shaders | [android/SHADERS.md](android/SHADERS.md), [04-graphics.md](docs/agents/04-graphics.md), [rendering](docs/reference/rendering.md), [shaders](docs/reference/shaders.md), [NVN objects](docs/reference/nvn-objects.md) |
-  | Game profile | `dm/games/<id>/README.md`, [dm/games/README.md](dm/games/README.md) |
-  | Packing, building, GPU drivers | [android/README.md](android/README.md), [docs/development.md](docs/development.md) |
-  | Pre-PR checks | [06-dev-loop.md](docs/agents/06-dev-loop.md) |
-- Record one finding once: per-game facts in `dm/games/<id>/README.md`; general mechanisms in `docs/reference/<subsystem>.md` (then run `python3 dm/tools/docs_symptoms.py`). Never state a game count in this file; `dm/tools/tests/test_docs.py` checks links, anchors, symptom index, and word caps (`AGENTS.md` 1,500; `docs/agents/0*.md` 6,000).
-- Game profiles live in `dm/games/<id>/` (`game.tsv`, shader tables, optional `patches.py`). Set `DM_GAME` / `GAME` / `-PnxGames` explicitly; put per-game values in profiles, not code.
-- Prefer general fixes (Horizon / NVN / Vulkan semantics) over game-specific rules; driver differences key on `driverID` / features, never driver name.
-- Fix root causes (faulting instruction, wrong value, wrong Vulkan/NVN semantics), not symptoms. Use workarounds only when the cause cannot be fixed (guest code or platform/driver limit) or the user asks, and mark them open in comments and docs.
-- Per-build addresses/cuts key on NSO `build_id` (`patches.py`, `dm/tools/sdk_patches.py`, `dm_main_build()`); carry addresses across builds with `dm/tools/nso_fnmap.py` and disassembly, or opt into `MATCH_CUTS` per [Function-matched cuts](docs/reference/rewriter.md#function-matched-cuts-for-unregistered-builds).
-- User scripts live in `scripts/` (non-zero exit on error); agent tools stay in `dm/`.
-- Game dumps, work folders (`<dump>/<id>-work`), packs, venvs, and captures stay outside this repository; never commit local paths, serials, private repos, emails, or internal IPs.
-- English in code, comments, logs, and docs (except user-facing Vietnamese explanations). `[RED] ` prefixes red log lines; CJK match strings use byte escapes.
-- Shader chain version is `DMSH_CHAIN` (`dm/gfx/nvn/dmsh_chain.h`); Android adds `DMSH_VK_CHAIN` / `DMSH_VK_ABI` (`dm/gfx/nvn/dmsh_chain_vk.h`). After changing chain files: (1) run `dmsh_chain.py --header` and `vk_android_build.py --header` and commit updated headers; (2) rebuild shaders into game-specific output dirs; (3) rebuild host and APK. Translator: `dm/gfx/tools/dmsh_xlate_bin` matching `dmsh_chain.lock`.
-- Verification ([06-dev-loop.md](docs/agents/06-dev-loop.md#checking-a-change-for-android)): host unit tests (`make -C dm/host/tests GAME=<id> run`), `dm/gfx/tests`, Python tests (`dm/tools/tests`), then short phone runs on test app only (never overwrite user saves; force-stop after test).
-- Mac/iOS builds are upstream's; Android work does not need to build/test them.
-- Pull requests bring source only (no binaries, drivers, `dmsh_chain.lock`, chain headers, or `dm/third_party/` edits). Review with [07-pr-review.md](docs/agents/07-pr-review.md) and `dm/tools/pr_risk.py` before merge.
-- Commit only when asked, with this checkout's git identity.
+## The repository
+
+| Folder | What it holds |
+|---|---|
+| `app/src/main/java/dev/peanuts/app/` | the app's core: launcher, game activity, settings shell, the packer bridge |
+| `app/src/main/java/dev/peanuts/<feature>/` | one package per feature: `build`, `local`, `online`, `ui` and the others |
+| `app/src/main/res/` | every resource of the app and its look |
+| `app/host`, `packer/android` | the game process's Android side, and the packer that runs on the phone |
+| `engine/host` | the host core: loader, memory, SVCs, HLE services |
+| `engine/gfx` | NVN on Vulkan, and the shader chain |
+| `engine/peanuts` | the companion runtime, the importer, Peanuts Local, runtime profiles, shader reuse, the pack worker |
+| `games/<title ID>/` | each game's profile and its note; [games/README.md](games/README.md) has the keys and the games table |
+| `packer` | the tools a build, a script or the phone runs, with the tool tests (`packer/tests`); `packer/formats` holds the shader split's container readers (`ssr_<name>.py`) |
+| `tools/` | dev and diagnostic tools run by hand (`sdis.py`, `gpuprof.py`, `lint_python.py`); no Android build and no phone uses them |
+| `engine/mods`, `third_party` | mod libraries; vendored code |
+| `kits/` | the notes of every build kit and mod kit, the signing key's public half, and `kits/tables` ([tables.md](peanuts-docs/development/tables.md)) |
+| `release/` | the lists a release is made from: games, release titles, contributors, seed checksums, gate numbers |
+| `scripts/` | every script a person runs: the PC packer (`peanuts-packer.*`), `pr_ready.py`, `check-publish.sh`, `kits.py` |
+| `tests/` | the repository's tests; `packer/tests` and `engine/host/tests` stay beside their code |
+| `peanuts-docs/` | every doc: `players/`, `multiplayer/`, `development/`, `reference/`, `agents/`, `project/` |
+
+`peanuts-docs/project/status-log.md` is the status log: what was built and checked, by date. `VERSION` is the app's version.
+
+## Where to start
+
+| Task | Read first |
+|---|---|
+| A crash, a hang, a `[RED]` line, a wrong picture, a player's issue | `python3 packer/log_digest.py <log>`, then [the symptom index](peanuts-docs/agents/symptoms.md): search it for the text of the log. It leads to the [reference](peanuts-docs/reference/README.md) entry and the games it was found on |
+| A run on the phone, its log, switches, saves | [TESTING.md](peanuts-docs/development/android/TESTING.md) |
+| A game that does not reach its frame loop | [03-bringup.md](peanuts-docs/agents/03-bringup.md), then the symptom index |
+| Rendering or shaders | [SHADERS.md](peanuts-docs/development/android/SHADERS.md), [04-graphics.md](peanuts-docs/agents/04-graphics.md) |
+| One game, or a change to its profile | its note `games/<title ID>/README.md`, then [games/README.md](games/README.md) |
+| A new game | [NEW-GAME.md](peanuts-docs/development/NEW-GAME.md), and [08-new-game-pr.md](peanuts-docs/agents/08-new-game-pr.md) before the pull request |
+| The app, packing, GPU drivers | [app/README.md](app/README.md) |
+| Checking a change | [06-dev-loop.md](peanuts-docs/agents/06-dev-loop.md#checking-a-change-for-android) |
+| Reviewing a pull request | [07-pr-review.md](peanuts-docs/agents/07-pr-review.md) |
+
+## Rules
+
+- **Only the player's own games.** The app takes a dump, keys and firmware from the player's own console; the
+  repository holds none. Add nothing that asks for keys or games or says where to get them. Game files, keys, `.nup` files, packs, shader libraries and anything extracted from a game
+  never go into a commit, an issue, a pull request or a chat; they stay in the game's work folder, outside the
+  repository.
+- **Find the cause, fix it there.** Find the faulting instruction, the value that went wrong and who wrote it, and the
+  Horizon, NVN or Vulkan rule the host breaks. A stub, a skipped call, a clamp, a retry, a longer timeout or a key
+  that turns a feature off is a workaround. Use one only when the cause cannot be fixed where it lies (the game's own
+  code, a driver limit), and say so in the comment and the game note.
+- **One rule for every game first.** Look for a change that holds for every game (Horizon, NVN or Vulkan semantics,
+  what the binary or its SDK version show). A per-game rule (a profile key, a rewriter cut,
+  a build-ID gate) only when nothing general can do it. Per-game values live in the profile, never as a title-ID
+  branch in shared code. Driver differences key on what the driver reports (`driverID`, features), never its name.
+  Speed, power, heat and memory count as much as correctness.
+- **A profile change and an engine change never share a pull request.** The engine change lands first, off by
+  default or behind a switch; the profile that takes it follows. A new default of a `DM_VK_*` switch that can change
+  a game's look or timing ships as a default gate
+  ([Default gates](peanuts-docs/development/development.md#default-gates)).
+- **Per-build knowledge is keyed by the NSO build ID**: rewriter cuts and gates in the profile's `patches.py`, the
+  SDK's in `packer/sdk_patches.tsv`, host code that uses fixed addresses checks `module_t.build_id`. A fixed address
+  never runs on a build it was not found in: carry it over with `tools/nso_fnmap.py` and check it by disassembly.
+- **The shader chain is one chain.** `DMSH_VK_CHAIN` (`engine/gfx/nvn/dmsh_chain_vk.h`) covers `DMSH_CHAIN`, so a change
+  to any `packer/dmsh_*` or `vk_android_*` file makes every phone translate every game again. Never touch one
+  without the procedure in [shader-chain.md](peanuts-docs/development/shader-chain.md): regenerate
+  with `--header`, then byte-compare a known game's library. Check `python3 packer/vk_android_build.py --digest` before and after any
+  change that could reach the chain.
+- **Some old names stay on purpose.** The application IDs `dev.nxnative.android[.<app>]` (updates, saves and
+  permissions depend on them), the aliases `dev.nxnative.android.MainActivity` and `.FrontendLaunch` (the launcher
+  icon and pinned shortcuts), preference keys such as `bananas_popped`, the `DM_*` switches, the kit entry prefix
+  `dm/games/` (<!-- kit format -->published kits keep it), and the native library names `libnx*`. Do not rename them.
+- **Our code calls our code directly.** No new `Class.forName` or class-name strings between the app's own packages:
+  the compiler then catches a rename.
+- **Where a finding goes, once.** A fact about one game goes in its note, in its section, marked current or
+  resolved. A general mechanism gets an entry in `peanuts-docs/reference/<subsystem>.md` (Symptom, Cause, Fix, Found
+  on), then `python3 packer/docs_symptoms.py`. A new game takes its profile and its note (the games table is
+  generated). Link findings; do not repeat them. A new doc goes into its section of `peanuts-docs/`
+  ([STYLE.md](peanuts-docs/STYLE.md)).
+- **Scripts a person runs** live in `scripts/` and exit non-zero on an error; tools that a build or a script calls
+  live in `packer`, dev and diagnostic tools in `tools/`.
+- **English everywhere**: docs, comments, log lines, script output, the app's text. A log line for something
+  unimplemented or wrong starts with `[RED] `. Text that must match a game's own non-ASCII data is written as escapes.
+- **No private data** in a committed file: no local paths, device serials, LAN or adb addresses, personal e-mail
+  addresses. Use placeholders such as `<work dir>` and `<device ip>`.
+
+## Checking a change
+
+- The tests: `python3 -m unittest discover -s tests`, `DM_GAME=<title ID> python3 -m unittest discover -s packer/tests`
+  (it runs the app's JVM tests and the docs check), and for host code `make -C engine/host/tests GAME=<title ID> build/t_<name>`, then run it.
+- Phone runs use a test app, never the release app `dev.nxnative.android.peanuts` and never a player's own install.
+  About 20 s of play past the level load is enough ([Fast test runs](peanuts-docs/development/android/TESTING.md#fast-test-runs)).
+  Run the system driver and a Turnip driver. Use a copied save, never the only one
+  ([Saves](peanuts-docs/development/android/TESTING.md#saves)).
+- Symbolicate a native crash before proposing a fix: `llvm-addr2line -f -C -e <unstripped libnxhost_<title ID>.so>
+  <pc offset>`, from the exact build that wrote the log. The companion and `engine/peanuts` are linked into the host.
+- Say what ran, on which device and driver, with numbers for speed, memory or heat, and what was not checked.
+
+## Pull requests and commits
+
+- One concern per branch, based on `dev` and rebased on it, never merged in. Open an issue first for a change over
+  about 1,000 lines or a new device class.
+- Source only: no binaries, no `.so`, APK, GPU driver, shader library or pack, no `dmsh_chain.lock` or chain header,
+  nothing under `third_party/` (a vendored change is a documented version bump).
+- `python3 scripts/pr_ready.py` before a pull request; it exits 1 on what gets one sent back. `sh scripts/check-publish.sh`
+  must print "clean" before any push. Run `sh scripts/install-hooks.sh` once in every clone.
+- No AI attribution: no AI tool or vendor as author, committer, trailer or "Generated with" line. The author is the
+  person who submits the change, on their `users.noreply.github.com` address.
+- Commit and push only when asked.

@@ -644,6 +644,19 @@ User request: the stutter while loading first.
   - `dm/tools/tests`: 1726 tests, 37 failures and 212 errors, the same set as the baseline.
 - **Not done:**
 
+## Base moved to Peanuts Native 0.2.3.1 (2027-01-01, in progress)
+
+- [x] The tree is Peanuts Native 0.2.3.1 with MaliPeanutGPT's Mali work and Valkryie's features merged in (ADR 0004). Version 0.3.0.
+- [x] On-device packer stage rebuilt from this tree; APK with the real stage: BUILD SUCCESSFUL.
+- [x] `make -C engine/host/tests GAME=0100C49025D3E000 run` and `engine/gfx/tests`: exit 0. `tests/valkryie`: see the commit.
+- [x] Found and fixed on the way: FC 27's handheld default on phones of 12 GB or less (now `screen_mode low_ram` in its game.tsv); build kits looked up by our version
+  instead of the base's (`NX_BASE_VERSION`); frame generation settings nothing read any more (removed).
+- [ ] **FC 27 on the SM-A076B: not tested.** Black kits happened with an earlier merge of this kind (ADR 0003).
+- Known failing upstream Python tests (21 of 571 files at the last full run). They check upstream's own name, page lists, documents and settings tables, which the Mali and
+  Valkryie additions change, or cut single functions out of files the Mali work changed (`test_vk_android_vwin`, `test_vk_present_deadline`, `test_vk_vertex_default`,
+  `test_vka_write_region`: these do not compile alone, so they check nothing here). `test_pack_android_package_stamp` and `test_upstream_check` fail in clean upstream too on this machine.
+- The Advanced page's table has no rows for 57 of MaliPeanutGPT's switches (`test_android_advanced`).
+
 ## Outstanding incompatibilities and gaps
 
 1. Peanuts maintainer scripts that use `git rev-parse --show-toplevel` need a wrapper or a recorded local patch.

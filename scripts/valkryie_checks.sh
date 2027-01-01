@@ -13,14 +13,14 @@ echo "== Valkryie regression checks (tests/valkryie)"
 
 [ "${1:-}" = "--quick" ] && exit 0
 
-echo "== Theme colours and contrast (peanuts-native/peanuts/tests/test_themes.py)"
-(cd peanuts-native && "$PY" -m unittest peanuts.tests.test_themes)
+echo "== Theme colours and contrast (peanuts-native/tests/test_themes.py)"
+(cd peanuts-native && "$PY" -m unittest tests.test_themes)
 
-echo "== Native input: touch feel and layouts (peanuts-native/dm/host/tests t_android_input)"
+echo "== Native input: touch feel and layouts (peanuts-native/engine/host/tests t_android_input)"
 if command -v clang >/dev/null && command -v make >/dev/null; then
     OUT="$(mktemp -d)"
     trap 'rm -rf "$OUT"' EXIT
-    make -s -C peanuts-native/dm/host/tests B="$OUT" "$OUT/t_android_input"
+    make -s -C peanuts-native/engine/host/tests B="$OUT" "$OUT/t_android_input"
     "$OUT/t_android_input"
 else
     echo "skipped: clang or make is missing" >&2

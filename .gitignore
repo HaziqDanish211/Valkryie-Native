@@ -2,3 +2,8 @@ __pycache__/
 
 # release output (scripts/build_release.sh)
 /dist/
+
+# build leftovers of the folder layout before the 0.2.3.1 base (nothing tracked is there any more)
+/peanuts-native/android/
+/peanuts-native/dm/
+/peanuts-native/peanuts/

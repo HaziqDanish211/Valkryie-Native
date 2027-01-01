@@ -2,7 +2,12 @@
 
 Last updated: 2026-12-20 (MaliPeanutGPT updated to Community Preview 3.1; base chosen in [ADR 0003](../decisions/0003-malipeanutgpt-base.md))
 
-## Current base (since `079b1e6e`)
+## Current base (since 2027-01-01)
+
+`peanuts-native/` is **Peanuts Native 0.2.3.1 `bea51f357`** with MaliPeanutGPT CP3.1's Mali work merged in: [ADR 0004](../decisions/0004-peanuts-0231-base.md).
+Its history is the merge's second parent.
+
+## Previous base (`079b1e6e`, until 0.2.0)
 
 **Updated 2026-12-20:** `peanuts-native/` is MaliPeanutGPT **`5fda9d8bed6d`** (Community Preview 3.1, tag `community-preview-3.1-src-5fda9d8b`, branch `upstream-021-integration`), merged by `079b1e6e` with `git merge -X subtree=peanuts-native` (`git subtree` is not installed here). It is 6 commits on top of `8f398251`; no conflict, and the Valkryie local-change set is the same. Verify: `git diff --name-status 5fda9d8b^{tree} HEAD:peanuts-native` matches `local_changes.tsv` (checked by `tests/valkryie`). The text below describes the first import.
 

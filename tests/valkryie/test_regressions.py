@@ -1,11 +1,11 @@
-"""Valkryie Native's regression checks: what this project changed on top of its MaliPeanutGPT base (ADR 0003) and must keep.
+"""Valkryie Native's regression checks: what this project changed on top of its Peanuts Native base (ADR 0004) and must keep.
 
 Run from the repository root:  python3 -m unittest discover -s tests/valkryie -v   (or scripts/valkryie_checks.sh, which also builds and runs the native
-input test). Standard library only; the git checks need the full history (the MaliPeanutGPT commit 5fda9d8b is a parent of 079b1e6e) and are skipped
+input test). Standard library only; the git checks need the full history (the Peanuts Native commit bea51f357 is a parent of the base's merge) and are skipped
 in a shallow clone.
 
 What they guard:
-- Boundaries: MaliPeanutGPT's graphics (dm/gfx) are byte-for-byte its own, and every other file that differs from it is listed in
+- Boundaries: MaliPeanutGPT's Mali work in the graphics (engine/gfx) is there, and every file that differs from Peanuts Native is listed in
   docs/integration/local_changes.tsv with its origin and reason.
 - Identity: application ID dev.valkryie.android, label "Valkryie Native", build name "Valkryie-Native-<VERSION>", the VERSION file.
 - Branding: launcher and in-app icons are Valkryie's, MaliPeanutGPT's pictures are gone, the app's colours are the logo's blues.
@@ -29,11 +29,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 PN = ROOT / 'peanuts-native'
-APP = PN / 'android/app'
+APP = PN / 'app'
 MAIN = APP / 'src/main'
 JAVA = MAIN / 'java'
-RES_P = APP / 'src/peanuts/res'
-MPG_BASE = '5fda9d8b'   # MaliPeanutGPT Community Preview 3.1, the base since 079b1e6e; first 8f398251 (docs/decisions/0003-malipeanutgpt-base.md)
+RES_P = MAIN / 'res'
+PN_BASE = 'bea51f357'   # Peanuts Native 0.2.3.1, the base since 2027-01-01 (docs/decisions/0004-peanuts-0231-base.md)
+MPG = '5fda9d8b'   # MaliPeanutGPT Community Preview 3.1: where the Mali work in engine/gfx comes from
 
 
 def read(p):
@@ -45,30 +46,37 @@ def git(*a):
 
 
 def have_base():
-    return git('cat-file', '-e', MPG_BASE + '^{commit}').returncode == 0
+    return git('cat-file', '-e', PN_BASE + '^{commit}').returncode == 0
 
 
-@unittest.skipUnless(have_base(), 'needs the full history (MaliPeanutGPT ' + MPG_BASE + ')')
+@unittest.skipUnless(have_base(), 'needs the full history (Peanuts Native ' + PN_BASE + ')')
 class Boundaries(unittest.TestCase):
     def changed(self):
-        r = git('diff', '--name-status', MPG_BASE + '^{tree}', 'HEAD:peanuts-native')
+        r = git('diff', '--name-status', PN_BASE + '^{tree}', 'HEAD:peanuts-native')
         self.assertEqual(r.returncode, 0, r.stderr)
         return {l.split('\t', 1)[1]: l.split('\t', 1)[0] for l in r.stdout.splitlines() if l}
 
-    def test_graphics_are_maliPeanutGPTs(self):
-        """dm/gfx (the NVN → Vulkan replay, the Mali paths) is MaliPeanutGPT's tree as committed: the user's FC 27 result depends on it"""
-        base = git('rev-parse', MPG_BASE + ':dm/gfx').stdout.strip()
-        head = git('rev-parse', 'HEAD:peanuts-native/dm/gfx').stdout.strip()
-        self.assertTrue(base)
-        self.assertEqual(head, base, 'peanuts-native/dm/gfx differs from MaliPeanutGPT ' + MPG_BASE + ': a graphics change needs a decision (ADR) first')
+    def test_mali_paths_survive(self):
+        """MaliPeanutGPT's Mali work in engine/gfx: the user's FC 27 result depends on it"""
+        g = PN / 'engine/gfx/vk_android'
+        code = ''.join(read(f) for f in sorted(g.iterdir()) if f.suffix in ('.c', '.h', '.inc', '.cpp'))
+        for s in ('mali_staging', 'DM_VK_MALI_BC_DECODE', 'DM_VK_MALI_BC_ALIAS', 'DM_VK_MALI_TEX_OUTPUT', 'DM_VK_MALI_PASS_DUP_NULL', 'DM_VK_MALI_CLIP_EMU', 'DM_VK_MALI_POLICY',
+                  'DM_VK_TBUF_GW', 'DM_VK_MALI_TBUF_ATOMIC_SSBO', 'DM_VK_SR_MODE', 'DM_VK_MALI_MEM_PRUNE', 'DM_VK_DISPATCH_ORDER'):
+            self.assertIn(s, code)
+
+    def test_no_switch_without_a_reader(self):
+        """Every DM_VK switch the launcher's Mali settings send is read by the engine: a setting must do something (DM_VK_BAR_SPLIT: a game option the launcher itself turns into DM_VK_BAR_KEEP)"""
+        sent = set(re.findall(r'"(DM_(?:VK|FG|ZEROFG)_[A-Z0-9_]+)', read(JAVA / 'dev/peanuts/app/GameActivity.java') + read(JAVA / 'dev/peanuts/app/GameSettings.java') + read(JAVA / 'dev/peanuts/app/Prefs.java')))
+        code = ''.join(read(f) for d in ('engine', 'app/src/main/cpp') for f in (PN / d).rglob('*') if f.suffix in ('.c', '.h', '.inc', '.cpp'))
+        self.assertEqual(sorted(s for s in sent if s not in code and s != 'DM_VK_BAR_SPLIT'), [])
 
     def test_every_local_change_is_listed(self):
-        """Committed files that differ from MaliPeanutGPT, each in docs/integration/local_changes.tsv with the same status (uncommitted work is not seen)"""
+        """Committed files that differ from Peanuts Native, each in docs/integration/local_changes.tsv with the same status (uncommitted work is not seen)"""
         rows = [l.split('\t') for l in read(ROOT / 'docs/integration/local_changes.tsv').splitlines() if l and not l.startswith('#')][1:]
         listed = {r[0]: r[1] for r in rows}
         for r in rows:
             self.assertEqual(len(r), 5, r)
-            self.assertIn(r[2], ('valkryie', 'peanuts-0.2.2.1', 'valkryie+peanuts-0.2.2.1'), r)
+            self.assertIn(r[2], ('valkryie', 'malipeanutgpt', 'valkryie+malipeanutgpt'), r)
             self.assertTrue(r[4].strip(), r)
         self.assertEqual(self.changed(), listed, 'update docs/integration/local_changes.tsv (path, status, origin, area, reason)')
 
@@ -83,19 +91,19 @@ class Identity(unittest.TestCase):
         v = read(ROOT / 'VERSION').strip()
         self.assertRegex(v, r'^\d+\.\d+\.\d+$', 'VERSION is X.Y.Z (docs/VERSIONING.md)')
         g = read(APP / 'build.gradle')
-        self.assertIn("file('../../../VERSION')", g)
+        self.assertIn("file('../../VERSION')", g)
         self.assertIn('"Valkryie-Native-${peanutsVersion}"', g)
         self.assertIn('def peanutsVersion = nxVersion', g)
 
     def test_tools_know_the_package(self):
-        self.assertIn(r'dev\.valkryie\.android', read(PN / 'dm/tools/log_digest.py'))
+        self.assertIn(r'dev\.valkryie\.android', read(PN / 'packer/log_digest.py'))
 
 
 class Branding(unittest.TestCase):
     def test_launcher_icon(self):
         self.assertIn('@drawable/ic_valkryie_launcher_foreground', read(RES_P / 'drawable/ic_launcher_foreground.xml'))
         self.assertIn('@drawable/ic_valkryie_launcher_mono', read(RES_P / 'drawable/ic_launcher_monochrome.xml'))
-        self.assertIn('#FFFFFFFF', read(RES_P / 'values/mali_branding.xml'))
+        self.assertIn('#FFFFFFFF', read(RES_P / 'values/colors.xml'))
         for n in ('ic_valkryie_launcher_foreground', 'ic_valkryie_launcher_mono', 'ic_valkryie_inapp'):
             self.assertTrue((RES_P / 'drawable-nodpi' / (n + '.png')).is_file(), n)
         self.assertTrue((ROOT / 'docs/branding/valkryie-logo.png').is_file())
@@ -105,49 +113,49 @@ class Branding(unittest.TestCase):
         self.assertEqual(left, [])
 
     def test_in_app_names(self):
-        for f in (JAVA / 'dev/nxnative/android/Ui.java', JAVA / 'dev/peanuts/ui/PUi.java'):
+        for f in (JAVA / 'dev/peanuts/app/Ui.java', JAVA / 'dev/peanuts/ui/PUi.java'):
             self.assertIn('R.drawable.ic_valkryie_inapp', read(f), f.name)
-        self.assertIn('"Valkryie Native"', read(JAVA / 'dev/nxnative/android/MainActivity.java'))
+        self.assertIn('"Valkryie Native"', read(JAVA / 'dev/peanuts/app/MainActivity.java'))
         about = read(JAVA / 'dev/peanuts/ui/AboutPage.java')
         self.assertIn('"Valkryie Native"', about)
-        self.assertIn('built on MaliPeanutGPT', about)   # the base stays credited
+        self.assertIn('built on Peanuts Native, with the ARM Mali work of MaliPeanutGPT', about)   # the base stays credited
         data = read(JAVA / 'dev/peanuts/ui/AboutData.java')
         self.assertIn('HaziqDanish211/Valkryie-Native', data)
         self.assertIn('{"MaliPeanutGPT", "Lydang"', data)
 
     def test_no_peanuts_name_for_this_app(self):
         """Phase 3 rebrand: setup, update, logs and About name this app Valkryie Native; About's tile is the Valkryie logo, not the cracked peanut"""
-        for f, s in (('dev/peanuts/ui/SetupPage.java', '"Setting up Valkryie Native"'), ('dev/peanuts/ui/UpdatePage.java', '"Valkryie Native " + BuildConfig.VERSION_NAME'),
+        for f, s in (('dev/peanuts/ui/SetupPage.java', '"Setting up Valkryie Native"'), ('dev/peanuts/ui/UpdatePage.java', '"Valkryie Native " + dev.peanuts.update.Shown.version(BuildConfig.VERSION_NAME)'),
                      ('dev/peanuts/update/Problem.java', '"This is not Valkryie Native"'), ('dev/peanuts/build/BuildLogShare.java', '"Valkryie Native build log of "'),
                      ('dev/peanuts/ui/BottomPanel.java', 'AboutPage.logo(c)'), ('dev/peanuts/ui/AboutPage.java', 'R.drawable.ic_valkryie_inapp')):
             self.assertIn(s, read(JAVA / f), f)
-        for f in ('dev/peanuts/ui/AboutPage.java', 'dev/peanuts/ui/BottomPanel.java', 'dev/peanuts/ui/SetupPage.java', 'dev/peanuts/ui/UpdatePage.java', 'dev/nxnative/android/Updater.java'):
+        for f in ('dev/peanuts/ui/AboutPage.java', 'dev/peanuts/ui/BottomPanel.java', 'dev/peanuts/ui/SetupPage.java', 'dev/peanuts/ui/UpdatePage.java', 'dev/peanuts/app/Updater.java'):
             code = re.sub(r'(?m)(^\s*(/\*\*|\*|//).*$|\s//\s.*$)', '', read(JAVA / f))   # the code without its comments
             self.assertNotIn('new CrackedPeanut(', code, f)
             self.assertNotIn('"Peanuts cracked', code, f)
-            names = [m for m in re.findall(r'"[^"]*Peanuts Native[^"]*"', code) if 'fork of Peanuts Native' not in m]   # the credit line stays
+            names = [m for m in re.findall(r'"[^"]*Peanuts Native[^"]*"', code) if 'fork of Peanuts Native' not in m and 'built on Peanuts Native' not in m]   # the credit line stays
             self.assertEqual(names, [], f)
 
     def test_mali_notice_can_be_hidden(self):
         """The Experimental Mali Support notice has a working "Don't show this again", per GPU, driver and missing items (it stopped every start)"""
-        g = read(JAVA / 'dev/nxnative/android/GameActivity.java')
+        g = read(JAVA / 'dev/peanuts/app/GameActivity.java')
         self.assertIn('Prefs.gameKey("mali_notice_seen", id)', g)
         self.assertIn('String maliSeen = warnKey(f, fails);', g)
         self.assertIn('if (again != null && again.isChecked() && seenKey != null) Prefs.of(this).edit().putString(seenKey, seenValue).apply();', g)
 
     def test_blue_theme(self):
-        """The logo's blues, day and night, in Banana's colours and their Classic copies (peanuts/tests/test_themes.py checks contrast and that the copies match)"""
+        """The logo's blues, day and night, in the Classic theme (peanuts-native/tests/test_themes.py checks contrast)"""
         for q, bg, btn in (('values', '#FFEAF2FF', '#FF4FA8FF'), ('values-night', '#FF0A1220', '#FF4FA8FF')):
-            c = read(MAIN / 'res' / q / 'colors.xml')
-            self.assertIn('<color name="bn_bg">%s</color>' % bg, c, q)
-            self.assertIn('<color name="bn_banana">%s</color>' % btn, c, q)
-        self.assertIn('PorterDuffColorFilter', read(JAVA / 'dev/nxnative/android/BananaBackgroundView.java'))
+            c = read(MAIN / 'res' / q / 'peanuts_classic_colors.xml')
+            self.assertIn('<color name="pn_classic_bg">%s</color>' % bg, c, q)
+            self.assertIn('<color name="pn_classic_primary">%s</color>' % btn, c, q)
+        self.assertIn('PorterDuffColorFilter', read(JAVA / 'dev/peanuts/app/PeanutBackgroundView.java'))
 
 
 class Performance(unittest.TestCase):
     def test_busy_game_threads_join_adpf(self):
         """Busy game threads join the graphics' ADPF session (documented APerformanceHint only), capped so the graphics threads keep their places, with a switch to turn it off"""
-        src = read(PN / 'dm/host/hle_thread.c')
+        src = read(PN / 'engine/host/hle_thread.c')
         self.assertIn('__attribute__((weak)) void vka_perf_thread(int nice);', src)
         self.assertIn('if (dc * 10 < dw * 3) return;', src)
         self.assertIn('if (atomic_fetch_add(&joined, 1) >= 6) return;', src)
@@ -159,21 +167,22 @@ class Performance(unittest.TestCase):
 
     def test_fc27_handheld_on_phones(self):
         """FC 27 starts Handheld on a phone of 12 GB or less (twice the frame rate on the SM-A076B); the player can still pick Docked"""
-        src = read(JAVA / 'dev/nxnative/android/ScreenMode.java')
-        self.assertIn('PREFER_HANDHELD_LOW_RAM = Set.of("0100F7E00C70E000", "0100C49025D3E000");', src)
-        self.assertIsNone(re.search(r'HANDHELD\s*=.*0100C49025D3E000', src.replace('PREFER_HANDHELD_LOW_RAM', '')), 'not a fixed mode')
+        rows = [l.split('\t') for l in read(PN / 'games/0100C49025D3E000/game.tsv').splitlines()]
+        self.assertIn(['screen_mode', 'low_ram'], rows)
+        self.assertFalse([r for r in rows if r[0] == 'op_mode'], 'not a fixed mode')
+        self.assertIn('preferHandheld(id, "low_ram") && Prefs.lowRam(c) && !builtInPad()', read(JAVA / 'dev/peanuts/app/ScreenMode.java'))
 
 
 class Compatibility(unittest.TestCase):
     def test_mali_staging_is_a_warning(self):
         """Readiness follows the replay's rule: on Arm's driver (9) or PanVK (20) without the alias, missing placed maps are a warning (the staging path draws), elsewhere a failure"""
-        r = read(JAVA / 'dev/nxnative/android/Readiness.java')
+        r = read(JAVA / 'dev/peanuts/app/Readiness.java')
         self.assertIn('return ("9".equals(id) || "20".equals(id)) && !"1".equals(facts.get("memory.fdAlias"));', r)
         self.assertIn('out.add(new Check(r.title, Status.WARNING, "Not usable on this driver; this build draws through Mali shadow/staging buffers instead.', r)
         self.assertIn('failed.add("title " + r.title);   // one row', r)   # the extension's and the feature's rows share the title: one warning, as one failure
-        gfx = read(PN / 'dm/gfx/vk_android/vka_dev.c')   # the rule it mirrors, unchanged
+        gfx = read(PN / 'engine/gfx/vk_android/vka_dev.c')   # the rule it mirrors, unchanged
         self.assertIn('V.mali_staging = (!V.placed && !V.fd_alias && (pdr0.driverID == VK_DRIVER_ID_ARM_PROPRIETARY || pdr0.driverID == VK_DRIVER_ID_MESA_PANVK));', gfx)
-        g = read(JAVA / 'dev/nxnative/android/GameActivity.java')
+        g = read(JAVA / 'dev/peanuts/app/GameActivity.java')
         self.assertIn('if (maliPath && Readiness.malistaging(f) && !dev.peanuts.build.ShaderCapture.active(this)) {', g)
         self.assertIn('readinessDialog("Experimental Mali Support", MALI_BODY, details(fails, warns, gpu), report, "Continue", false, Prefs.gameKey("mali_notice_seen", id), maliSeen);', g)
 
@@ -197,38 +206,35 @@ class TouchController(unittest.TestCase):
         m = read(MAIN / 'AndroidManifest.xml')
         for a in ('.TouchPage', '.TouchColors', '.TouchSkins', '.TouchEditor'):
             self.assertIn('android:name="%s"' % a, m)
-        self.assertIn('TouchPage.open(this)', read(JAVA / 'dev/nxnative/android/MainActivity.java'))
+        self.assertIn('TouchPage.open(this)', read(JAVA / 'dev/peanuts/app/MainActivity.java'))
 
     def test_touch_reaches_the_host(self):
-        """Java → libnxlaunch (weak) and libnxhost (RegisterNatives) → input_android.c → input_map.c"""
-        n = read(JAVA / 'dev/nxnative/android/Native.java')
+        """Java → libnxlaunch (weak) → libnxhost's input_android.c → input_map.c"""
+        n = read(JAVA / 'dev/peanuts/app/Native.java')
         self.assertIn('static native void touch2(int action, int pointer, float x, float y, float size);', n)
         self.assertIn('static native void touchTune(int pair, int diagonal, boolean dpadSlide, int method, int contact);', n)
         launch = read(MAIN / 'cpp/nxlaunch.c')
-        for s in ('#pragma weak nxhost_input_touch2', '#pragma weak nxhost_touch_tune', 'Java_dev_nxnative_android_Native_touch2', 'Java_dev_nxnative_android_Native_touchTune'):
+        for s in ('#pragma weak nxhost_input_touch2', '#pragma weak nxhost_touch_tune', 'Java_dev_peanuts_app_Native_touch2', 'Java_dev_peanuts_app_Native_touchTune'):
             self.assertIn(s, launch)
-        jni = read(PN / 'dm/host/android/jni_android.c')
-        self.assertIn('{"touch2", "(IIFFF)V", (void *)j_touch2}', jni)
-        self.assertIn('{"touchTune", "(IIZII)V", (void *)j_touch_tune}', jni)
-        h = read(PN / 'dm/host/android/input_android.h')
+        h = read(PN / 'engine/host/android/input_android.h')
         self.assertIn('NXHOST_API void nxhost_input_touch2(', h)
         self.assertIn('NXHOST_API void nxhost_touch_tune(', h)
-        c = read(PN / 'dm/host/android/input_android.c')
+        c = read(PN / 'engine/host/android/input_android.c')
         self.assertIn('nxin_touch_event2(&g_touch, action, id, x, y, size)', c)
         self.assertIn('nxin_touch_tune(&g_touch,', c)
         self.assertIn('on-screen controls feel', c)   # logged with the first touch: the evidence the feel reached the host
-        self.assertIn('nxhost_*;', read(PN / 'android/host/libnxhost.map'))
-        self.assertIn('Native.touchTune(', read(JAVA / 'dev/nxnative/android/TouchControls.java'))
+        self.assertIn('nxhost_*;', read(PN / 'app/host/libnxhost.map'))
+        self.assertIn('Native.touchTune(', read(JAVA / 'dev/peanuts/app/TouchControls.java'))
 
 
 class Overlay(unittest.TestCase):
     def test_maliPeanutGPT_rows_survive(self):
         hud = read(JAVA / 'dev/peanuts/overlay/Hud.java')
-        self.assertIn('public static void powerInfo(dev.nxnative.android.PowerMonitor.Snapshot s, float scale, String affinity, String backend)', hud)
+        self.assertIn('public static void powerInfo(dev.peanuts.app.PowerMonitor.Snapshot s, float scale, String affinity, String backend)', hud)
         for row in ('"Average"', '"Energy"', '"Mali"'):
             self.assertIn(row, hud)
-        self.assertIn('Hud.powerInfo(pwr, resScale, cpuAffinity, maliBackend)', read(JAVA / 'dev/nxnative/android/Overlay.java'))
-        self.assertTrue((JAVA / 'dev/nxnative/android/PowerMonitor.java').is_file())
+        self.assertIn('Hud.powerInfo(pwr, resScale, cpuAffinity, maliBackend)', read(JAVA / 'dev/peanuts/app/Overlay.java'))
+        self.assertTrue((JAVA / 'dev/peanuts/app/PowerMonitor.java').is_file())
 
 
 class Monitoring(unittest.TestCase):
@@ -257,7 +263,7 @@ class Monitoring(unittest.TestCase):
 
     def test_no_writes_to_kernel_nodes(self):
         """Phase 6 safety rule: the app, the host and the packer only read /sys and /proc; a line that names one of them with a write mode fails"""
-        trees = [MAIN / 'java', MAIN / 'cpp', APP / 'src/ondevice', PN / 'android/ondevice', PN / 'dm/host', PN / 'dm/gfx/vk_android', PN / 'dm/peanuts']
+        trees = [MAIN / 'java', MAIN / 'cpp', APP / 'src/ondevice', PN / 'packer/android', PN / 'engine/host', PN / 'engine/gfx/vk_android', PN / 'engine/peanuts']
         node = re.compile(r'"/(sys|proc)/|cpufreq/|scaling_(governor|min_freq|max_freq|setspeed)|/devfreq/|thermal_zone')
         write = re.compile(r'O_WRONLY|O_RDWR|O_TRUNC|fopen\([^;]*"(w|a|r\+)|FileOutputStream|FileWriter|Files\.write|RandomAccessFile\([^;]*"rw|PrintWriter|>\s*/sys/')
         hits = []
@@ -275,9 +281,9 @@ class Experimental(unittest.TestCase):
     """README Phase 8: each feature docs/EXPERIMENTAL.md lists still says Experimental in the app"""
 
     def test_labels(self):
-        AND = JAVA / 'dev/nxnative/android'
+        AND = JAVA / 'dev/peanuts/app'
         want = {
-            'MainActivity.java': ['"Frame generation", v -> frameGen()).badge("Experimental")', '.badge(d == null ? null : "Experimental")'],
+            'MainActivity.java': ['}).badge("Experimental").chevron(this);   // VALKRYIE (Phase 8)', '.badge(d == null ? null : "Experimental")'],
             'GameSettings.java': ['.badge(GpuDriver.selected(a, id) == null ? null : "Experimental")', 'hid.badge("Experimental")', 'cap.badge("Experimental")'],
             'GameActivity.java': ['"Experimental Mali Support"', 'Above 60 fps is experimental'],
             'CompatReport.java': ['Mali shadow/staging buffers: experimental'],
@@ -306,7 +312,7 @@ class Experimental(unittest.TestCase):
 
 class Diagnostics(unittest.TestCase):
     """README Phase 8: Export diagnostics, one zip of the newest logs and the GPU report, paths hidden by default"""
-    AND = JAVA / 'dev/nxnative/android'
+    AND = JAVA / 'dev/peanuts/app'
 
     def test_wiring(self):
         prov = read(self.AND / 'LogProvider.java')
@@ -319,12 +325,12 @@ class Diagnostics(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
     def test_bundle_jvm(self):
-        test = APP / 'src/jvmtest/java/dev/nxnative/android/DiagnosticsBundleJvmTest.java'
+        test = APP / 'src/jvmtest/java/dev/peanuts/app/DiagnosticsBundleJvmTest.java'
         with tempfile.TemporaryDirectory() as d:
             c = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', d, str(self.AND / 'LogExcerpt.java'), str(self.AND / 'DiagnosticsBundle.java'), str(test)],
                                capture_output=True, text=True)
             self.assertEqual(c.returncode, 0, c.stderr)
-            r = subprocess.run(['java', '-cp', d, 'dev.nxnative.android.DiagnosticsBundleJvmTest'], capture_output=True, text=True)
+            r = subprocess.run(['java', '-cp', d, 'dev.peanuts.app.DiagnosticsBundleJvmTest'], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout.strip(), 'ok')
 
@@ -343,15 +349,15 @@ class Licenses(unittest.TestCase):
         for want in ("include 'LICENSE', 'NOTICE'", "include 'IN_FILE_NOTICES.txt'", "from(repo) { include 'LICENSE'", "include 'NOTICE.md'",
                      "include 'README.md'", "include 'LICENSE.md', 'COPYING'", "'*/LICENSE*', '*/COPYING*'"):
             self.assertIn(want, task)
-        self.assertIn("def top = file('../../..')", task)
-        self.assertIn('LicensesActivity.open(this)', read(JAVA / 'dev/nxnative/android/MainActivity.java'))
+        self.assertIn("def top = file('../..')", task)
+        self.assertIn('LicensesActivity.open(this)', read(JAVA / 'dev/peanuts/app/MainActivity.java'))
         self.assertIn('r("Licenses and notices", "info")', read(JAVA / 'dev/peanuts/ui/SettingsSections.java'))
         self.assertIn('android:name=".LicensesActivity"', read(MAIN / 'AndroidManifest.xml'))
 
 
 class CompatDatabase(unittest.TestCase):
     """README Phase 7: the report format, the database built from it, and the app's GameReport keeping the same rules"""
-    AND = JAVA / 'dev/nxnative/android'
+    AND = JAVA / 'dev/peanuts/app'
 
     @classmethod
     def setUpClass(cls):
@@ -410,27 +416,27 @@ class CompatDatabase(unittest.TestCase):
     @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
     def test_log_excerpt_jvm(self):
         """The log excerpt hides folder paths and reads the frame rate"""
-        test = APP / 'src/jvmtest/java/dev/nxnative/android/LogExcerptJvmTest.java'
+        test = APP / 'src/jvmtest/java/dev/peanuts/app/LogExcerptJvmTest.java'
         with tempfile.TemporaryDirectory() as d:
             c = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', d, str(self.AND / 'LogExcerpt.java'), str(test)], capture_output=True, text=True)
             self.assertEqual(c.returncode, 0, c.stderr)
-            r = subprocess.run(['java', '-cp', d, 'dev.nxnative.android.LogExcerptJvmTest'], capture_output=True, text=True)
+            r = subprocess.run(['java', '-cp', d, 'dev.peanuts.app.LogExcerptJvmTest'], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout.strip(), 'ok')
 
     @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
     def test_game_report_jvm(self):
-        test = APP / 'src/jvmtest/java/dev/nxnative/android/GameReportJvmTest.java'
+        test = APP / 'src/jvmtest/java/dev/peanuts/app/GameReportJvmTest.java'
         with tempfile.TemporaryDirectory() as d:
             c = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', d, str(self.AND / 'GameReport.java'), str(test)], capture_output=True, text=True)
             self.assertEqual(c.returncode, 0, c.stderr)
-            r = subprocess.run(['java', '-cp', d, 'dev.nxnative.android.GameReportJvmTest'], capture_output=True, text=True)
+            r = subprocess.run(['java', '-cp', d, 'dev.peanuts.app.GameReportJvmTest'], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout.strip(), 'ok')
 
 
 class CompatCenter(unittest.TestCase):
-    AND = JAVA / 'dev/nxnative/android'
+    AND = JAVA / 'dev/peanuts/app'
 
     def test_wiring(self):
         """The page runs in the readiness process (it loads a host and asks Vulkan), Home and Settings › Help open it, and it shares the readiness probe"""
@@ -438,7 +444,7 @@ class CompatCenter(unittest.TestCase):
         i = man.index('android:name=".CompatCenterActivity"')
         self.assertIn('android:process=":readiness"', man[i:i + 300])
         home = read(self.AND / 'MainActivity.java')
-        self.assertIn('headerAction(this, R.drawable.ic_gpu, "GPU",', home)
+        self.assertIn('HomeBar.item(this, R.drawable.ic_gpu, "GPU",', home)
         self.assertIn('"Mali Compatibility Center", v -> CompatCenterActivity.open(this))', home)
         self.assertIn('r("Mali Compatibility Center", "driver")', read(JAVA / 'dev/peanuts/ui/SettingsSections.java'))
         page = read(self.AND / 'CompatCenterActivity.java')
@@ -449,18 +455,18 @@ class CompatCenter(unittest.TestCase):
     def test_system_driver_read_only(self):
         """vkSystemInfo makes an instance and destroys it: no device, no memory, nothing set"""
         c = read(MAIN / 'cpp/nxlaunch.c')
-        block = c[c.index('JNICALL Java_dev_nxnative_android_Native_vkSystemInfo'):c.index('// VALKRYIE end', c.index('Native_vkSystemInfo'))]
+        block = c[c.index('JNICALL Java_dev_peanuts_app_Native_vkSystemInfo'):c.index('// VALKRYIE end', c.index('Native_vkSystemInfo'))]
         self.assertIn('di(inst, NULL)', block)
         for bad in ('vkCreateDevice', 'vkAllocateMemory', 'setenv', 'DM_VK_DRIVER'):
             self.assertNotIn(bad, block)
 
     @unittest.skipUnless(shutil.which('javac') and shutil.which('java'), 'no JDK')
     def test_compat_report_jvm(self):
-        test = APP / 'src/jvmtest/java/dev/nxnative/android/CompatReportJvmTest.java'
+        test = APP / 'src/jvmtest/java/dev/peanuts/app/CompatReportJvmTest.java'
         with tempfile.TemporaryDirectory() as d:
             c = subprocess.run(['javac', '-Xlint:all', '-Werror', '-encoding', 'UTF-8', '-d', d, str(self.AND / 'CompatReport.java'), str(test)], capture_output=True, text=True)
             self.assertEqual(c.returncode, 0, c.stderr)
-            r = subprocess.run(['java', '-cp', d, 'dev.nxnative.android.CompatReportJvmTest'], capture_output=True, text=True)
+            r = subprocess.run(['java', '-cp', d, 'dev.peanuts.app.CompatReportJvmTest'], capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(r.stdout.strip(), 'ok')
 
@@ -468,7 +474,7 @@ class CompatCenter(unittest.TestCase):
 class ValhallRemoved(unittest.TestCase):
     def test_removed_components_stay_removed(self):
         """ADR 0003: Valhall Native's AHB alias and BC decode are not part of this tree"""
-        gfx = PN / 'dm/gfx/vk_android'
+        gfx = PN / 'engine/gfx/vk_android'
         self.assertFalse((gfx / 'vka_bc_decode.cpp').exists())
         hits = [p.name for p in gfx.glob('*') if p.is_file() and 'DM_VK_MALI_AHB_ALIAS' in p.read_text(encoding='utf-8', errors='replace')]
         self.assertEqual(hits, [])
