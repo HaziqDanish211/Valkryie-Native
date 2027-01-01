@@ -1,4 +1,4 @@
-> Valkryie Native carries this tree (Peanuts Native 0.2.3.1 with MaliPeanutGPT's ARM Mali work): see `../README.md` and `../docs/upstream/FOUNDATIONS.md`. What follows is Peanuts Native's own README.
+> Valkryie Native carries this tree (Peanuts Native 0.2.3.1 with MaliPeanutGPT's ARM Mali work): see `../README.md` and `../docs/integration/FOUNDATIONS.md`. What follows is Peanuts Native's own README.
 
 <p align="center">
   <img src="app/images/logo.svg" alt="Peanuts Native" width="128">
